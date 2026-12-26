@@ -33,7 +33,18 @@ const Musica = (() => {
     g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .24);
     o.connect(g).connect(salida); o.start(t); o.stop(t + .25);
   }
+  // Tema del hotel: nocturno y de puntillas
+  function tocaHotel(n, t, d) {
+    const compas = (n >> 4) % 8, s = n % 16, ac = ACORDE[compas], tenso = modo === 'hotelprisa';
+    if (s === 0) for (const m of ac) voz('sawtooth', hz(m), t, d * 16, .018, 800, salida, m % 2 ? 6 : -6);
+    if (s % 8 === 0 || s === 6 || s === 11) voz('triangle', hz(BAJO[compas]), t, d * 2.5, .2, 700);
+    if (s % 4 === 2) voz('square', hz(ac[(s >> 2) % 4] + 12), t, d, .028, 1500, eco);
+    if (compas % 2 && (s === 3 || s === 5)) voz('square', hz(ac[2] + 24), t, d * 1.2, .016, 2400, eco);
+    if (s % 4 === 0) golpeRuido(t, .03, .035, 'highpass', 7000);
+    if (tenso) { if (s % 4 === 0) bombo(t); if (s % 2) voz('sawtooth', hz(BAJO[compas] + 12), t, d, .07, 900); }
+  }
   function toca(n, t, d) {
+    if (modo.startsWith('hotel')) return tocaHotel(n, t, d);
     const compas = (n >> 4) % 8, s = n % 16, vuelta = (n >> 7) % 4, menu = modo === 'menu', ac = ACORDE[compas];
     if (s === 0) for (const m of ac) { voz('sawtooth', hz(m), t, d * 17, .028, 1500, salida, -7); voz('sawtooth', hz(m), t, d * 17, .028, 1500, salida, 7); }
     if (menu) { if (s % 2 === 0) voz('square', hz(ac[(s / 2) % 4] + 12), t, d * 2, .035, 1800, eco); return; }
@@ -47,7 +58,7 @@ const Musica = (() => {
   function cola() {
     if (!ctx || ctx.state !== 'running') return;
     if (sig < ctx.currentTime - .3) sig = ctx.currentTime + .05;
-    while (sig < ctx.currentTime + .15) { const d = 60 / (modo === 'prisa' ? 132 : modo === 'menu' ? 96 : 116) / 4; toca(paso++, sig, d); sig += d; }
+    while (sig < ctx.currentTime + .15) { const d = 60 / ({ prisa: 132, menu: 96, hotel: 92, hotelprisa: 112 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
   }
   const ya = () => ctx.currentTime;
   const listo = f => (...a) => { if (ctx && ctx.state === 'running') f(...a); };
@@ -71,7 +82,8 @@ const Musica = (() => {
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
     },
     duerme() { if (ctx) ctx.suspend().catch(() => {}); },
-    modo(m) { if (m === modo) return; if ((m === 'menu') !== (modo === 'menu')) paso = 0; modo = m; },
+    // 'juego' y 'prisa' son la misma canción a distinta velocidad; 'hotel' y 'hotelprisa', también
+    modo(m) { if (m === modo) return; const tema = x => x === 'menu' ? 0 : x.startsWith('hotel') ? 1 : 2; if (tema(m) !== tema(modo)) paso = 0; modo = m; },
     silencia(s) { silencio = s; if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },
     salto: listo(() => barrido('square', 260, 620, .13, .09)),
     picado: listo(() => barrido('sawtooth', 700, 180, .14, .08)),
@@ -79,6 +91,20 @@ const Musica = (() => {
     premio: listo(() => [71, 76, 79, 83, 88].forEach((m, i) => barrido('square', hz(m), hz(m), .14, .1, i * .06))),
     castigo: listo(() => [67, 63, 59, 54].forEach((m, i) => barrido('triangle', hz(m), hz(m) * .94, .22, .22, i * .13))),
     choque: listo(() => { barrido('sawtooth', 220, 50, .35, .22); golpeRuido(ya(), .25, .35, 'lowpass', 900); }),
+    // Ronquido: ruido grave que vibra al coger aire y silbido al soltarlo
+    ronquido: listo((vol, f) => {
+      const t = ya(), s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), v = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain(), g = ctx.createGain();
+      s.buffer = ruido; l.type = 'bandpass'; l.Q.value = 2.5; l.frequency.setValueAtTime(f, t); l.frequency.linearRampToValueAtTime(f * 1.7, t + .6);
+      v.gain.value = .5; vib.type = 'sawtooth'; vib.frequency.setValueAtTime(24, t); vib.frequency.linearRampToValueAtTime(34, t + .6); vg.gain.value = .5; vib.connect(vg).connect(v.gain);
+      g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + .35); g.gain.linearRampToValueAtTime(.001, t + .68);
+      s.connect(l).connect(v).connect(g).connect(salida); s.start(t); s.stop(t + .7); vib.start(t); vib.stop(t + .7);
+      barrido('sine', f * 5, f * 3.2, .4, vol * .1, .8);
+    }),
+    chist: listo(() => golpeRuido(ya(), .35, .16, 'highpass', 4500)),
+    almohada: listo(() => { golpeRuido(ya(), .09, .5, 'lowpass', 700); barrido('sine', 170, 70, .1, .3); }),
+    alarma: listo(() => { for (const e of [0, .12, .24]) barrido('square', 1760, 1760, .07, .06, e); }),
+    vecino: listo(() => barrido('triangle', 420, 640, .12, .16)),
+    sorbo: listo(() => [60, 67, 72].forEach((m, i) => barrido('triangle', hz(m), hz(m + 2), .12, .16, i * .1))),
     tic: listo(() => barrido('square', 1200, 1100, .04, .07)),
     claxon: listo(() => { for (const e of [0, .22]) { barrido('sawtooth', 311, 308, .17, .14, e); barrido('sawtooth', 392, 389, .17, .14, e); } }),
     victoria: listo(() => [64, 67, 71, 76, 79, 83].forEach((m, i) => barrido('square', hz(m), hz(m), .28, .1, i * .09))),

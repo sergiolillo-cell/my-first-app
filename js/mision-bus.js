@@ -1,9 +1,5 @@
-// Lógica del juego: Manza (el jugador) va delante y Alberto repite sus saltos.
+// Misión 1, llegar al autobús: Manza (el jugador) va delante y Alberto repite sus saltos.
 (() => {
-  const $ = id => document.getElementById(id), pantalla = $('pantalla'), g = pantalla.getContext('2d');
-  const guarda = (k, v) => { try { localStorage.setItem('bus.' + k, v); } catch {} };
-  const lee = k => { try { return localStorage.getItem('bus.' + k); } catch { return null; } };
-
   // ---------- Ajustes de dificultad ----------
   const GRAVEDAD = 1000, SALTO = -325, PICADO = 430, REBOTE = -235, SEPARACION = 44;
   const TIEMPO_LIMPIO = 40;                              // segundos de un viaje sin fallos
@@ -35,23 +31,9 @@
   ];
   const AL_GANAR = ['Alberto: «¿Ves? Sobraba tiempo, cagaprisas»', 'Alberto: «Tanto correr para esto»', 'Alberto: «Me daba tiempo a otro café»', 'Manza: «Un día te dejo en tierra, tardón»', 'Manza: «A la vuelta te cito ayer»'];
   const AL_PERDER = ['Alberto: «Bueno, hay otro a las once»', 'Alberto: «Con tanta prisa me has liado»', 'Manza: «Te voy a regalar un reloj»', 'Manza: «La próxima vez voy con tu madre»'];
-  const alAzar = l => l[Math.floor(Math.random() * l.length)];
 
-  let W = 200, H = 400, suelo = 290, arriba = 0, escala = 1;
-  let e, estado = 'titulo', viaje = 0, puntos = 0, record = +lee('record') || 0, antes = 0, resto = 0, t = 0, tEstado = 0;
-  let silencio = lee('silencio') === '1', ayuda = !lee('ayuda');
-
-  function mide() {
-    const dpr = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight, estilo = getComputedStyle($('margen'));
-    const base = h > w ? w / 196 : h / 230;
-    escala = Math.max(1, Math.floor(base * dpr)) / dpr;
-    W = Math.ceil(w / escala); H = Math.ceil(h / escala);
-    pantalla.width = W; pantalla.height = H; pantalla.style.width = W * escala + 'px'; pantalla.style.height = H * escala + 'px';
-    arriba = Math.ceil((parseFloat(estilo.paddingTop) || 0) / escala);
-    suelo = Math.floor(H * (H > W ? .73 : .8));
-    g.imageSmoothingEnabled = false;
-  }
-  addEventListener('resize', mide);
+  let suelo = 290, e, estado = 'juego', viaje = 0, puntos = 0, record = +lee('record') || 0, tEstado = 0, ayuda = !lee('ayuda');
+  const mide = () => { suelo = Math.floor(H * (H > W ? .73 : .8)); };
 
   // ---------- Partida ----------
   function nuevoViaje() {
@@ -71,22 +53,15 @@
       racha: 0, mejorRacha: 0, aplastadas: 0, fallos: 0, trozos: [], textos: [], bocadillo: null, temblor: 0, tic: 99, picando: false, prox: viaje ? 2 : 3.5, cola: [], charlas: [], dormido: 0, fumado: 0, caballito: 0 };
     e.total = e.tiempo;
   }
-  function ve(s) { estado = s; tEstado = 0; $('pausa').hidden = s !== 'juego' && s !== 'pausa'; pintaBotones(); }
+  function pasaA(s) { estado = s; tEstado = 0; }
   function empieza(seguir) {
     if (!seguir) { viaje = 0; puntos = 0; }
-    nuevoViaje(); ve('juego'); Musica.modo('juego');
+    nuevoViaje(); pasaA('juego'); Musica.modo('juego');
   }
   function toca() {
-    Musica.arranca();
-    if (estado === 'juego') {
-      if (e.parado > 0) return;
-      if (e.y === 0) { e.vy = SALTO; if (e.dormido > 0) e.dormido = Math.max(.01, e.dormido - DORMIDO.salto); e.picando = false; Musica.salto(); polvo(0, 5); }
-      else if (!e.picando) { e.vy = PICADO; e.picando = true; Musica.picado(); }
-    } else if (estado === 'pausa') { ve('juego'); }
-    else if (tEstado > (estado === 'titulo' ? .15 : 1)) {
-      if (estado === 'titulo' || estado === 'derrota') empieza(false);
-      else if (estado === 'victoria') { viaje++; empieza(true); }
-    }
+    if (estado !== 'juego' || e.parado > 0) return;
+    if (e.y === 0) { e.vy = SALTO; if (e.dormido > 0) e.dormido = Math.max(.01, e.dormido - DORMIDO.salto); e.picando = false; Musica.salto(); polvo(0, 5); }
+    else if (!e.picando) { e.vy = PICADO; e.picando = true; Musica.picado(); }
   }
   function polvo(dx, n, color = '#f4ecff', y = 0) {
     for (let i = 0; i < n; i++) e.trozos.push({ x: e.d + dx + Math.random() * 10 - 5, y, vx: Math.random() * 90 - 30, vy: -Math.random() * 110 - 20, vida: .35 + Math.random() * .35, c: color, s: Math.random() > .6 ? 3 : 2 });
@@ -123,8 +98,7 @@
   }
 
   function pasoFisico(dt) {
-    t += dt; tEstado += dt;
-    if (!e || estado === 'pausa' || estado === 'titulo') return;
+    tEstado += dt;
     for (const p of e.trozos) { p.x += p.vx * dt; p.y -= p.vy * dt; p.vy += 420 * dt; p.vida -= dt; if (p.y < 0) { p.y = 0; p.vy *= -.3; } }
     e.trozos = e.trozos.filter(p => p.vida > 0); e.textos.forEach(x => x.t += dt); e.textos = e.textos.filter(x => x.t < .9);
     if (e.bocadillo && (e.bocadillo.t -= dt) <= 0) e.bocadillo = null;
@@ -163,28 +137,17 @@
         break;
       }
     }
-    if (e.d >= e.largo) { ve('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; e.dormido = e.fumado = e.caballito = 0; }
-    else if (e.tiempo <= 0) { e.tiempo = 0; ve('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; e.dormido = e.fumado = e.caballito = 0; e.pulla = alAzar(AL_PERDER); }
+    if (e.d >= e.largo) { pasaA('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; e.dormido = e.fumado = e.caballito = 0; }
+    else if (e.tiempo <= 0) { e.tiempo = 0; pasaA('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; e.dormido = e.fumado = e.caballito = 0; e.pulla = alAzar(AL_PERDER); }
   }
   function cae(dt) { if (e.ya > 0) { e.vya += GRAVEDAD * dt; e.ya = Math.max(0, e.ya - e.vya * dt); } }
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
   function gana() {
-    e.bonus = Math.ceil(e.tiempo) * 100; puntos += e.bonus; marca(); e.pulla = alAzar(AL_GANAR); ve('victoria'); Musica.modo('menu'); Musica.victoria();
+    e.bonus = Math.ceil(e.tiempo) * 100; puntos += e.bonus; marca(); e.pulla = alAzar(AL_GANAR); pasaA('victoria'); Musica.modo('menu'); Musica.victoria();
     ayuda = false; guarda('ayuda', '1');
   }
 
   // ---------- Dibujo ----------
-  function txt(s, x, y, c = '#fff4e0', tam = 8, al = 'center', sombra = TINTA) {
-    g.font = tam + 'px Pixel'; g.textBaseline = 'top'; g.textAlign = 'left'; s = String(s);
-    const w = g.measureText(s).width; x = Math.round(al === 'center' ? x - w / 2 : al === 'right' ? x - w : x); y = Math.round(y);
-    const k = Math.max(1, tam / 8);
-    if (sombra) { g.fillStyle = sombra; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 2], [1, 2]]) g.fillText(s, x + a * k, y + b * k); }
-    g.fillStyle = c; g.fillText(s, x, y);
-  }
-  function renglones(s, ancho, tam = 8) {
-    const max = Math.floor(ancho / tam), l = ['']; for (const p of s.split(' ')) { const u = l[l.length - 1]; if ((u + ' ' + p).trim().length > max && u) l.push(p); else l[l.length - 1] = (u + ' ' + p).trim(); } return l;
-  }
-  function parrafo(s, x, y, ancho, c, tam = 8, alto = 12) { const l = renglones(s, ancho, tam); l.forEach((r, i) => txt(r, x, y + i * alto, c, tam)); return y + l.length * alto; }
   function mosaico(img, cam, factor, y) { let x = -Math.floor((cam * factor) % img.width); for (; x < W; x += img.width) g.drawImage(img, x, Math.floor(y)); }
   function fondo(cam, avance) {
     g.drawImage(cielo(W, suelo, avance), 0, 0);
@@ -221,15 +184,6 @@
     g.fillStyle = '#fff8ea'; for (let i = 0; i < 6; i++) { const l = 14 + (i * 7) % 16, k = (t * 260 + i * 31) % (enX() + 10); g.fillRect(Math.floor(x - 24 - k), Math.floor(suelo - y - 8 - i * 12), l, 1); }
     if (e.caballito > .8 || t % .16 < .1) g.drawImage(PERSONAJES.caballito[paso], Math.floor(x - 36), Math.floor(suelo - y - 86));
   }
-  function globo(b, x, y) {
-    const l = renglones(b.texto, 104), w = Math.max(...l.map(s => s.length)) * 8 + 10, h = l.length * 11 + 7;
-    const bx = Math.round(Math.max(4, Math.min(W - w - 4, x - w / 2))), by = Math.round(y - h - 7);
-    g.fillStyle = TINTA; g.fillRect(bx - 1, by + 1, w + 2, h - 2); g.fillRect(bx + 1, by - 1, w - 2, h + 2); g.fillStyle = '#fff8ea'; g.fillRect(bx, by + 1, w, h - 2); g.fillRect(bx + 1, by, w - 2, h);
-    g.fillStyle = TINTA; g.fillRect(x - 4, by + h, 8, 3); g.fillRect(x - 2, by + h + 3, 5, 2); g.fillStyle = '#fff8ea'; g.fillRect(x - 3, by + h - 1, 6, 3); g.fillRect(x - 1, by + h + 2, 3, 2);
-    l.forEach((s, i) => txt(s, bx + w / 2, by + 5 + i * 11, '#2a1b4d', 8, 'center', null));
-  }
-  function panel(y, h) { const x = 10, w = W - 20; g.fillStyle = TINTA; g.fillRect(x - 2, y, w + 4, h); g.fillRect(x, y - 2, w, h + 4); g.fillStyle = '#fff8ea'; g.fillRect(x, y, w, h); g.fillStyle = '#e2364f'; g.fillRect(x, y, w, 5); g.fillStyle = '#ffc23d'; g.fillRect(x, y + 5, w, 2); }
-  const parpadeo = () => t % 1 < .68;
   const enX = () => Math.floor(Math.min(W * .38, 120));
 
   function marcador() {
@@ -244,7 +198,6 @@
   }
 
   function pinta() {
-    if (estado === 'titulo') return titulo();
     const cam = e.d - enX(), avance = Math.min(1, e.d / e.largo); g.save();
     if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
     fondo(cam, avance);
@@ -265,7 +218,7 @@
     // los bocadillos van detrás de los personajes, para no tapar el juego
     if (e.bocadillo && !llegada) { const m = e.bocadillo.quien === 'manza'; const alto = e.caballito > 0 ? 85 : !m && e.dormido > 0 ? 40 : 55; globo(e.bocadillo, m ? mx : e.caballito > 0 ? mx - 14 : ax, suelo - (m || e.caballito > 0 ? e.y : e.ya) - alto); }
     const panico = e.tiempo < 10 || e.parado > 0;
-    if (estado === 'juego' || estado === 'pausa') {
+    if (estado === 'juego') {
       const pie = e.parado > 0 ? 'quieto' : null;
       if (e.dormido > 0) dormilon(mx, e.ya); else if (e.caballito <= 0) persona('alberto', ax, e.ya, pie || (e.ya > 2 ? 'salto' : fase(e.d + 20)), e.fumado > 0 ? 'fumado' : 'normal');
       if (e.caballito > 0) aCaballito(mx, e.y, e.y > 0 ? 'salto' : fase(e.d)); else if (!(e.inmune > 0 && t % .16 < .07)) persona('manza', mx, e.y, e.y > 0 ? 'salto' : pie || fase(e.d), panico || e.dormido > 0 || e.fumado > 0 ? 'panico' : 'normal');
@@ -287,9 +240,9 @@
     marcador();
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && tEstado < 1.6 && !(viaje === 0 && ayuda)) { txt(`Viaje ${viaje + 1}`, W / 2, suelo - 150, '#ffe9a8', 16); }
-    if (estado === 'pausa') { panel(suelo - 170, 66); txt('Pausa', W / 2, suelo - 152, '#e2364f', 16, 'center', null); txt('Toca para seguir', W / 2, suelo - 124, '#2a1b4d', 8, 'center', null); }
-    if (estado === 'victoria' && tEstado > .9) fin('¡A la nieve!', `Os sobran ${Math.ceil(e.tiempo)} segundos. ${e.pulla}`, 'Siguiente viaje');
-    if (estado === 'derrota' && tEstado > 1.3) fin('Se ha ido', `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino. ${e.pulla}`, 'Otra vez');
+    const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
+    if (estado === 'victoria' && tEstado > .9) cartel('¡Conseguido!', `Os sobran ${Math.ceil(e.tiempo)} segundos. ${e.pulla}`, marcas, [['Seguir al hotel', () => ve('hotel')], ['Otro viaje', () => { viaje++; empieza(true); }]]);
+    if (estado === 'derrota' && tEstado > 1.3) cartel('Se ha ido', `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino. ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
   function consejo() {
     const s = e.lista.find(o => o.vivo && o.d > e.d - 10); if (!s || s.n > 3) return;
@@ -297,56 +250,7 @@
     if (s.o.tipo === 'golpe') { txt('Toca para saltar', W / 2, y, c); }
     else { txt('Toca y, en el aire,', W / 2, y - 3, c); txt('toca otra vez', W / 2, y + 9, '#ff8af0'); txt(s.o.riesgo ? '? = premio o castigo' : 'para aplastarlo', W / 2, y + 21, s.o.riesgo ? '#ffe06b' : c); }
   }
-  function fin(tit, sub, boton) {
-    const y = Math.max(arriba + 70, Math.floor(suelo * .32)), ancho = W - 36, filas = renglones(sub, ancho).length;
-    panel(y, 104 + filas * 12); txt(tit, W / 2, y + 16, '#e2364f', tit.length * 16 > W - 28 ? 8 : 16, 'center', null);
-    let yy = y + 40; for (const l of renglones(sub, ancho)) { txt(l, W / 2, yy, '#2a1b4d', 8, 'center', null); yy += 12; }
-    txt(`${puntos} puntos`, W / 2, yy + 8, '#2a1b4d', 8, 'center', null); txt(e.nuevo ? '¡Nuevo récord!' : `Récord ${record}`, W / 2, yy + 21, e.nuevo ? '#c0288f' : '#6d5a9e', 8, 'center', null);
-    g.fillStyle = '#2a1b4d'; const bw = boton.length * 8 + 20; g.fillRect(Math.floor(W / 2 - bw / 2), yy + 37, bw, 19); txt(boton, W / 2, yy + 43, parpadeo() ? '#ffe9a8' : '#fff4e0', 8, 'center', null);
-  }
-  function titulo() {
-    const cam = t * 26; fondo(cam, .5 + Math.sin(t * .12) * .15);
-    const bx = Math.floor(W / 2 - 4); g.drawImage(BUS, bx, suelo - 72 + (Math.floor(t * 8) % 2)); copos(cam);
-    persona('alberto', Math.floor(W * .17), 0, 'quieto', 'normal'); persona('manza', Math.floor(W * .42), Math.abs(Math.sin(t * 7)) * 5, 'salto', 'panico');
-    let y = arriba + Math.floor((suelo - arriba) * .16); const grande = W >= 190 ? 24 : 16;
-    txt('¡Que', W / 2, y, '#fff4e0', grande); txt('perdemos', W / 2, y + grande + 5, '#ffe06b', grande); txt('el bus!', W / 2, y + (grande + 5) * 2, '#ff7fb5', grande);
-    if (parpadeo()) txt('Toca para jugar', W / 2, suelo + 40, '#fff4e0');
-    if (record) txt(`Récord ${record}`, W / 2, suelo + 58, '#ffe9a8');
-  }
-
-  // ---------- Controles ----------
-  const svg = d => `<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
-  function pintaBotones() {
-    $('sonido').innerHTML = svg('M1 5h3v-1h1v-1h1v-1h1v10h-1v-1h-1v-1h-1v-1h-3z' + (silencio ? 'M9 5h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h1v1h1v1h-1v-1h-1v-1h-1v1h-1v1h-1v-1h1v-1h1v-1h-1v-1h-1z' : 'M9 5h1v4h-1zM11 3h1v8h-1z'));
-    $('sonido').setAttribute('aria-label', silencio ? 'Activar sonido' : 'Silenciar');
-    $('pausa').innerHTML = svg(estado === 'pausa' ? 'M4 2h2v1h2v1h2v1h1v4h-1v1h-2v1h-2v1h-2z' : 'M3 2h3v10h-3zM8 2h3v10h-3z');
-    $('pausa').setAttribute('aria-label', estado === 'pausa' ? 'Seguir' : 'Pausa');
-  }
-  $('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(); pintaBotones(); $('sonido').blur(); };
-  $('pausa').onclick = () => { ve(estado === 'pausa' ? 'juego' : 'pausa'); $('pausa').blur(); };
-  pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); toca(); });
-  for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(), { passive: true });
-  document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
-  addEventListener('contextmenu', ev => ev.preventDefault());
-  addEventListener('keydown', ev => {
-    if (ev.repeat || ev.target.tagName === 'BUTTON') return;
-    if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); toca(); }
-    if (['KeyP', 'Escape'].includes(ev.code) && (estado === 'juego' || estado === 'pausa')) $('pausa').click();
-  });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (estado === 'juego') ve('pausa'); Musica.duerme(); } else Musica.arranca(); });
-
-  // ---------- Bucle: física a paso fijo, para que vaya igual en todos los móviles ----------
-  const DT = 1 / 120;
-  function bucle(ahora) {
-    resto = Math.min(.1, resto + (ahora - antes) / 1000); antes = ahora;
-    while (resto >= DT) { pasoFisico(DT); resto -= DT; }
-    pinta(); requestAnimationFrame(bucle);
-  }
-  // Acceso para pruebas automáticas (ver pruebas/probar.py)
-  window.JUEGO = { avanza: s => { for (let i = 0; i < Math.round(s / DT); i++) pasoFisico(DT); }, pinta, toca, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, viaje: n => { viaje = n; empieza(true); }, efecto };
-
-  mide(); pintaBotones(); Musica.silencia(silencio);
-  const arranca = () => { mide(); if (!/[?&]prueba/.test(location.search)) requestAnimationFrame(a => { antes = a; bucle(a); }); else pinta(); window.LISTO = true; };
-  document.fonts.load('8px Pixel', '¡Áñ').then(arranca, arranca);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} }
+  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa: toca, tecla: toca, jugando: () => estado === 'juego' };
+  // Acceso para las pruebas automáticas (ver pruebas/probar.py)
+  window.PRUEBA_BUS = { toca, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, viaje: n => { ve('bus'); viaje = n; empieza(true); }, efecto };
 })();

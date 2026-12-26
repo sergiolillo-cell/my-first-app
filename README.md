@@ -1,10 +1,10 @@
-# ¡Que perdemos el bus!
+# ¡A la nieve!
 
-Juego arcade de un toque: ayuda a Manza a conseguir que Alberto llegue a tiempo al autobús de la nieve.
+Un viaje de amigos a la nieve, contado en misiones.
 
-- **Toca** para saltar.
-- **Toca otra vez en el aire** para aplastar las distracciones. Las que llevan `?` pueden dar premio o castigo.
+1. **¡Que perdemos el bus!** Toca para saltar y toca otra vez en el aire para aplastar distracciones. Las que llevan `?` pueden dar premio o castigo.
+2. **¡Que nos echan!** Manza y Sergio roncan. Toca a quien ronque y haz el gesto antes de que se despierte todo el hotel. Y no te duermas.
 
-Funciona en el navegador de iPhone, Android y ordenador (barra espaciadora). Se puede añadir a la pantalla de inicio.
+Funciona en el navegador de iPhone, Android y ordenador, y se puede añadir a la pantalla de inicio.
 
 Tipografía: Press Start 2P (licencia OFL, en `fuentes/`).

@@ -1,13 +1,13 @@
 // Permite jugar sin conexión. Primero busca en la red (así llegan las novedades) y, si falla, usa la copia guardada.
-const COPIA = 'bus-v3';
+const COPIA = 'bus-v4';
 const ARCHIVOS = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest', 'js/personajes.js', 'js/escenario.js',
-  'js/musica.js', 'js/juego.js', 'fuentes/press-start-2p.woff2', 'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png'];
+  'js/musica.js', 'js/nucleo.js', 'js/mision-bus.js', 'js/mision-hotel.js', 'js/menu.js', 'fuentes/press-start-2p.woff2', 'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(n => n.startsWith('bus-') && n !== COPIA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copia = r.clone(); e.waitUntil(caches.open(COPIA).then(c => c.put(e.request, copia))); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
