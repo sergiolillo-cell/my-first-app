@@ -24,6 +24,7 @@
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); m.escena(x, y, w, h); g.restore();
     txt(m.titulo, x + 7, y + 7, '#fff4e0', 8, 'left'); txt(m.titulo2, x + 7, y + 19, '#ffe06b', 8, 'left');
     const r = +lee(m.record) || 0; if (r) txt(`${r}`, x + 58, y + h - 14, '#fff4e0', 8, 'left');
+    const n = ESCENAS[m.id].medallas ? ESCENAS[m.id].medallas() : 0; if (n) { g.drawImage(MEDALLA[1], 0, 0, 22, 26, x + 57, y + h - 44, 18, 21); txt(`x${n}`, x + 78, y + h - 34, '#ffe06b', 8, 'left'); }
     // botón de la guía, dentro de la tarjeta
     caja(x + 4, y + h - 22, 46, 18, TINTA); caja(x + 5, y + h - 21, 44, 16, '#ffc23d'); caja(x + 5, y + h - 8, 44, 3, '#d9901f'); txt('Guía', x + 27, y + h - 17, '#2a1b4d', 8, 'center', null);
     zonas.push({ x: x - 2, y: y + h - 30, w: 58, h: 32, accion: () => abreGuia(m.id) }); zonas.push({ x, y, w, h, accion: () => ve(m.id), principal: m.id === 'bus' });

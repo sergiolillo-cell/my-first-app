@@ -8,9 +8,9 @@ class M(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(M, directory=raiz)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{srv.server_port}/'
 # Jugador automático: "error" es la probabilidad de no reaccionar a un obstáculo.
-ROBOT = """([viaje, error, aplasta]) => { const J = PRUEBA_BUS; J.viaje(viaje); const azar = {}, op = { aplasta: () => aplasta, sube: p => (azar['p' + p.d0] ??= Math.random()) < .6 && (azar['q' + p.d0] ??= Math.random()) > error, ignora: o => (azar[o.n] ??= Math.random()) < error };
- for (let i = 0; i < 120*90 && J.estado === 'juego'; i++) { const k = J.piloto(op); if (k === 'salta') J.salta(); else if (k === 'agacha') J.agachate(); avanza(1/120); }
- const e = J.e; return [J.estado, +e.tiempo.toFixed(1), Math.round(100 * e.d / e.largo), e.fallos, e.aplastadas, e.cogidos, e.lista.length, J.puntos]; }"""
+ROBOT = """([viaje, error]) => { const J = PRUEBA_BUS; J.viaje(viaje); const azar = new Map(), dado = o => { if (!azar.has(o)) azar.set(o, Math.random()); return azar.get(o) < error; }; let caza = 0, selfis = 0, ant = null;
+ for (let i = 0; i < 120*110 && J.estado === 'juego'; i++) { const k = J.piloto({ ignora: dado }); if (k === 'salta') J.salta(); else if (k === 'agacha') J.agachate(); else if (k === 'atras') J.vuelve(); avanza(1/120); if (J.e.selfi && J.e.selfi !== ant) selfis++; ant = J.e.selfi; if (J.e.caza) caza += 1/120; }
+ const e = J.e, est = J.estado; if (est === 'subiendo') avanza(1.7); return [J.estado, +e.tiempo.toFixed(1), Math.min(100, Math.round(100 * e.d / e.largo)), e.fallos, e.cogidos + '/' + e.total, selfis, +caza.toFixed(1), (e.medallas || []).map(Number).join(''), J.puntos]; }"""
 # Esquiador automático: mira "vista" píxeles por delante y se equivoca con probabilidad "error".
 ROBOT_ESQUI = """([pista, vista, error]) => { const S = ESQUI; S.pista(pista); let espera = 0; const c = { pinos: 0, comido: 0, min: 0 };
  for (let i = 0; i < 120*120 && S.estado === 'juego'; i++) { avanza(1/120); const e = S.e; if (e.caido > .945) c.pinos++; if ((espera -= 1/120) > 0) continue; espera = .1; const [a, b] = S.bordes;
@@ -42,15 +42,17 @@ with sync_playwright() as p:
     pg.evaluate('avanza(.6)'); foto('1-titulo')
     pg.evaluate("ve('bus'); avanza(1.6)"); foto('2-inicio')
     for n, f in [('3-zona1', .2), ('4-zona2', .5), ('4b-zona3', .85)]:
-        pg.evaluate("f=>{const J=PRUEBA_BUS;J.viaje(1);for(let i=0;i<9000&&J.e.d<J.e.largo*f;i++){const k=J.piloto();if(k==='salta')J.salta();else if(k==='agacha')J.agachate();avanza(1/120)}}", f); foto(n)
+        pg.evaluate("f=>{const J=PRUEBA_BUS;J.viaje(1);for(let i=0;i<9000&&J.e.d<J.e.largo*f;i++){const k=J.piloto();if(k==='salta')J.salta();else if(k==='agacha')J.agachate();else if(k==='atras')J.vuelve();avanza(1/120)}}", f); foto(n)
     for n, ef in [('10-dormido', 'dormido'), ('11-caballito', 'caballito'), ('14-fumado', 'fumado')]:
         pg.evaluate("ef=>{const J=PRUEBA_BUS;J.viaje(1);J.e.lista.splice(0,3);avanza(1);J.efecto(ef,'cama');avanza(1.3)}", ef); foto(n)
     pg.evaluate("()=>{const J=PRUEBA_BUS;J.viaje(1);J.e.lista.length=0;J.e.plataformas.length=0;J.e.prox=0;for(let i=0;i<2400;i++){avanza(1/120);if(J.e.bocadillo?.quien==='alberto')break}avanza(.1)}"); foto('12-pulla')
-    print('bus (viaje, error, aplasta): estado, sobra, % recorrido, fallos, aplastadas, forfaits, obstáculos, puntos')
-    for v, err, pic in [(0, 0, True), (0, 0, False), (0, .12, True), (0, .25, True), (0, .4, False), (1, .12, True), (2, 0, True), (2, .1, True), (4, 0, True), (4, .08, True), (7, 0, True)]:
-        print(v, err, pic, [tuple(pg.evaluate(ROBOT, [v, err, pic])) for _ in range(4)])
-    pg.evaluate(ROBOT, [0, 0, True]); pg.evaluate('avanza(.45)'); foto('5-llegada'); pg.evaluate('avanza(1.45)'); foto('13-salida'); pg.evaluate('avanza(.95)'); foto('6-victoria')
-    pg.evaluate(ROBOT, [0, 1.1, False]); pg.evaluate('avanza(.9)'); foto('7-derrota'); pg.evaluate('avanza(1.5)'); foto('8-derrota-panel')
+    print('bus (viaje, error): estado, sobra, % recorrido, fallos, forfaits, selfis, caza, medallas, puntos')
+    for v, err, pic in [(0, 0, 0), (0, .12, 0), (0, .25, 0), (0, .4, 0), (1, .12, 0), (2, 0, 0), (2, .1, 0), (4, 0, 0), (4, .08, 0), (7, 0, 0)]:
+        print(v, err, [tuple(pg.evaluate(ROBOT, [v, err])) for _ in range(4)])
+    pg.evaluate("()=>{const J=PRUEBA_BUS;J.viaje(1);J.e.lista=[];J.e.d=J.e.largo-2;J.e.selfis=[];avanza(1.5);for(let i=0;i<900&&!J.e.lista.length;i++)avanza(1/120);avanza(.12)}"); foto('5-caza')
+    pg.evaluate("()=>{const J=PRUEBA_BUS;J.viaje(1);J.e.lista=[];J.e.selfis=[J.e.d+30];avanza(2.2)}"); foto('5b-selfi')
+    pg.evaluate("()=>{const J=PRUEBA_BUS;for(let k=0;k<9;k++){J.viaje(0);for(let i=0;i<13000&&J.estado==='juego';i++){const a=J.piloto();if(a==='salta')J.salta();else if(a==='agacha')J.agachate();else if(a==='atras')J.vuelve();avanza(1/120)}if(J.estado==='subiendo')break}avanza(.45)}"); foto('5c-sube'); pg.evaluate('avanza(1.45)'); foto('13-salida'); pg.evaluate('avanza(2)'); foto('6-victoria')
+    pg.evaluate(ROBOT, [0, 1.1]); pg.evaluate('avanza(.9)'); foto('7-derrota'); pg.evaluate('avanza(1.5)'); foto('8-derrota-panel')
     pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(100); pg.evaluate('PRUEBA_BUS.viaje(0);avanza(2.2)'); foto('9-horizontal')
     pg.evaluate("ve('menu');avanza(.5)"); foto('20-menu-horizontal'); pg.evaluate('HOTEL.noche(0);avanza(4)'); foto('21-hotel-horizontal'); pg.evaluate('ESQUI.pista(1);avanza(2.6)'); foto('22-esqui-horizontal')
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)

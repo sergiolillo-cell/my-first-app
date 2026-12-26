@@ -7,8 +7,8 @@
   const D = {
     baja(x, y) { dedo = { x, y, abajo: true, t: 0 }; m.pulsa(x, y, 77); }, va(x, y) { if (!dedo) return; dedo.x = x; dedo.y = y; if (m.mueve) m.mueve(x, y, 77); }, sube() { if (dedo && dedo.abajo) { dedo.abajo = false; dedo.t = 0; if (m.suelta) m.suelta(dedo.x, dedo.y, 77); } },
     toca(x, y) { D.sube(); D.baja(x, y); D.sube(); ondas.push({ x, y, t: 0 }); ultimo = T; }, libre: s => T - ultimo > s,
-    // deslizar hacia abajo y mantener un momento
-    desliza(x, y) { D.sube(); D.baja(x, y); baja = { y, t: 0 }; ultimo = T; },
+    // deslizar (por defecto hacia abajo) y mantener un momento
+    desliza(x, y, dx = 0, dy = 32) { D.sube(); D.baja(x, y); baja = { x, y, dx, dy, t: 0 }; ultimo = T; },
     una(T, t0, f) { if (T >= t0 && !hechos[t0]) { hechos[t0] = 1; f(); } },
     arrastra(T, t0, t1, de, a) {
       if (T < t0 || hechos['f' + t0]) return; if (!hechos['i' + t0]) { hechos['i' + t0] = 1; D.baja(...de()); }
@@ -22,12 +22,12 @@
     entra(cual, alCerrar) { id = cual; cerrar = alCerrar; m = ESCENAS[id]; suelta = m.congela(); n = 0; pon(0); },
     paso(dt) {
       T += dt; if (dedo) dedo.t += dt; ondas.forEach(o => o.t += dt); ondas = ondas.filter(o => o.t < .5);
-      if (baja && dedo) { baja.t += dt; D.va(dedo.x, baja.y + Math.min(1, baja.t / .13) * 32); if (baja.t > .5) { baja = null; D.sube(); } }
+      if (baja && dedo) { baja.t += dt; const f = Math.min(1, baja.t / .13); D.va(baja.x + baja.dx * f, baja.y + baja.dy * f); if (baja.t > .5) { baja = null; D.sube(); } }
       const d = demo(); if (d.cada) d.cada(T, D); m.paso(dt); if (T > d.dur) pon(n + 1);
     },
     pulsa() { pon(n + 1); }, tecla() { pon(n + 1); },
     pinta() {
-      m.pinta(); zonas = []; const G = GUIAS[id], d = demo();
+      m.pinta(); zonas = []; if (demo().sobre) demo().sobre(); const G = GUIAS[id], d = demo();
       for (const o of ondas) { const r = 8 + o.t * 34; g.globalAlpha = 1 - o.t * 2; for (let a = 0; a < 16; a++) caja(o.x + Math.cos(a * .393) * r - 1, o.y + Math.sin(a * .393) * r - 1, 3, 3, '#ffc23d'); g.globalAlpha = 1; }
       if (dedo && (dedo.abajo || dedo.t < .3)) { const k = dedo.abajo ? 0 : 3; if (dedo.abajo) { caja(dedo.x - 9, dedo.y - 7, 18, 14, 'rgba(255,194,61,.55)'); caja(dedo.x - 7, dedo.y - 9, 14, 18, 'rgba(255,194,61,.55)'); } dedito(dedo.x - 5, dedo.y - 3 + k); }
       // cartel: título, frase y botones

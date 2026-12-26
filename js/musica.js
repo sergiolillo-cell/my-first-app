@@ -130,6 +130,8 @@ const Musica = (() => {
     aplasta: listo(n => { barrido('square', 330 * 2 ** (Math.min(n, 8) / 12), 990 * 2 ** (Math.min(n, 8) / 12), .16, .12); golpeRuido(ya(), .1, .25, 'lowpass', 1500); }),
     premio: listo(() => [71, 76, 79, 83, 88].forEach((m, i) => barrido('square', hz(m), hz(m), .14, .1, i * .06))),
     castigo: listo(() => [67, 63, 59, 54].forEach((m, i) => barrido('triangle', hz(m), hz(m) * .94, .22, .22, i * .13))),
+    foto: listo(() => { golpeRuido(ya(), .03, .5, 'highpass', 3000); golpeRuido(ya() + .08, .05, .4, 'bandpass', 2200); barrido('sine', 1900, 2600, .12, .06, .02); }),
+    motor: listo(() => { vibrato(ya(), .9, 90, 190, .7, 26, 48, [460, 900]); }),
     desliza: listo(() => { golpeRuido(ya(), .32, .3, 'bandpass', 2600); golpeRuido(ya(), .2, .2, 'bandpass', 1300); }),
     choque: listo(() => { barrido('sawtooth', 220, 50, .35, .22); golpeRuido(ya(), .25, .35, 'lowpass', 900); }),
     // Ronquido: un gruñido que vibra al coger aire y un resoplido con silbido al soltarlo. vol 0..1, f = tono de cada persona.

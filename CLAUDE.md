@@ -3,15 +3,16 @@ Juego web instalable (PWA) para iPhone, Android y ordenador. Cuenta un viaje de 
 
 ## Misión 1: ¡Que perdemos el bus! (plataformas)
 Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae; Manza se agobia y le abre camino.
-- El jugador es Manza. Tocar = saltar. Deslizar hacia abajo = agacharse, o bajar si está en una plataforma. NO hay doble toque: para aplastar hay que caer encima.
+- El jugador es Manza. Tocar = saltar. Deslizar abajo = agacharse, o bajar de una plataforma. Deslizar atrás = volver a por Alberto. NO se aplasta nada: esa mecánica se quitó a propósito.
 - Alberto va detrás y repite lo que hace Manza.
-- Obstáculos `golpe`: de saltar (maleta, valla, cono, hielo), de agacharse (toldo, andamio) y móviles que vienen de frente (patinete, bola de nieve, paloma, dron). Obstáculos `tentacion` (cama, café, móvil, mando, porro): se pueden aplastar.
-- Plataformas en dos alturas (`PISOS`) que abren caminos alternativos; arriba hay más forfaits (cada 20 dan tiempo).
-- Tres zonas por viaje (`ZONAS`). Velocidad, frecuencia y complejidad crecen dentro del viaje y de un viaje a otro: `recorrido()` va desbloqueando piezas (`PIEZAS`) según la dificultad `q`.
-- Al aplastar hay sorteo (`SORTEO`). El café siempre es bueno; las marcadas con `?` pueden dar premio o castigo.
-- Castigos: Alberto se duerme y Manza lo arrastra (cada salto le despierta un poco), va fumado y se agarra a la mochila (se acaba antes si se aplasta otra cosa) o se pierden 3 s. Premios: segundos extra o llevarlo a caballito (más rápidos y arrollan todo).
+- Obstáculos: de saltar (maleta, valla, cono, hielo), de agacharse (toldo, andamio) y móviles que vienen de frente (patinete, bola de nieve, paloma, dron). Chocar no quita vidas: hace perder tiempo.
+- Forfaits: los azules se acumulan (cada 20 dan tiempo). Los especiales (`ESPECIALES`) están en la misma línea: dorados = premio (café: a caballito; reloj: +3 s), rojos = castigo (cama: se duerme; porro: va fumado; móvil: -3 s). Se cogen o se evitan eligiendo camino.
+- Plataformas en dos alturas (`PISOS`) con caminos alternativos.
+- Selfi: Alberto se para (`SELFI`) y hay que volver a por él; si se ignora, viene solo y cuesta tiempo.
+- Final (`CAZA`): el autobús arranca y hay que alcanzarlo esquivando maletas y esquís que caen. El reloj se para en ese tramo.
+- Tres medallas por viaje (`MEDALLAS`), guardadas en el móvil y mostradas en el menú.
+- Tres zonas por viaje. Velocidad, frecuencia y complejidad crecen dentro del viaje y de un viaje a otro: `recorrido()` desbloquea piezas (`PIEZAS`) según la dificultad `q`.
 - Se pican entre ellos: Alberto llama cagaprisas a Manza y Manza llama tardón a Alberto (`CHARLAS`, `AL_GANAR`, `AL_PERDER`). Tono de broma entre amigos.
-- Chocar no quita vidas: hace perder tiempo. Se gana llegando al autobús antes de que acabe el reloj.
 
 ## Misión 2: ¡Que nos echan! (tirachinas y sorpresas)
 - El jugador es Alberto, que comparte habitación con Manza y Sergio, que roncan. Hay que llegar a las 7:00 sin despertar a los 8 vecinos.

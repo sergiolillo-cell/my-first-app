@@ -54,12 +54,13 @@ function boton(texto, x, y, w, accion, principal) {
   zonas.push({ x: x - 4, y: y - 4, w: w + 8, h: 30, accion, principal });
 }
 // Cartel de resultado o de pausa, con uno o dos botones: [[texto, acción], …]
-function cartel(titulo, texto, lineas, acciones) {
+function cartel(titulo, texto, lineas, acciones, adorno) {   // adorno: { alto, pinta(x, y, ancho) } entre el texto y las marcas
   const ancho = Math.min(W - 20, 230), x = (W - ancho) / 2, filas = texto ? renglones(texto, ancho - 18) : [];
-  const alto = 40 + filas.length * 12 + lineas.length * 13 + acciones.length * 29 + 8, y = Math.max(arriba + 58, Math.floor((H - alto) * .34));
+  const alto = (adorno ? adorno.alto : 0) + 40 + filas.length * 12 + lineas.length * 13 + acciones.length * 29 + 8, y = Math.max(arriba + 58, Math.floor((H - alto) * .34));
   caja(x - 2, y, ancho + 4, alto, TINTA); caja(x, y - 2, ancho, alto + 4, TINTA); caja(x, y, ancho, alto, '#fff8ea'); caja(x, y, ancho, 5, '#e2364f'); caja(x, y + 5, ancho, 2, '#ffc23d');
   txt(titulo, W / 2, y + 15, '#e2364f', titulo.length * 16 > ancho - 8 ? 8 : 16, 'center', null);
   let yy = y + 38; for (const l of filas) { txt(l, W / 2, yy, '#2a1b4d', 8, 'center', null); yy += 12; }
+  if (adorno) { adorno.pinta(x, yy, ancho); yy += adorno.alto; }
   yy += 3; for (const [l, c] of lineas) { txt(l, W / 2, yy, c, 8, 'center', null); yy += 13; }
   yy += 3; acciones.forEach(([l, f], i) => { boton(l, W / 2 - 78, yy, 156, f, i === 0); yy += 29; });
 }
@@ -96,6 +97,7 @@ addEventListener('keydown', ev => {
   if (!escena || ev.repeat || ev.target.tagName === 'BUTTON') return;
   if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
   if (ev.code === 'ArrowDown' && escena.abajo && !pausado) { ev.preventDefault(); escena.abajo(); }
+  if (ev.code === 'ArrowLeft' && escena.atras && !pausado) { ev.preventDefault(); escena.atras(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } else Musica.arranca(); });
