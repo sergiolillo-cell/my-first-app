@@ -5,12 +5,30 @@
   const lee = k => { try { return localStorage.getItem('bus.' + k); } catch { return null; } };
 
   // ---------- Ajustes de dificultad ----------
-  const GRAVEDAD = 1000, SALTO = -325, PICADO = 430, REBOTE = -235, SEPARACION = 38;
+  const GRAVEDAD = 1000, SALTO = -325, PICADO = 430, REBOTE = -235, SEPARACION = 44;
   const TIEMPO_LIMPIO = 40;                              // segundos de un viaje sin fallos
   const velocidadDe = v => Math.min(150, 94 + v * 7);    // v = número de viaje, desde 0
   const margenDe = v => Math.max(-2, 9 - v * 1.8);       // segundos de sobra sin aplastar nada (cada aplastada suma 1)
   const PAUSA = { golpe: .75, tentacion: 1.15 };
-  const FRASES = ['¡Venga, Alberto!', '¡Que se va!', '¡Corre!', '¡Siempre igual!', '¡No llegamos!'];
+  const DORMIDO = { dura: 5, suelo: .55, aire: .88, salto: .6 };   // segundos, velocidad en tierra y en el aire, y lo que le despierta cada salto
+  const CABALLITO = { dura: 3.6, velocidad: 1.6 };
+  // Qué puede salir al aplastar cada tentación: [probabilidad, efecto]
+  const SORTEO = {
+    cafe: [[.45, 'caballito'], [.55, '+1']],
+    cama: [[.55, 'dormido'], [.45, '+3']],
+    movil: [[.35, '-3'], [.65, '+2']],
+    mando: [[.25, '-3'], [.25, 'caballito'], [.5, '+2']]
+  };
+  const CASTIGO = { movil: 'Un audio de siete minutos…', mando: '¡Que no había guardado!' };
+  // Conversaciones: M = Manza, A = Alberto. Unos 13 caracteres por línea.
+  const CHARLAS = [
+    ['M¡Venga, que se va!', 'ATranqui, cagaprisas'], ['M¡Corre, Alberto!', 'AYa está el agonías'], ['M¡No llegamos!', 'ALlevas así desde ayer'],
+    ['M¡Siempre igual!', 'A¿Has dormido en la parada?'], ['M¡Que son menos cinco!', 'ASobra media hora'], ['ACagaprisas nivel experto'], ['ARespira, Manza, que te da algo'],
+    ['M¡Más rápido!', 'A¿Te persigue alguien?'], ['A¿Pusiste diez alarmas?', 'M¡Doce!'], ['ATú llegas pronto hasta tarde'], ['M¡El conductor nos mira!', 'ASalúdale, cagaprisas'], ['AEl bus no tiene alas, tío']
+  ];
+  const AL_GANAR = ['«¿Ves? Sobraba tiempo, cagaprisas»', '«Tanto correr para esto»', '«Me daba tiempo a otro café»', '«Cagaprisas, que eres un cagaprisas»'];
+  const AL_PERDER = ['«Bueno, hay otro a las once»', '«Con tanta prisa me has liado»', '«Pues desayunamos, ¿no?»'];
+  const alAzar = l => l[Math.floor(Math.random() * l.length)];
 
   let W = 200, H = 400, suelo = 290, arriba = 0, escala = 1;
   let e, estado = 'titulo', viaje = 0, puntos = 0, record = +lee('record') || 0, antes = 0, resto = 0, t = 0, tEstado = 0;
@@ -43,7 +61,7 @@
       d += v0 * (1 + .25 * d / largo) * (primero ? 2 : min + Math.random() * rango);
     }
     e = { d: 0, v0, v: v0, largo, lista, y: 0, vy: 0, ya: 0, vya: 0, rastro: [], tiempo: TIEMPO_LIMPIO + margenDe(viaje), parado: 0, inmune: 0,
-      racha: 0, mejorRacha: 0, aplastadas: 0, fallos: 0, trozos: [], textos: [], bocadillo: null, temblor: 0, tic: 99, picando: false, prox: 5 };
+      racha: 0, mejorRacha: 0, aplastadas: 0, fallos: 0, trozos: [], textos: [], bocadillo: null, temblor: 0, tic: 99, picando: false, prox: viaje ? 2 : 3.5, cola: [], charlas: [], dormido: 0, caballito: 0 };
     e.total = e.tiempo;
   }
   function ve(s) { estado = s; tEstado = 0; $('pausa').hidden = s !== 'juego' && s !== 'pausa'; pintaBotones(); }
@@ -55,7 +73,7 @@
     Musica.arranca();
     if (estado === 'juego') {
       if (e.parado > 0) return;
-      if (e.y === 0) { e.vy = SALTO; e.picando = false; Musica.salto(); polvo(0, 5); }
+      if (e.y === 0) { e.vy = SALTO; if (e.dormido > 0) e.dormido = Math.max(.01, e.dormido - DORMIDO.salto); e.picando = false; Musica.salto(); polvo(0, 5); }
       else if (!e.picando) { e.vy = PICADO; e.picando = true; Musica.picado(); }
     } else if (estado === 'pausa') { ve('juego'); }
     else if (tEstado > (estado === 'titulo' ? .15 : 1)) {
@@ -70,14 +88,30 @@
 
   function choca(ob) {
     ob.vivo = false; e.fallos++; e.racha = 0; e.temblor = .3; e.parado = PAUSA[ob.o.tipo]; e.v = 0; e.picando = false;
-    const tentado = ob.o.tipo === 'tentacion';
-    e.bocadillo = { quien: tentado ? 'alberto' : 'manza', texto: ob.o.frase, t: e.parado + .25 };
+    const tentado = ob.o.tipo === 'tentacion' && e.dormido <= 0; e.cola = [];
+    e.bocadillo = { quien: tentado ? 'alberto' : 'manza', texto: ob.o.tipo === 'tentacion' && !tentado ? '¡Ay!' : ob.o.frase, t: e.parado + .25 };
     polvo(ob.d - e.d + ob.o.w / 2, 12, tentado ? '#ee8af0' : '#ffc23d', ob.o.h / 2); Musica.choque();
   }
   function aplasta(ob) {
-    ob.vivo = false; e.racha++; e.mejorRacha = Math.max(e.mejorRacha, e.racha); e.aplastadas++; e.tiempo += 1; puntos += 50 * Math.min(e.racha, 5);
-    e.vy = REBOTE; e.picando = false; e.temblor = .1; letrero(e.racha > 1 ? `+1s  x${Math.min(e.racha, 5)}` : '+1s', '#7dffcf');
+    ob.vivo = false; e.racha++; e.mejorRacha = Math.max(e.mejorRacha, e.racha); e.aplastadas++;
+    e.vy = REBOTE; e.picando = false; e.temblor = .1; efecto(sortea(ob), ob.tipo);
     polvo(ob.d - e.d + ob.o.w / 2, 14, '#ee8af0', ob.o.h / 2); Musica.aplasta(e.racha);
+  }
+
+  function sortea(ob) {
+    if (viaje === 0 && ayuda && ob.n === 1) return 'caballito';   // en el tutorial se enseña un premio y un castigo
+    if (viaje === 0 && ayuda && ob.n === 3) return 'dormido';
+    let a = Math.random(); for (const [p, ef] of SORTEO[ob.tipo]) if ((a -= p) < 0) return ef;
+    return '+1';
+  }
+  function dice(quien, texto) { e.cola = []; e.bocadillo = { quien, texto, t: .9 + texto.length * .05 }; }
+  function efecto(ef, tipo) {
+    if (ef === 'dormido' && e.dormido > 0) ef = '+1';
+    if (ef === 'dormido') { e.dormido = DORMIDO.dura; letrero('¡Dormido!', '#ff9aa8'); dice('manza', '¡No me lo puedo creer!'); Musica.castigo(); return; }
+    if (ef === '-3') { e.tiempo = Math.max(1, e.tiempo - 3); letrero('-3s', '#ff9aa8'); if (e.dormido <= 0) dice('alberto', CASTIGO[tipo]); Musica.castigo(); return; }
+    puntos += 50 * Math.min(e.racha, 5);
+    if (ef === 'caballito') { e.caballito = CABALLITO.dura; e.dormido = 0; letrero('¡A caballito!', '#7dffcf'); dice('alberto', '¡Arre, cagaprisas!'); Musica.premio(); return; }
+    e.tiempo += +ef; letrero(ef + 's' + (e.racha > 1 ? `  x${Math.min(e.racha, 5)}` : ''), '#7dffcf');
   }
 
   function pasoFisico(dt) {
@@ -98,26 +132,35 @@
     if (e.tiempo < 10) { Musica.modo('prisa'); const s = Math.ceil(e.tiempo); if (s !== e.tic && s > 0) { e.tic = s; Musica.tic(); } } else Musica.modo('juego');
     if (e.parado > 0) { e.parado -= dt; cae(dt); if (e.parado <= 0) e.inmune = .55; }
     else {
-      const meta = e.v0 * (1 + .25 * e.d / e.largo); e.v += (meta - e.v) * Math.min(1, dt * 7); e.d += e.v * dt;
+      const lastre = e.caballito > 0 ? CABALLITO.velocidad : e.dormido > 0 ? (e.y > 0 ? DORMIDO.aire : DORMIDO.suelo) : 1;
+      const meta = e.v0 * (1 + .25 * e.d / e.largo) * lastre;
+      if (e.dormido > 0) { if (e.y > 0) e.v = Math.max(e.v, meta); if ((e.dormido -= dt) <= 0) { letrero('¡Despierto!', '#7dffcf'); dice('alberto', '¿Ya hemos llegado?'); } }
+      if (e.caballito > 0 && (e.caballito -= dt) <= 0) { e.inmune = .9; e.rastro = []; e.ya = e.y; }
+      e.v += (meta - e.v) * Math.min(1, dt * 7); e.d += e.v * dt;
       e.rastro.push([e.d, e.y]); while (e.rastro.length > 1 && e.rastro[1][0] <= e.d - SEPARACION) e.rastro.shift();
-      const objetivo = e.rastro[0][0] <= e.d - SEPARACION + 3 ? e.rastro[0][1] : 0;
+      const objetivo = e.caballito > 0 ? e.y : e.rastro[0][0] <= e.d - SEPARACION + 3 ? e.rastro[0][1] : 0;
       e.ya += (objetivo - e.ya) * Math.min(1, dt * 40); e.vya = 0;
-      if ((e.prox -= dt) < 0 && !e.bocadillo) { e.prox = 6 + Math.random() * 4; e.bocadillo = { quien: 'manza', texto: FRASES[Math.floor(Math.random() * FRASES.length)], t: 1.3 }; }
+      if (!e.bocadillo && e.cola.length) { const f = e.cola.shift(), cola = e.cola; dice(f[0] === 'M' ? 'manza' : 'alberto', f.slice(1)); e.cola = cola; }
+      if (!e.bocadillo && e.dormido <= 0 && e.caballito <= 0 && (e.prox -= dt) < 0) {
+        if (!e.charlas.length) e.charlas = [...CHARLAS].sort(() => Math.random() - .5);
+        e.prox = 2.5 + Math.random() * 2.5; e.cola = [...e.charlas.pop()];
+      }
     }
     if (e.inmune <= 0 && e.parado <= 0) for (const ob of e.lista) {
       const dx = ob.d - e.d; if (!ob.vivo || dx > 10 || dx + ob.o.w < -8) continue;
       if (e.y < ob.o.h - 3) {
-        if (ob.o.tipo === 'tentacion' && e.vy > 0 && e.y > ob.o.h * .3) aplasta(ob); else choca(ob);
+        if (e.caballito > 0) { ob.vivo = false; puntos += 25; e.temblor = .12; polvo(dx + ob.o.w / 2, 14, '#ffe06b', ob.o.h / 2); Musica.aplasta(6); }
+        else if (ob.o.tipo === 'tentacion' && e.vy > 0 && e.y > ob.o.h * .3) aplasta(ob); else choca(ob);
         break;
       }
     }
-    if (e.d >= e.largo) { ve('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; }
-    else if (e.tiempo <= 0) { e.tiempo = 0; ve('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; }
+    if (e.d >= e.largo) { ve('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; e.dormido = e.caballito = 0; }
+    else if (e.tiempo <= 0) { e.tiempo = 0; ve('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; e.dormido = e.caballito = 0; e.pulla = alAzar(AL_PERDER); }
   }
   function cae(dt) { if (e.ya > 0) { e.vya += GRAVEDAD * dt; e.ya = Math.max(0, e.ya - e.vya * dt); } }
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
   function gana() {
-    e.bonus = Math.ceil(e.tiempo) * 100; puntos += e.bonus; marca(); ve('victoria'); Musica.modo('menu'); Musica.victoria();
+    e.bonus = Math.ceil(e.tiempo) * 100; puntos += e.bonus; marca(); e.pulla = alAzar(AL_GANAR); ve('victoria'); Musica.modo('menu'); Musica.victoria();
     ayuda = false; guarda('ayuda', '1');
   }
 
@@ -149,7 +192,18 @@
     const nieve = H - 12; r(0, nieve, W, 12, '#f4ecff'); for (let x = -((cam * 1.4) % 34); x < W; x += 34) { r(x, nieve - 3, 20, 3, '#f4ecff'); r(x + 4, nieve - 5, 10, 2, '#f4ecff'); r(x + 22, nieve + 4, 8, 2, '#c5b5ea'); }
   }
   function copos(cam) { g.fillStyle = '#fff'; for (let i = 0; i < 34; i++) { const s = i % 5 ? 1 : 2, x = ((i * 53.7 - cam * (.5 + (i % 3) * .3) + Math.sin(t + i) * 6) % W + W) % W, y = (i * 91.3 + t * (18 + (i % 4) * 9)) % H; g.fillRect(Math.floor(x), Math.floor(y), s, s); } }
-  function persona(q, x, y, paso, gesto) { const s = PERSONAJES[q][gesto + paso]; g.fillStyle = 'rgba(23,11,43,.3)'; const m = Math.max(4, 11 - y / 9); g.fillRect(Math.floor(x - m), suelo + 1, Math.floor(m * 2), 3); g.drawImage(s, Math.floor(x - 17), Math.floor(suelo - y - 47)); }
+  function persona(q, x, y, paso, gesto) { const s = PERSONAJES[q][gesto + paso]; g.fillStyle = 'rgba(23,11,43,.3)'; const m = Math.max(4, 11 - y / 9); g.fillRect(Math.floor(x - m), suelo + 1, Math.floor(m * 2), 3); g.drawImage(s, Math.floor(x - 24), Math.floor(suelo - y - 55)); }
+  function dormilon(x, y) {
+    g.fillStyle = 'rgba(23,11,43,.3)'; g.fillRect(Math.floor(x - 66), suelo + 1, 52, 3);
+    g.drawImage(PERSONAJES.dormido, Math.floor(x - 72), Math.floor(suelo - y - 37));
+    g.fillStyle = TINTA; g.fillRect(Math.floor(x - 17), Math.floor(suelo - y - 17), 9, 5); g.fillStyle = '#4a4759'; g.fillRect(Math.floor(x - 17), Math.floor(suelo - y - 16), 9, 3);
+    for (let i = 0; i < 3; i++) { const f = (t * .7 + i / 3) % 1; txt('z', x - 34 - f * 22, suelo - y - 40 - f * 26, '#d8fbff', 8); }
+  }
+  function aCaballito(x, y, paso) {
+    g.fillStyle = 'rgba(23,11,43,.3)'; g.fillRect(Math.floor(x - 14), suelo + 1, 28, 3);
+    g.fillStyle = '#fff8ea'; for (let i = 0; i < 6; i++) { const l = 14 + (i * 7) % 16, k = (t * 260 + i * 31) % (enX() + 10); g.fillRect(Math.floor(x - 24 - k), Math.floor(suelo - y - 8 - i * 12), l, 1); }
+    if (e.caballito > .8 || t % .16 < .1) g.drawImage(PERSONAJES.caballito[paso], Math.floor(x - 36), Math.floor(suelo - y - 86));
+  }
   function globo(b, x, y) {
     const l = renglones(b.texto, 104), w = Math.max(...l.map(s => s.length)) * 8 + 10, h = l.length * 11 + 7;
     const bx = Math.round(Math.max(4, Math.min(W - w - 4, x - w / 2))), by = Math.round(y - h - 7);
@@ -168,8 +222,8 @@
     const x0 = 12, x1 = W - 22, by = y + 40, f = Math.min(1, e.d / e.largo);
     g.fillStyle = TINTA; g.fillRect(x0 - 1, by - 1, x1 - x0 + 2, 6); g.fillStyle = '#57468a'; g.fillRect(x0, by, x1 - x0, 4); g.fillStyle = '#ee5fa7'; g.fillRect(x0, by, Math.floor((x1 - x0) * f), 4);
     g.fillStyle = TINTA; g.fillRect(x1, by - 6, 19, 14); g.fillStyle = '#fff8ea'; g.fillRect(x1 + 1, by - 5, 17, 10); g.fillStyle = '#5fd0de'; g.fillRect(x1 + 3, by - 3, 13, 4); g.fillStyle = '#e2364f'; g.fillRect(x1 + 1, by + 2, 17, 2); g.fillStyle = '#cfc4e0'; g.fillRect(x1 + 3, by + 5, 3, 3); g.fillRect(x1 + 12, by + 5, 3, 3);
-    g.drawImage(PERSONAJES.manza.cara, Math.floor(x0 + (x1 - x0 - 8) * f - 13), by - 11);
-    txt(puntos, W - 12, by + 14, '#fff4e0', 8, 'right');
+    g.drawImage(PERSONAJES.manza.cara, Math.floor(x0 - 10 + (x1 - x0 - 18) * f), by - 15);
+    txt(puntos, W - 12, y + 22, '#fff4e0', 8, 'right');
   }
 
   function pinta() {
@@ -188,15 +242,17 @@
       const x = Math.floor(ob.d - cam); if (!ob.vivo || x > W || x < -40) continue;
       const tent = ob.o.tipo === 'tentacion', sube = tent ? Math.round(Math.sin(t * 6 + ob.n) * 1.5) + 1 : 0;
       g.drawImage(ob.o.dibujo, x - 1, suelo - ob.o.h - 1 + 1 - Math.max(0, sube));
-      if (tent) { const fx = x + Math.floor(ob.o.w / 2), fy = suelo - ob.o.h - 15 + Math.round(Math.sin(t * 8) * 2); g.fillStyle = TINTA; g.fillRect(fx - 5, fy - 1, 11, 5); g.fillRect(fx - 3, fy + 3, 7, 3); g.fillRect(fx - 1, fy + 5, 3, 3); g.fillStyle = '#ff8af0'; g.fillRect(fx - 4, fy, 9, 3); g.fillRect(fx - 2, fy + 3, 5, 2); g.fillRect(fx, fy + 5, 1, 2); }
+      if (tent) { const fx = x + Math.floor(ob.o.w / 2), fy = suelo - ob.o.h - 15 + Math.round(Math.sin(t * 8) * 2); if (ob.o.riesgo) { txt('?', fx + 1, fy - 3, '#ffe06b'); continue; } g.fillStyle = TINTA; g.fillRect(fx - 5, fy - 1, 11, 5); g.fillRect(fx - 3, fy + 3, 7, 3); g.fillRect(fx - 1, fy + 5, 3, 3); g.fillStyle = '#ff8af0'; g.fillRect(fx - 4, fy, 9, 3); g.fillRect(fx - 2, fy + 3, 5, 2); g.fillRect(fx, fy + 5, 1, 2); }
     }
     const mx = enX(), ax = mx - SEPARACION, fase = d => Math.floor(d / 13) % 4;
+    // los bocadillos van detrás de los personajes, para no tapar el juego
+    if (e.bocadillo && !llegada) { const m = e.bocadillo.quien === 'manza'; const alto = e.caballito > 0 ? 85 : !m && e.dormido > 0 ? 40 : 55; globo(e.bocadillo, m ? mx : e.caballito > 0 ? mx - 14 : ax, suelo - (m || e.caballito > 0 ? e.y : e.ya) - alto); }
     const panico = e.tiempo < 10 || e.parado > 0;
     if (estado === 'juego' || estado === 'pausa') {
       const pie = e.parado > 0 ? 'quieto' : null;
-      persona('alberto', ax, e.ya, pie || (e.ya > 2 ? 'salto' : fase(e.d + 20)), 'normal');
-      if (!(e.inmune > 0 && t % .16 < .07)) persona('manza', mx, e.y, e.y > 0 ? 'salto' : pie || fase(e.d), panico ? 'panico' : 'normal');
-      if (panico && e.parado <= 0) { g.fillStyle = '#8df0ff'; const s = Math.floor(t * 12) % 4; g.fillRect(mx - 14 - s, Math.floor(suelo - e.y - 42 + s), 2, 3); g.fillRect(mx + 11 + s, Math.floor(suelo - e.y - 45 + s), 2, 3); }
+      if (e.dormido > 0) dormilon(mx, e.ya); else if (e.caballito <= 0) persona('alberto', ax, e.ya, pie || (e.ya > 2 ? 'salto' : fase(e.d + 20)), 'normal');
+      if (e.caballito > 0) aCaballito(mx, e.y, e.y > 0 ? 'salto' : fase(e.d)); else if (!(e.inmune > 0 && t % .16 < .07)) persona('manza', mx, e.y, e.y > 0 ? 'salto' : pie || fase(e.d), panico || e.dormido > 0 ? 'panico' : 'normal');
+      if ((panico || e.dormido > 0) && e.caballito <= 0 && e.parado <= 0) { g.fillStyle = '#8df0ff'; const s = Math.floor(t * 12) % 4; g.fillRect(mx - 19 - s, Math.floor(suelo - e.y - 48 + s), 2, 3); g.fillRect(mx + 17 + s, Math.floor(suelo - e.y - 50 + s), 2, 3); }
     } else if (estado === 'subiendo') {
       // corren hasta la puerta y suben de uno en uno
       const puerta = busX + 80, xm = Math.min(puerta, mx + tEstado * 130), xa = Math.min(puerta, ax + tEstado * 130);
@@ -208,21 +264,20 @@
     }
     for (const p of e.trozos) { g.fillStyle = p.c; g.fillRect(Math.floor(p.x - cam), Math.floor(suelo - p.y - p.s), p.s, p.s); }
     copos(cam);
-    for (const x of e.textos) txt(x.texto, mx + 6, suelo - e.y - 62 - x.t * 26, x.c);
-    if (e.bocadillo && !llegada) { const m = e.bocadillo.quien === 'manza'; globo(e.bocadillo, m ? mx : ax, suelo - (m ? e.y : e.ya) - 48); }
+    for (const x of e.textos) txt(x.texto, mx + 6, suelo - e.y - 100 - x.t * 22, x.c);
     g.restore();
     marcador();
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && tEstado < 1.6 && !(viaje === 0 && ayuda)) { txt(`Viaje ${viaje + 1}`, W / 2, suelo - 150, '#ffe9a8', 16); }
     if (estado === 'pausa') { panel(suelo - 170, 66); txt('Pausa', W / 2, suelo - 152, '#e2364f', 16, 'center', null); txt('Toca para seguir', W / 2, suelo - 124, '#2a1b4d', 8, 'center', null); }
-    if (estado === 'victoria' && tEstado > .9) fin('¡A la nieve!', `Habéis llegado con ${Math.ceil(e.tiempo)} segundos de sobra`, 'Siguiente viaje');
-    if (estado === 'derrota' && tEstado > 1.3) fin('Se ha ido', viaje ? `Habéis cogido ${viaje} ${viaje === 1 ? 'autobús' : 'autobuses'}` : `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino`, 'Otra vez');
+    if (estado === 'victoria' && tEstado > .9) fin('¡A la nieve!', `Os sobran ${Math.ceil(e.tiempo)} segundos. Alberto: ${e.pulla}`, 'Siguiente viaje');
+    if (estado === 'derrota' && tEstado > 1.3) fin('Se ha ido', `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino. Alberto: ${e.pulla}`, 'Otra vez');
   }
   function consejo() {
     const s = e.lista.find(o => o.vivo && o.d > e.d - 10); if (!s || s.n > 3) return;
     const y = suelo + 40, c = '#fff4e0';
     if (s.o.tipo === 'golpe') { txt('Toca para saltar', W / 2, y, c); }
-    else { txt('Toca y, en el aire,', W / 2, y - 3, c); txt('toca otra vez', W / 2, y + 9, '#ff8af0'); txt('para aplastarlo', W / 2, y + 21, c); }
+    else { txt('Toca y, en el aire,', W / 2, y - 3, c); txt('toca otra vez', W / 2, y + 9, '#ff8af0'); txt(s.o.riesgo ? '? = premio o castigo' : 'para aplastarlo', W / 2, y + 21, s.o.riesgo ? '#ffe06b' : c); }
   }
   function fin(tit, sub, boton) {
     const y = Math.max(arriba + 70, Math.floor(suelo * .32)), ancho = W - 36, filas = renglones(sub, ancho).length;
@@ -270,7 +325,7 @@
     pinta(); requestAnimationFrame(bucle);
   }
   // Acceso para pruebas automáticas (ver pruebas/probar.py)
-  window.JUEGO = { avanza: s => { for (let i = 0; i < Math.round(s / DT); i++) pasoFisico(DT); }, pinta, toca, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, viaje: n => { viaje = n; empieza(true); } };
+  window.JUEGO = { avanza: s => { for (let i = 0; i < Math.round(s / DT); i++) pasoFisico(DT); }, pinta, toca, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, viaje: n => { viaje = n; empieza(true); }, efecto };
 
   mide(); pintaBotones(); Musica.silencia(silencio);
   const arranca = () => { mide(); if (!/[?&]prueba/.test(location.search)) requestAnimationFrame(a => { antes = a; bucle(a); }); else pinta(); window.LISTO = true; };

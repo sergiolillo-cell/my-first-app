@@ -76,6 +76,8 @@ const Musica = (() => {
     salto: listo(() => barrido('square', 260, 620, .13, .09)),
     picado: listo(() => barrido('sawtooth', 700, 180, .14, .08)),
     aplasta: listo(n => { barrido('square', 330 * 2 ** (Math.min(n, 8) / 12), 990 * 2 ** (Math.min(n, 8) / 12), .16, .12); golpeRuido(ya(), .1, .25, 'lowpass', 1500); }),
+    premio: listo(() => [71, 76, 79, 83, 88].forEach((m, i) => barrido('square', hz(m), hz(m), .14, .1, i * .06))),
+    castigo: listo(() => [67, 63, 59, 54].forEach((m, i) => barrido('triangle', hz(m), hz(m) * .94, .22, .22, i * .13))),
     choque: listo(() => { barrido('sawtooth', 220, 50, .35, .22); golpeRuido(ya(), .25, .35, 'lowpass', 900); }),
     tic: listo(() => barrido('square', 1200, 1100, .04, .07)),
     claxon: listo(() => { for (const e of [0, .22]) { barrido('sawtooth', 311, 308, .17, .14, e); barrido('sawtooth', 392, 389, .17, .14, e); } }),

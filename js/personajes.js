@@ -18,83 +18,107 @@ function contorno(c, color = TINTA) {
   });
 }
 
-// gesto: 'normal' | 'panico' | 'feliz'. Origen: esquina superior izquierda de una caja de 24x24, mirando a la derecha.
+// gesto: 'normal' | 'panico' | 'feliz' | 'dormido'. Caja de 30x32, tres cuartos mirando a la derecha.
+// Caricaturas hechas a mano a partir de los rasgos de cada uno (las fotos no se guardan en el proyecto).
+function ojos(r, gesto, y, iris, ceja, grosor) {
+  const x1 = 12, x2 = 20;
+  if (gesto === 'dormido') { r(x1, y + 2, 5, 1, TINTA); r(x2, y + 2, 5, 1, TINTA); r(x1, y - 3, 5, grosor, ceja); r(x2, y - 3, 5, grosor, ceja); return; }
+  const panico = gesto === 'panico';
+  for (const x of [x1, x2]) { r(x, y - (panico ? 1 : 0), 5, panico ? 5 : 3, '#fff'); r(x, y - (panico ? 1 : 0), 5, 1, '#5b3a35'); r(x + 2, y, 2, 3, iris); r(x + 2, y + 1, 2, 1, TINTA); r(x + 3, y, 1, 1, '#fff'); }
+  if (panico) { r(x1, y - 4, 2, grosor, ceja); r(x1 + 2, y - 5, 4, grosor, ceja); r(x2, y - 5, 3, grosor, ceja); r(x2 + 3, y - 4, 2, grosor, ceja); }
+  else { r(x1 - 1, y - 3, 6, grosor, ceja); r(x2, y - 3, 6, grosor, ceja); }
+}
 const CABEZAS = {
   alberto(r, gesto) {
-    const piel = '#f0b48c', sombra = '#cf8765', pelo = '#6b3b22', gorro = '#e2364f', luz = '#ff6b73';
-    r(5, 8, 15, 13, piel); r(6, 21, 12, 1, piel); r(4, 10, 1, 8, piel);
-    r(5, 19, 13, 2, sombra); r(5, 9, 2, 10, sombra);
-    r(3, 9, 5, 6, pelo); r(2, 11, 2, 5, pelo); r(8, 9, 11, 2, pelo); r(15, 11, 2, 1, pelo); r(11, 11, 2, 1, pelo);
-    r(6, 14, 3, 4, piel); r(7, 15, 1, 2, sombra);
-    r(20, 14, 2, 3, piel); r(20, 16, 2, 1, sombra);
-    // gorro de lana
-    r(5, 3, 14, 5, gorro); r(7, 1, 10, 2, gorro); r(8, 2, 6, 1, luz); r(4, 6, 17, 3, '#fff1dc');
-    r(6, 6, 1, 3, '#e3c7b0'); r(10, 6, 1, 3, '#e3c7b0'); r(14, 6, 1, 3, '#e3c7b0'); r(18, 6, 1, 3, '#e3c7b0');
-    r(9, -3, 5, 4, '#fff1dc'); r(10, 0, 3, 1, '#e3c7b0');
-    // ojos tranquilos, medio cerrados
-    if (gesto === 'panico') { r(12, 12, 3, 4, '#fff'); r(17, 12, 3, 4, '#fff'); r(13, 13, 2, 2, TINTA); r(18, 13, 2, 2, TINTA); }
-    else { r(12, 13, 3, 1, pelo); r(17, 13, 3, 1, pelo); r(12, 14, 3, 2, '#fff'); r(17, 14, 3, 2, '#fff'); r(13, 14, 2, 2, TINTA); r(18, 14, 2, 2, TINTA); }
-    if (gesto === 'feliz') { r(13, 17, 6, 1, TINTA); r(14, 18, 4, 2, '#fff'); }
-    else if (gesto === 'panico') r(15, 18, 3, 2, TINTA);
-    else { r(14, 18, 4, 1, '#8d3b35'); r(18, 17, 1, 1, '#8d3b35'); }
+    const piel = '#e3a37d', luz = '#f2bd98', sombra = '#c17f5e', pelo = '#1e1a26', brillo = '#4a4358', rapado = '#6b5350', barba = '#5a4038', barbaLuz = '#8a6553';
+    r(7, 7, 19, 19, piel); r(8, 26, 17, 3, piel); r(11, 29, 12, 2, piel); r(26, 10, 1, 13, piel); r(12, 8, 11, 3, luz);
+    // laterales rapados y oreja
+    r(6, 7, 4, 8, rapado); r(7, 14, 2, 3, rapado); r(4, 13, 4, 7, piel); r(5, 15, 2, 3, sombra); r(26, 7, 1, 5, rapado);
+    // tupé con volumen peinado hacia un lado
+    r(6, 3, 20, 5, pelo); r(8, 1, 18, 3, pelo); r(12, 0, 12, 1, pelo); r(5, 5, 4, 5, pelo); r(24, 4, 3, 5, pelo); r(20, 7, 5, 1, pelo);
+    r(11, 2, 9, 1, brillo); r(9, 4, 6, 1, brillo); r(18, 4, 5, 1, brillo);
+    // barba corta y recortada
+    r(7, 20, 2, 6, barba); r(8, 25, 3, 4, barba); r(10, 28, 14, 3, barba); r(23, 25, 3, 4, barba); r(25, 21, 1, 5, barba); r(12, 27, 10, 2, barbaLuz); r(14, 21, 10, 1, barba); r(12, 22, 2, 3, barba); r(24, 22, 1, 3, barba);
+    ojos(r, gesto, 14, '#5b3d27', pelo, 2);
+    r(18, 14, 1, 4, sombra); r(18, 17, 4, 3, luz); r(17, 18, 1, 2, sombra); r(18, 20, 4, 1, sombra);
+    r(10, 19, 3, 2, '#e8937a');
+    if (gesto === 'dormido') { r(16, 24, 5, 2, '#8d3b35'); }
+    else if (gesto === 'panico') { r(15, 23, 7, 4, TINTA); r(16, 23, 5, 1, '#fff'); }
+    else { r(13, 22, 11, 1, '#b5574f'); r(14, 23, 9, 2, '#fff'); r(15, 25, 7, 1, '#b5574f'); if (gesto === 'feliz') { r(14, 25, 9, 1, '#fff'); r(15, 26, 7, 1, '#b5574f'); } }
   },
   manza(r, gesto) {
-    const piel = '#e9a67c', sombra = '#c47a58', pelo = '#241a2e', brillo = '#46375a';
-    r(5, 5, 15, 16, piel); r(6, 21, 12, 1, piel); r(5, 19, 13, 2, sombra); r(5, 8, 2, 11, sombra);
-    r(4, 2, 15, 5, pelo); r(6, 0, 12, 2, pelo); r(3, 4, 4, 10, pelo); r(16, 1, 4, 5, pelo); r(8, 1, 6, 1, brillo);
-    r(6, 12, 3, 4, piel); r(7, 13, 1, 2, sombra);
-    r(20, 13, 2, 3, piel); r(20, 15, 2, 1, sombra);
-    // gafas de esquí en la frente
-    r(3, 5, 18, 2, '#22d3c5'); r(9, 3, 12, 6, '#fff1dc'); r(10, 4, 10, 4, '#ff8a3c'); r(11, 4, 4, 1, '#ffd98a'); r(11, 5, 2, 1, '#ffd98a');
-    // cejas de agobio
-    if (gesto === 'feliz') { r(12, 10, 3, 1, pelo); r(17, 10, 3, 1, pelo); }
-    else { r(12, 11, 1, 1, pelo); r(13, 10, 2, 1, pelo); r(17, 10, 2, 1, pelo); r(19, 11, 1, 1, pelo); }
-    r(12, 12, 3, 4, '#fff'); r(17, 12, 3, 4, '#fff');
-    if (gesto === 'panico') { r(13, 13, 1, 2, TINTA); r(18, 13, 1, 2, TINTA); } else { r(13, 13, 2, 3, TINTA); r(18, 13, 2, 3, TINTA); }
-    if (gesto === 'feliz') { r(13, 17, 6, 1, TINTA); r(14, 18, 4, 2, '#fff'); }
-    else if (gesto === 'panico') { r(13, 17, 6, 4, TINTA); r(14, 17, 4, 1, '#fff'); r(14, 20, 4, 1, '#e2364f'); }
-    else { r(13, 18, 6, 2, TINTA); r(14, 18, 1, 1, '#fff'); r(16, 18, 1, 1, '#fff'); r(18, 18, 1, 1, '#fff'); }
+    const piel = '#ecb497', luz = '#f9cfb6', sombra = '#cb8d74', pelo = '#4a3f41', cana = '#9c9496', barba = '#8f8786', barbaOsc = '#5f5554', barbaLuz = '#c9c2bf', casco = '#23222d', casco2 = '#4b4a5c';
+    r(7, 6, 19, 20, piel); r(8, 26, 17, 3, piel); r(11, 29, 12, 2, piel); r(26, 10, 1, 13, piel); r(12, 6, 11, 4, luz);
+    // pelo corto, con la frente despejada y canas en las sienes
+    r(9, 2, 15, 3, pelo); r(7, 4, 5, 3, pelo); r(6, 6, 3, 5, pelo); r(23, 4, 3, 5, pelo); r(13, 5, 5, 1, pelo); r(20, 1, 3, 1, pelo); r(13, 3, 7, 1, '#6d6062'); r(6, 10, 3, 4, cana); r(26, 8, 1, 4, cana);
+    // barba canosa
+    r(8, 21, 3, 6, barba); r(9, 26, 15, 3, barba); r(11, 29, 12, 2, barba); r(24, 21, 2, 6, barba); r(13, 21, 11, 2, barba); r(12, 23, 2, 4, barba);
+    r(15, 21, 3, 1, barbaOsc); r(20, 21, 3, 1, barbaOsc); r(12, 24, 1, 3, barbaOsc); r(24, 24, 1, 3, barbaOsc); r(14, 28, 7, 1, barbaLuz); r(13, 30, 8, 1, barbaLuz); r(10, 26, 2, 1, barbaLuz); r(22, 27, 2, 1, barbaLuz);
+    ojos(r, gesto, 14, '#4a3a34', '#3a3032', 1);
+    r(18, 14, 1, 4, sombra); r(18, 17, 4, 3, luz); r(17, 18, 1, 2, sombra); r(18, 20, 4, 1, sombra); r(11, 19, 3, 1, '#ef9f8c');
+    if (gesto === 'panico') { r(15, 23, 8, 5, TINTA); r(16, 23, 6, 1, '#fff'); r(16, 27, 6, 1, '#d9534f'); }
+    else if (gesto === 'feliz') { r(14, 23, 9, 1, '#a8504a'); r(15, 24, 7, 2, '#fff'); r(16, 26, 5, 1, '#a8504a'); }
+    else { r(15, 23, 8, 3, '#a8504a'); r(16, 24, 6, 1, '#fff'); }
+    // cascos
+    r(8, 0, 15, 2, casco); r(5, 1, 4, 3, casco); r(3, 3, 3, 5, casco); r(2, 7, 3, 5, casco); r(23, 1, 3, 2, casco); r(26, 2, 2, 5, casco); r(27, 6, 2, 6, casco); r(10, 0, 9, 1, casco2);
+    r(2, 11, 7, 11, casco); r(1, 13, 9, 7, casco); r(3, 13, 3, 6, casco2); r(3, 13, 1, 2, '#8d8ba3'); r(26, 12, 3, 9, casco);
   }
 };
 
 const ROPA = {
-  alberto: { abrigo: '#3b6fe0', luz: '#6f9bff', pantalon: '#4a3a68', bota: '#8a5230', extra: 'bufanda' },
-  manza: { abrigo: '#ffc23d', luz: '#ffe08a', pantalon: '#23708f', bota: '#33254d', extra: 'mochila' }
+  alberto: { abrigo: '#f4ede1', luz: '#ffffff', manga: '#e6dccd', pantalon: '#41608f', bota: '#8a5230' },
+  manza: { abrigo: '#3a3847', luz: '#5a576d', manga: '#4a4759', pantalon: '#2f7f93', bota: '#d9534f' }
 };
-// Piernas de cada fotograma: [x, y, largo] de la de atrás y la de delante, y desplazamiento del pie.
+// Piernas de cada fotograma: [x, largo, desplazamiento del pie] de la de atrás y la de delante.
 const PASOS = {
-  0: [[9, 0, 7, -3], [15, 0, 5, 3]], 1: [[11, 0, 7, 0], [13, 0, 5, 2]],
-  2: [[15, 0, 6, 3], [9, 0, 6, -3]], 3: [[13, 0, 5, 2], [11, 0, 7, 0]],
-  salto: [[8, 0, 4, -3], [16, 0, 3, 3]], quieto: [[9, 0, 7, 0], [14, 0, 7, 0]]
+  0: [[17, 7, -3], [23, 5, 3]], 1: [[19, 7, 0], [21, 5, 2]], 2: [[23, 6, 3], [17, 6, -3]], 3: [[21, 5, 2], [19, 7, 0]],
+  salto: [[16, 4, -3], [24, 3, 3]], quieto: [[17, 7, 0], [22, 7, 0]]
 };
+const ANCHO = 44, ALTO = 56;
 
-function dibujaPersonaje(quien, paso, gesto) {
-  const p = ROPA[quien], brazo = { 0: -3, 1: 0, 2: 3, 3: 0 }[paso] || 0, dy = paso === 1 || paso === 3 ? 0 : 1;
-  return contorno(lienzo(34, 50, (r, g) => {
-    const y0 = 28 + dy;
-    PASOS[paso].forEach(([x, , largo, pie], i) => {
-      const c = i ? p.pantalon : '#2b2145';
-      r(x, y0 + 10, 4, 3, c); r(x + Math.round(pie / 2), y0 + 13, 4, Math.max(1, largo - 3), c);
-      r(x + pie, y0 + 9 + largo, 6, 3, i ? p.bota : '#2a1d33');
-    });
-    if (p.extra === 'mochila') { r(3, y0 - 1, 6, 11, '#e2364f'); r(2, y0 + 1, 2, 8, '#a81f45'); r(4, y0 + 4, 4, 1, '#ffb0a8'); }
-    if (paso === 'salto') { r(4, y0 - 5, 4, 7, p.abrigo); r(4, y0 - 7, 4, 3, '#fff1dc'); }
-    else if (paso !== 'quieto') { r(7 - brazo, y0 + 1, 4, 6, '#2b2145'); }
-    r(8, y0 - 1, 12, 12, p.abrigo); r(9, y0, 3, 9, p.luz); r(8, y0 + 9, 12, 2, p.pantalon); r(18, y0 - 1, 2, 10, 'rgba(23,11,43,.22)');
-    if (p.extra === 'bufanda') { r(7, y0 - 2, 14, 3, '#ff6b73'); r(4, y0 - 1, 4, 2, '#ff6b73'); r(1, y0 + dy, 4, 2, '#e2364f'); }
-    if (paso === 'salto') { r(19, y0 - 4, 4, 6, p.abrigo); r(20, y0 - 7, 4, 3, '#fff1dc'); }
-    else if (paso === 'quieto') { r(12, y0 + 1, 4, 7, p.luz); r(12, y0 + 8, 4, 3, '#fff1dc'); }
-    else { r(12 + brazo, y0 + 2, 4, 5, p.luz); r(14 + brazo * 2, y0 + 5, 5, 3, p.luz); r(18 + brazo * 2, y0 + 4, 3, 4, '#fff1dc'); }
-    g.translate(3, 4 + dy);
-    CABEZAS[quien](r, gesto);
-  }));
+// Estampado del forro polar de Alberto / cordones de la sudadera de Manza.
+function detalles(r, q, y) {
+  if (q === 'alberto') {
+    r(14, y + 4, 4, 1, '#c8573c'); r(15, y + 5, 6, 2, '#c8573c'); r(18, y + 7, 5, 1, '#c8573c'); r(22, y + 2, 6, 2, '#3f3e4d'); r(20, y + 4, 4, 1, '#3f3e4d'); r(14, y + 9, 6, 2, '#3f3e4d'); r(20, y + 9, 4, 1, '#3f3e4d'); r(25, y + 7, 3, 2, '#c8573c');
+    r(12, y - 2, 19, 3, '#fffaf0'); r(13, y, 4, 1, '#3f3e4d'); r(22, y - 1, 4, 1, '#c8573c');
+  } else { r(12, y - 2, 19, 3, '#5a576d'); r(21, y + 1, 1, 6, '#c9c6d8'); r(25, y + 1, 1, 5, '#c9c6d8'); r(23, y + 8, 5, 1, '#2a2834'); }
 }
 
-const PERSONAJES = {};
+function pintaCuerpo(r, g, q, paso, gesto) {
+  const p = ROPA[q], brazo = { 0: -3, 1: 0, 2: 3, 3: 0 }[paso] || 0, dy = paso === 1 || paso === 3 ? 0 : 1, y = 34 + dy, mano = '#ecb497';
+  PASOS[paso].forEach(([x, largo, pie], i) => {
+    const c = i ? p.pantalon : '#2b2145';
+    r(x, y + 10, 5, 3, c); r(x + Math.round(pie / 2), y + 13, 5, Math.max(1, largo - 3), c); r(x + pie, y + 9 + largo, 7, 3, i ? p.bota : '#3a2438');
+  });
+  if (q === 'manza') { r(8, y, 7, 11, '#e2364f'); r(7, y + 2, 2, 8, '#a81f45'); r(9, y + 5, 5, 1, '#ffb0a8'); }
+  if (paso === 'salto') { r(10, y - 3, 5, 6, p.manga); r(9, y - 6, 5, 4, mano); } else if (paso !== 'quieto') r(13 - brazo, y + 2, 5, 6, '#2b2145');
+  r(14, y - 1, 15, 13, p.abrigo); r(15, y, 4, 10, p.luz); detalles(r, q, y);
+  if (paso === 'salto') { r(28, y - 3, 5, 6, p.manga); r(30, y - 6, 5, 4, mano); }
+  else if (paso === 'quieto') { r(19, y + 3, 5, 6, p.manga); r(19, y + 9, 5, 3, mano); }
+  else { r(19 + brazo, y + 3, 5, 5, p.manga); r(21 + brazo * 2, y + 6, 6, 4, p.manga); r(26 + brazo * 2, y + 5, 4, 4, mano); }
+  g.save(); g.translate(7, 3 + dy); CABEZAS[q](r, gesto); g.restore();
+}
+// Doble borde: oscuro para el dibujo y claro para que destaquen sobre la ciudad de noche.
+const recorta = c => contorno(contorno(c), '#fff1dc');
+const dibujaPersonaje = (q, paso, gesto) => recorta(lienzo(ANCHO, ALTO, (r, g) => pintaCuerpo(r, g, q, paso, gesto)));
+
+// Manza lleva a Alberto a caballito.
+const SUBE = 31;
+const dibujaCaballito = paso => recorta(lienzo(60, ALTO + SUBE, (r, g) => {
+  g.save(); g.translate(0, 3); r(14, 32, 15, 23, ROPA.alberto.abrigo); r(15, 34, 4, 9, '#fff'); detalles(r, 'alberto', 34); r(7, 38, 8, 3, '#c8573c');
+  g.translate(7, 0); CABEZAS.alberto(r, 'feliz'); g.restore();
+  g.save(); g.translate(12, SUBE); pintaCuerpo(r, g, 'manza', paso, 'panico'); g.restore();
+  // brazo por encima del hombro y pierna alrededor de la cintura
+  const y = SUBE + 35; r(18, y - 3, 6, 5, ROPA.alberto.manga); r(22, y, 12, 4, ROPA.alberto.manga); r(33, y, 4, 4, '#e3a37d');
+  r(18, y + 8, 14, 5, ROPA.alberto.pantalon); r(30, y + 9, 5, 7, ROPA.alberto.pantalon); r(30, y + 15, 8, 4, ROPA.alberto.bota);
+}));
+// Alberto dormido, tumbado boca arriba con la cabeza hacia Manza.
+const dibujaDormido = () => recorta(lienzo(ALTO, ANCHO, (r, g) => { g.translate(ALTO, 0); g.rotate(Math.PI / 2); g.translate(ANCHO, 0); g.scale(-1, 1); pintaCuerpo(r, g, 'alberto', 'quieto', 'dormido'); }));
+
+const PERSONAJES = { caballito: {}, dormido: dibujaDormido() };
+for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES.caballito[paso] = dibujaCaballito(paso);
 for (const q of ['alberto', 'manza']) {
   PERSONAJES[q] = {};
-  for (const gesto of ['normal', 'panico', 'feliz'])
-    for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
-  PERSONAJES[q].cara = contorno(lienzo(24, 26, (r, g) => { g.translate(0, 3); CABEZAS[q](r, 'normal'); }));
-  PERSONAJES[q].caraFeliz = contorno(lienzo(24, 26, (r, g) => { g.translate(0, 3); CABEZAS[q](r, 'feliz'); }));
+  for (const gesto of ['normal', 'panico', 'feliz']) for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
+  PERSONAJES[q].cara = contorno(lienzo(30, 32, r => CABEZAS[q](r, 'normal')));
 }
