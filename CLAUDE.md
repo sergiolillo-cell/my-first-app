@@ -14,10 +14,14 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Tres zonas por viaje. Velocidad, frecuencia y complejidad crecen dentro del viaje y de un viaje a otro: `recorrido()` desbloquea piezas (`PIEZAS`) según la dificultad `q`.
 - Se pican entre ellos: Alberto llama cagaprisas a Manza y Manza llama tardón a Alberto (`CHARLAS`, `AL_GANAR`, `AL_PERDER`). Tono de broma entre amigos.
 
-## Misión 2: ¡Que nos echan! (tirachinas y sorpresas)
+## Misión 2: ¡Que nos echan! (tirachinas, sorpresas y monstruo final)
 - El jugador es Alberto, que comparte habitación con Manza y Sergio, que roncan. Hay que llegar a las 7:00 sin despertar a los 8 vecinos.
-- Desde su cama les tira cosas: se estira hacia abajo, se apunta y se suelta. Almohada (fácil, calma poco), zapatilla (rápida, calma más, si falla hace ruido) y calcetín (calma mucho, tarda en volver). `ARMAS` tiene los ajustes.
-- Mecánicas que se cruzan (`sorpresa()`): deslizar hacia arriba para abrir los párpados, cazar el móvil de Manza que salta por el suelo, no tocar nada mientras mira el recepcionista, y ponerle la pinza en la nariz al ronquido monstruo.
+- Desde su cama les tira cosas: se estira hacia abajo, se apunta y se suelta. Almohada (fácil, calma poco), zapatilla (calma más, si falla hace ruido) y calcetín (calma mucho, tarda en volver). `ARMAS` tiene los ajustes. NO hay tiros con rebote (descartado).
+- La noche va por fases (`FASES`): ronca Manza, ronca Sergio, los dos y, a las 6:00, el monstruo. Manza ronca a ráfagas (`RAFAGA`); Sergio coge aire y suelta uno enorme (`CARGA`): acertarle mientras coge aire vale doble.
+- Mecánicas que se cruzan (`sorpresa()`): deslizar hacia arriba para abrir los párpados, cazar el móvil de Manza, no tocar nada mientras mira el recepcionista, poner la pinza al ronquido monstruo y devolver a la cama a Sergio sonámbulo con cosas blandas.
+- El vecino lanza regalos que se cazan al vuelo: tapones y orinal (ayudan), trompeta (no hay que tocarla).
+- Jefe final, el Roncosaurio (`JEFE`): inspira (deslizar abajo rápido para agarrarse), aguanta el aire (lanzar a la boca abierta) y ruge zetas (tocarlas a tiempo para devolverlas). Al vencerlo explota en plumas y amanece. Si se pierde contra él, se puede volver directo.
+- Tres medallas (`MEDALLAS`): aguantar, no pasar de 3 vecinos y 15 aciertos seguidos.
 - El volumen de cada ronquido sube con su nivel. Todo sonido importante debe tener energía por encima de 400 Hz: los altavoces de móvil casi no reproducen los graves.
 
 ## Misión 3: ¡Sin gluten! (eslalon)

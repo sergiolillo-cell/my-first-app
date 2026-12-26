@@ -3,7 +3,7 @@
 Un viaje de amigos a la nieve, contado en misiones.
 
 1. **¡Que perdemos el bus!** Toca para saltar, desliza hacia abajo para agacharte y elige camino: forfaits dorados sí, rojos no. Al final, alcanza el autobús.
-2. **¡Que nos echan!** Manza y Sergio roncan. Tírales cosas con el tirachinas antes de que se despierte todo el hotel, y cuidado con las sorpresas.
+2. **¡Que nos echan!** Manza y Sergio roncan. Tírales cosas con el tirachinas antes de que se despierte todo el hotel, cuidado con las sorpresas y derrota al Roncosaurio.
 3. **¡Sin gluten!** Fran (antes Paco) baja en eslalon. Arrastra para girar, toca para saltar y no dejes que se le llene el medidor.
 
 Cada misión tiene su guía en el menú y en la pausa.

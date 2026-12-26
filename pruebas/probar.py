@@ -20,19 +20,22 @@ ROBOT_ESQUI = """([pista, vista, error]) => { const S = ESQUI; S.pista(pista); l
   if (cerca.some(o => o.k === 'muro' && o.d - e.d < e.v * .2) && e.z <= 0 && Math.random() > error) S.salta(); if (e.camarero && e.camarero.viene && e.camarero.dist > 0 && e.camarero.dist < 34 && e.z <= 0 && Math.random() > error * 3) S.salta(); if (e.z > 0 && e.gluten > 35 && e.vz < 0) S.salta(); }
  return [S.estado, Math.round(100 * S.e.d / S.e.largo), Math.round(S.e.gluten), S.e.puertas, S.e.pedos, c.pinos, S.puntos]; }"""
 # Jugador automático del hotel: "reac" = segundos entre decisiones, "error" = píxeles de mala puntería.
-ROBOT_HOTEL = """([noche, reac, error]) => { const H = HOTEL; H.noche(noche); let espera = 0; const ruidoso = {}; const az = () => (Math.random() + Math.random() - 1) * error;
- const cuenta = { movil: 0, visita: 0, monstruo: 0, pillado: 0, frito: 0 }; let ult = null, fr = false;
- for (let i = 0; i < 120*120 && H.estado === 'juego'; i++) { avanza(1/120); const e = H.e, ev = e.evento; if (ev && ev !== ult) { cuenta[ev.tipo]++; } if (ev && ev.fase === 'pillado' && ev.t < .009) cuenta.pillado++; ult = ev; if (e.frito && !fr) cuenta.frito++; fr = e.frito;
-  if (ev && ev.tipo === 'monstruo' && e.dedo) { const n = H.primerPlano().nariz; const v = 1.4 / reac / 120 * 6; H.mueve(e.dedo.x + (n[0] - e.dedo.x) * Math.min(1, v), e.dedo.y + (n[1] + 20 - e.dedo.y) * Math.min(1, v)); }
-  if ((espera -= 1/120) > 0) continue; espera = reac;
-  if (ev && ev.tipo === 'visita') { if (ev.fase === 'aviso' && ev.t < reac) {} continue; }
+ROBOT_HOTEL = """([noche, reac, error, desdeJefe]) => { const H = HOTEL; H.noche(noche); if (desdeJefe) H.despierta(); let espera = 0; const az = () => (Math.random() + Math.random() - 1) * error;
+ const c = { movil: 0, visita: 0, monstruo: 0, sonambulo: 0, pillado: 0, frito: 0 }; let ult = null, fr = false, tj = 0, sube = 0;
+ const tira = (x, y, k) => { const e = H.e; e.arma = k; const [mx, my] = H.mano(), dx = (mx - x + az()) / H.L.tiron, dy = (my - y + az()) / H.L.tiron; H.pulsa(mx + 30, my - 6); if (e.dedo) { H.mueve(mx + 30 + dx, my - 6 + dy); H.suelta(); } };
+ for (let i = 0; i < 120*220 && H.estado === 'juego'; i++) { avanza(1/120); const e = H.e, ev = e.evento, j = e.jefe; if (H.estado !== 'juego') break; if (ev && ev !== ult) c[ev.tipo]++; if (ev && ev.fase === 'pillado' && ev.t < .009) c.pillado++; ult = ev; if (e.frito && !fr) c.frito++; fr = e.frito; if (j) tj += 1/120;
+  if (ev && ev.tipo === 'monstruo' && e.dedo) { const n = H.primerPlano().nariz, v = 1.4 / reac / 120 * 6; H.mueve(e.dedo.x + (n[0] - e.dedo.x) * Math.min(1, v), e.dedo.y + (n[1] + 20 - e.dedo.y) * Math.min(1, v)); }
+  if (j && j.fase === 'inspira') { if (j.t < reac * .8) continue; if (!e.dedo) { H.pulsa(H.L.yo[0] + 40, H.L.yo[1] - 70); continue; } sube += 1/120 / (.14 + reac * .22); H.mueve(H.L.yo[0] + 40, H.L.yo[1] - 70 + (sube % 1) * 30); continue; }
+  if ((espera -= 1/120) > 0) continue; espera = reac; const libre = ['orinal', 'tapones', 'calcetin', 'zapatilla', 'almohada'].find(k => e.armas[k] <= 0 && (BASEK.includes(k) || (e.extra && e.extra.k === k)));
+  if (j) { if (j.fase === 'aguanta' && !e.vuelan.length && libre && j.t > reac * .6) { const [x, y] = H.cabezon(j.boca).boca; tira(x, y, libre); } if (j.fase === 'ruge') { const z = j.olas.find(z => !z.vuelta && z.t > .55 + reac * .15); espera = reac * .45; if (z) H.pulsa(z.x + az() * .7, z.y + az() * .7); if (e.dedo) H.suelta(); } continue; }
+  if (ev && ev.tipo === 'visita') continue;
   if (ev && ev.tipo === 'monstruo') { if (!e.dedo) H.pulsa(H.L.x + 100, H.L.suelo - 10); continue; }
   if (e.frito || e.parpado > .62) { H.pulsa(H.L.x + 60, H.L.suelo - 30); H.mueve(H.L.x + 60, H.L.suelo - 70); H.suelta(); continue; }
+  const r = e.regalos.find(r => r.k !== 'trompeta' && r.t > .5); if (r) { const [x, y] = H.sitioRegalo(r); H.pulsa(x + az() * .6, y + az() * .6); if (e.dedo) H.suelta(); continue; }
   if (ev && ev.tipo === 'movil') { H.pulsa(ev.x + az(), ev.y + az()); if (e.dedo) H.suelta(); continue; }
-  const q = e.manza.nivel > e.sergio.nivel ? 'manza' : 'sergio'; if (e[q].nivel < .2 || e.vuelan.length) continue;
-  const k = ['calcetin', 'zapatilla', 'almohada'].find(k => e.armas[k] <= 0); if (!k) continue; e.arma = k;
-  const [x, y] = H.cabeza(q), [mx, my] = H.mano(), dx = (mx - x + az()) / H.L.tiron, dy = (my - y + az()) / H.L.tiron; H.pulsa(mx, my); H.mueve(mx + dx, my + dy); H.suelta(); }
- return [H.estado, +H.e.t.toFixed(0), Math.round(H.e.ruido), H.e.callados, JSON.stringify(cuenta).replace(/["{}]/g, '')]; }"""
+  if (e.vuelan.length || !libre) continue; if (ev && ev.tipo === 'sonambulo' && ev.s > 26) { const [x, y] = H.puntoSonambulo(ev.s), k = ['almohada', 'calcetin'].find(k => e.armas[k] <= 0); if (k) tira(x, y - 26, k); continue; }
+  const q = e.sergio.aire > .1 ? 'sergio' : e.manza.nivel > e.sergio.nivel ? 'manza' : 'sergio'; if (e[q].nivel < .2 || (ev && q === 'sergio')) continue; tira(...H.cabeza(q), libre); }
+ const e = H.e; return [H.estado, Math.round(e.t), Math.round(e.ruido), 'max ' + e.maxVecinos, 'racha ' + e.maxRacha, (e.medallas || []).map(Number).join(''), 'jefe ' + tj.toFixed(0) + 's', JSON.stringify(c).replace(/["{}]/g, '')]; }""".replace('BASEK', "['almohada','zapatilla','calcetin']")
 with sync_playwright() as p:
     nav = p.chromium.launch(); errores = []
     pg = nav.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
@@ -54,7 +57,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const J=PRUEBA_BUS;for(let k=0;k<9;k++){J.viaje(0);for(let i=0;i<13000&&J.estado==='juego';i++){const a=J.piloto();if(a==='salta')J.salta();else if(a==='agacha')J.agachate();else if(a==='atras')J.vuelve();avanza(1/120)}if(J.estado==='subiendo')break}avanza(.45)}"); foto('5c-sube'); pg.evaluate('avanza(1.45)'); foto('13-salida'); pg.evaluate('avanza(2)'); foto('6-victoria')
     pg.evaluate(ROBOT, [0, 1.1]); pg.evaluate('avanza(.9)'); foto('7-derrota'); pg.evaluate('avanza(1.5)'); foto('8-derrota-panel')
     pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(100); pg.evaluate('PRUEBA_BUS.viaje(0);avanza(2.2)'); foto('9-horizontal')
-    pg.evaluate("ve('menu');avanza(.5)"); foto('20-menu-horizontal'); pg.evaluate('HOTEL.noche(0);avanza(4)'); foto('21-hotel-horizontal'); pg.evaluate('ESQUI.pista(1);avanza(2.6)'); foto('22-esqui-horizontal')
+    pg.evaluate("ve('menu');avanza(.5)"); foto('20-menu-horizontal'); pg.evaluate('HOTEL.noche(0);avanza(4)'); foto('21-hotel-horizontal'); pg.evaluate("HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.2)"); foto('79-jefe-horizontal'); pg.evaluate('ESQUI.pista(1);avanza(2.6)'); foto('22-esqui-horizontal')
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)
     # Misión del hotel
     pg.evaluate("HOTEL.noche(0);avanza(2.5)"); foto('30-hotel')
@@ -65,8 +68,8 @@ with sync_playwright() as p:
     pg.evaluate("()=>{HOTEL.noche(1);HOTEL.e.sergio.nivel=.9;HOTEL.sorpresa('monstruo');avanza(.6);const n=HOTEL.primerPlano().nariz;HOTEL.pulsa(n[0]+12,n[1]+34);avanza(.1)}"); foto('37-monstruo')
     pg.evaluate("HOTEL.noche(0);HOTEL.e.sorpresas=[];HOTEL.e.manza.nivel=HOTEL.e.sergio.nivel=0;HOTEL.e.manza.calma=HOTEL.e.sergio.calma=20;HOTEL.e.parpado=.8;HOTEL.e.tirado=true;avanza(.1)"); foto('38-parpados'); pg.evaluate("HOTEL.e.parpado=.999;avanza(.3)"); foto('39-frito')
     print('hotel (noche, reacción, puntería): estado, segundos, ruido, callados, sorpresas')
-    for v, rea, err in [(0, .4, 14), (0, .7, 30), (0, 1.0, 45), (1, .4, 14), (1, .7, 30), (3, .4, 14), (3, .7, 30), (6, .35, 14)]:
-        print(v, rea, err, [tuple(pg.evaluate(ROBOT_HOTEL, [v, rea, err])) for _ in range(4)])
+    for v, rea, err in [(0, .35, 14), (0, .55, 28), (0, .8, 40), (1, .35, 14), (1, .55, 28), (3, .35, 14), (3, .5, 24), (6, .3, 12)]:
+        print(v, rea, err, [tuple(pg.evaluate(ROBOT_HOTEL, [v, rea, err, False])) for _ in range(4)])
     # Misión de esquí
     pg.evaluate("ESQUI.pista(0);avanza(1.4)"); foto('50-esqui')
     pg.evaluate("()=>{ESQUI.pista(1);const e=ESQUI.e;e.objetos=[];const [a,b]=ESQUI.bordes,m=(a+b)/2;let d=e.d+60;for(const [k,x] of [['pan',-50],['tortilla',40],['pizza',10],['cerveza',-60],['croissant',60],['manzana',-20],['rosquilla',50],['maiz',-50]])e.objetos.push({k,d:d+=24,x:m+x});e.vx=0;e.dedo={id:9,x0:0,y0:0,ex:m+40,x:0,t:9,mov:99,bajo:0};avanza(.25)}"); foto('51-comida')
@@ -85,9 +88,13 @@ with sync_playwright() as p:
         for i in range(n):
             pg.evaluate("i=>{GUIA.pon(i)}", i); d = pg.evaluate("([m,i])=>GUIAS[m].demos[i].dur", [m, i]); pg.evaluate("s=>avanza(s)", d * .5); foto(f'6-{m}-{i}'); pg.evaluate("s=>avanza(s)", d * .35); foto(f'6-{m}-{i}b'); pg.evaluate("s=>avanza(s)", d * .2)
         pg.evaluate("ve('menu')")
+    for n, js in [('70-carga', "HOTEL.noche(1);HOTEL.e.t=20;avanza(.1);HOTEL.e.sergio.calma=0;HOTEL.e.sergio.fase=0;HOTEL.e.sergio.nivel=.4;avanza(4.7)"), ('71-regalo', "HOTEL.noche(1);HOTEL.e.t=32;HOTEL.e.envios=[];HOTEL.e.sorpresas=[];avanza(1.5);HOTEL.regalo('orinal');avanza(1.1)"), ('72-sonambulo', "HOTEL.noche(1);HOTEL.e.t=32;HOTEL.e.envios=[];HOTEL.e.sorpresas=[];avanza(.1);HOTEL.sorpresa('sonambulo');avanza(3.5)"),
+      ('73-entra', "HOTEL.noche(1);HOTEL.despierta();avanza(2)"), ('74-inspira', "HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('inspira');avanza(1.4)"), ('75-aguanta', "HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.7)"), ('76-ruge', "HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.e.jefe.vida=5;HOTEL.aFase('ruge');avanza(1.75)"), ('77-plumas', "HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('muere');avanza(.5)")]:
+        pg.evaluate(js); foto(n)
+    pg.evaluate("HOTEL.noche(0);HOTEL.despierta();HOTEL.e.ruido=99.9;HOTEL.aFase('inspira');avanza(2.5)"); foto('80-derrota-jefe'); pg.evaluate('zonas.find(z=>z.principal).accion()'); print('revancha:', pg.evaluate("HOTEL.estado==='juego'&&!!HOTEL.e.jefe"))
     print('sin tocar:', pg.evaluate("()=>{HOTEL.noche(0);let s=0;while(HOTEL.estado==='juego'&&s<90){avanza(.1);s+=.1}return [HOTEL.estado,s.toFixed(1)]}"))
-    pg.evaluate(ROBOT_HOTEL, [0, .3, 0]); pg.evaluate('avanza(1.6)'); foto('42-victoria'); pg.evaluate("ve('menu');avanza(1)"); foto('0-menu')
-    pg.set_viewport_size({'width': 375, 'height': 553}); pg.wait_for_timeout(100); pg.evaluate("avanza(.1)"); foto('40-menu-corto'); pg.evaluate("HOTEL.noche(0);avanza(3)"); foto('41-hotel-corto'); pg.evaluate("ESQUI.pista(1);avanza(3)"); foto('43-esqui-corto')
+    pg.evaluate(ROBOT_HOTEL, [0, .3, 0, False]); pg.evaluate('avanza(1.6)'); foto('42-victoria'); pg.evaluate("ve('menu');avanza(1)"); foto('0-menu')
+    pg.set_viewport_size({'width': 375, 'height': 553}); pg.wait_for_timeout(100); pg.evaluate("avanza(.1)"); foto('40-menu-corto'); pg.evaluate("HOTEL.noche(0);avanza(3)"); foto('41-hotel-corto'); pg.evaluate("HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.2)"); foto('78-jefe-corto'); pg.evaluate("ESQUI.pista(1);avanza(3)"); foto('43-esqui-corto')
     # Partida real con toques: arranque, sonido, pausa y cambio de misión
     pg2 = nav.new_page(viewport={'width': 390, 'height': 700}, has_touch=True); pg2.on('pageerror', lambda x: errores.append(str(x)))
     pg2.goto(url); pg2.wait_for_function('window.LISTO'); pg2.wait_for_timeout(400)

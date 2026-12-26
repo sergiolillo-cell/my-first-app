@@ -65,6 +65,13 @@ function cartel(titulo, texto, lineas, acciones, adorno) {   // adorno: { alto, 
   yy += 3; acciones.forEach(([l, f], i) => { boton(l, W / 2 - 78, yy, 156, f, i === 0); yy += 29; });
 }
 
+// ---------- Medallas: se guardan por misión y nivel en este móvil, { nivel: bits } ----------
+function vitrina(clave) { try { return JSON.parse(lee(clave)) || {}; } catch { return {}; } }
+function anotaMedallas(clave, nivel, lista) { const v = vitrina(clave); v[nivel] = (v[nivel] || 0) | lista.reduce((a, m, i) => a | (m ? 1 << i : 0), 0); guarda(clave, JSON.stringify(v)); }
+const cuentaMedallas = clave => Object.values(vitrina(clave)).reduce((a, b) => a + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), 0);
+// Las tres medallas dentro de un cartel, que caen de una en una
+const podio = (nombres, ganadas, reloj) => ({ alto: 56, pinta(x, y, ancho) { nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = ganadas[i], b = si ? Math.max(0, 1 - Math.abs(reloj - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && reloj > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); n.split(' ').forEach((p, k) => txt(p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
+
 // ---------- Botones fijos de sonido y pausa ----------
 const svg = d => `<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
 function pintaBotones() {

@@ -217,11 +217,9 @@
   }
   function cae(dt) { const s = sosten(e.d - SEPARACION, e.ya); if (e.ya > s) { e.vya += GRAVEDAD * dt; e.ya = Math.max(s, e.ya - e.vya * dt); } }
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
-  // Medallas ganadas en cada viaje, guardadas en este móvil: { viaje: bits }
-  function vitrina() { try { return JSON.parse(lee('medallas')) || {}; } catch { return {}; } }
   function gana() {
     e.medallas = [true, e.fallos === 0, e.cogidos >= e.total * MEDALLAS.forfaits]; puntos += Math.ceil(e.tiempo) * 100 + e.medallas.filter(Boolean).length * MEDALLAS.puntos; marca();
-    const todas = vitrina(), antes = todas[viaje] || 0; todas[viaje] = antes | e.medallas.reduce((a, m, i) => a | (m ? 1 << i : 0), 0); guarda('medallas', JSON.stringify(todas)); e.pulla = alAzar(AL_GANAR); pasaA('victoria'); Musica.modo('menu'); Musica.victoria();
+    anotaMedallas('medallas', viaje, e.medallas);
     ayuda = false; guarda('ayuda', '1');
   }
 
@@ -351,7 +349,7 @@
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && e.tZona < 1.7 && e.prox < 900) { txt(ZONAS[e.zona] || ZONAS[0], W / 2, suelo - 190, '#ffe9a8', 16); txt(e.zona ? '¡Más deprisa!' : `Viaje ${viaje + 1}`, W / 2, suelo - 168, '#ffd9f0'); }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > .9) cartel('¡Conseguido!', e.pulla, marcas, [['Seguir al hotel', () => ve('hotel')], ['Otro viaje', () => { viaje++; empieza(true); }]], { alto: 56, pinta(x, y, ancho) { MEDALLAS.nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = e.medallas[i], b = si ? Math.max(0, 1 - Math.abs(tEstado - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && tEstado > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); const l = n.split(' '); l.forEach((p, k) => txt(i === 2 ? `${e.cogidos}/${Math.ceil(e.total * MEDALLAS.forfaits)}` : p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
+    if (estado === 'victoria' && tEstado > .9) cartel('¡Conseguido!', e.pulla, marcas, [['Seguir al hotel', () => ve('hotel')], ['Otro viaje', () => { viaje++; empieza(true); }]], podio(['Llegar', 'Sin chocar', `${e.cogidos}/${Math.ceil(e.total * MEDALLAS.forfaits)}`], e.medallas, tEstado));
     if (estado === 'derrota' && tEstado > 1.3) cartel('Se ha ido', `${e.caza ? '¡Lo teníais a tiro!' : `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino.`} ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
   function consejo() {
@@ -359,7 +357,7 @@
     if (p && e.apoyo === 0) { txt('Dos caminos: elige', W / 2, y, c); txt('¡coge el dorado!', W / 2, y + 12, '#ffc23d'); } else if (x && (!s || x.d < s.d)) { if (ESPECIALES[x.k].bueno) txt('Dorado: ¡cógelo!', W / 2, y, '#ffc23d'); else txt('Rojo: ¡esquívalo!', W / 2, y, '#ff9aa8'); }
     else if (s && s.o.z0) { txt('Desliza hacia abajo', W / 2, y, c); txt('para agacharte', W / 2, y + 12, '#ffe06b'); } else if (s) txt('Toca para saltar', W / 2, y, c);
   }
-  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa, mueve, suelta, tecla: salta, abajo: agachate, atras: vuelve, medallas: () => Object.values(vitrina()).reduce((a, b) => a + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), 0), jugando: () => estado === 'juego',
+  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa, mueve, suelta, tecla: salta, abajo: agachate, atras: vuelve, medallas: () => cuentaMedallas('medallas'), jugando: () => estado === 'juego',
     congela: () => { const c = [e, estado, tEstado, puntos, viaje, ayuda]; return () => { [e, estado, tEstado, puntos, viaje, ayuda] = c; }; } };
   // ---------- Piloto automático: lo usan la guía y las pruebas. Dice qué hacer ahora: 'salta', 'agacha', 'atras' o nada ----------
   function piloto({ sube = null, ignora = () => false } = {}) {
