@@ -1,12 +1,14 @@
 // Guías: la propia misión se juega sola, escena a escena, con un dedo que enseña el gesto y una frase corta.
 // Las escenas viven en GUIAS, dentro del archivo de cada misión.
 (() => {
-  let id, cerrar, suelta, n = 0, T = 0, m, dedo = null, hechos = {}, ultimo = -9, ondas = [];
+  let id, cerrar, suelta, n = 0, T = 0, m, dedo = null, hechos = {}, ultimo = -9, ondas = [], baja = null;
   const demo = () => GUIAS[id].demos[n];
   // El dedo: cada escena lo maneja con estas órdenes y el juego recibe toques de verdad
   const D = {
     baja(x, y) { dedo = { x, y, abajo: true, t: 0 }; m.pulsa(x, y, 77); }, va(x, y) { if (!dedo) return; dedo.x = x; dedo.y = y; if (m.mueve) m.mueve(x, y, 77); }, sube() { if (dedo && dedo.abajo) { dedo.abajo = false; dedo.t = 0; if (m.suelta) m.suelta(dedo.x, dedo.y, 77); } },
     toca(x, y) { D.sube(); D.baja(x, y); D.sube(); ondas.push({ x, y, t: 0 }); ultimo = T; }, libre: s => T - ultimo > s,
+    // deslizar hacia abajo y mantener un momento
+    desliza(x, y) { D.sube(); D.baja(x, y); baja = { y, t: 0 }; ultimo = T; },
     una(T, t0, f) { if (T >= t0 && !hechos[t0]) { hechos[t0] = 1; f(); } },
     arrastra(T, t0, t1, de, a) {
       if (T < t0 || hechos['f' + t0]) return; if (!hechos['i' + t0]) { hechos['i' + t0] = 1; D.baja(...de()); }
@@ -15,11 +17,12 @@
     // dedo siempre apoyado que se desliza hacia un sitio (para girar)
     pos(x, y, x0) { if (!dedo || !dedo.abajo) D.baja(x0, y); D.va(dedo.x + (x - dedo.x) * .035, y); }
   };
-  function pon(i) { const l = GUIAS[id].demos.length; if (dedo && dedo.abajo && m.suelta) m.suelta(-99, -99, 77); n = (i + l) % l; T = 0; dedo = null; hechos = {}; ultimo = -9; ondas = []; demo().prepara(); }
+  function pon(i) { const l = GUIAS[id].demos.length; if (dedo && dedo.abajo && m.suelta) m.suelta(-99, -99, 77); n = (i + l) % l; T = 0; dedo = null; hechos = {}; ultimo = -9; ondas = []; baja = null; demo().prepara(); }
   ESCENAS.guia = {
     entra(cual, alCerrar) { id = cual; cerrar = alCerrar; m = ESCENAS[id]; suelta = m.congela(); n = 0; pon(0); },
     paso(dt) {
       T += dt; if (dedo) dedo.t += dt; ondas.forEach(o => o.t += dt); ondas = ondas.filter(o => o.t < .5);
+      if (baja && dedo) { baja.t += dt; D.va(dedo.x, baja.y + Math.min(1, baja.t / .13) * 32); if (baja.t > .5) { baja = null; D.sube(); } }
       const d = demo(); if (d.cada) d.cada(T, D); m.paso(dt); if (T > d.dur) pon(n + 1);
     },
     pulsa() { pon(n + 1); }, tecla() { pon(n + 1); },

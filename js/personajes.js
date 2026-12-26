@@ -136,6 +136,14 @@ function pintaCuerpo(r, g, q, paso, gesto) {
   else { r(19 + brazo, y + 3, 5, 5, p.manga); r(21 + brazo * 2, y + 6, 6, 4, p.manga); r(26 + brazo * 2, y + 5, 4, 4, mano); }
   g.save(); g.translate(7, 3 + dy); CABEZAS[q](r, gesto); g.restore();
 }
+// Deslizándose por la nieve: cabeza baja, cuerpo atrás y una pierna por delante.
+function pintaAgachado(r, g, q, gesto) {
+  const p = ROPA[q];
+  if (q === 'manza') { r(3, 33, 11, 7, '#e2364f'); r(3, 33, 11, 2, '#ff7f86'); }
+  r(4, 48, 16, 5, '#2b2145'); r(1, 47, 5, 7, '#3a2438'); r(5, 38, 16, 12, p.abrigo); r(6, 38, 5, 11, p.luz); r(5, 44, 14, 2, q === 'alberto' ? '#c8573c' : q === 'manza' ? '#2a2834' : p.manga);
+  r(18, 49, 18, 5, p.pantalon); r(35, 46, 6, 8, p.bota); r(8, 41, 5, 9, p.manga); r(7, 49, 6, 4, '#ecb497');
+  g.save(); g.translate(9, 19); CABEZAS[q](r, gesto); g.restore();
+}
 // Doble borde: oscuro para el dibujo y claro para que destaquen sobre la ciudad de noche.
 const recorta = c => contorno(contorno(c), '#fff1dc');
 const dibujaPersonaje = (q, paso, gesto) => recorta(lienzo(ANCHO, ALTO, (r, g) => pintaCuerpo(r, g, q, paso, gesto)));
@@ -159,6 +167,8 @@ for (const q of ['alberto', 'manza', 'sergio', 'fran']) {
   PERSONAJES[q] = {};
   for (const gesto of ['normal', 'panico', 'feliz']) for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
   if (q === 'alberto') for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q]['fumado' + paso] = dibujaPersonaje(q, paso, 'fumado');
+  if (q === 'alberto') PERSONAJES[q].fumadoagachado = recorta(lienzo(ANCHO, ALTO, (r, g) => pintaAgachado(r, g, q, 'fumado')));
+  for (const gesto of ['normal', 'panico', 'feliz']) PERSONAJES[q][gesto + 'agachado'] = recorta(lienzo(ANCHO, ALTO, (r, g) => pintaAgachado(r, g, q, gesto)));
   for (const gesto of ['dormido', 'ronca']) PERSONAJES[q][gesto] = contorno(lienzo(30, 32, r => CABEZAS[q](r, gesto)));
   PERSONAJES[q].cara = contorno(lienzo(30, 32, r => CABEZAS[q](r, 'normal')));
 }

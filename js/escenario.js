@@ -1,11 +1,20 @@
 // Obstáculos, autobús y fondos. Todo está dibujado con código.
 // tipo 'golpe': hay que saltarlo. tipo 'tentacion': distrae a Alberto y se puede aplastar.
+// z0 y z1: altura desde la que golpea y hasta la que golpea (sin z0, desde el suelo). alza: a qué altura vuela. movil: viene hacia los personajes.
 // 'riesgo': al aplastarla puede salir premio o castigo (se marca con una interrogación).
 const OBSTACULOS = {
   maleta: { tipo: 'golpe', frase: '¡Ay!', dibujo: lienzo(18, 18, r => { r(6, 0, 6, 1, '#cfc4e0'); r(6, 0, 1, 4, '#cfc4e0'); r(11, 0, 1, 4, '#cfc4e0'); r(0, 4, 18, 12, '#1fa39a'); r(1, 5, 16, 2, '#5fe0cf'); r(4, 4, 2, 12, '#14706f'); r(12, 4, 2, 12, '#14706f'); r(2, 16, 3, 2, '#2b2145'); r(13, 16, 3, 2, '#2b2145'); }) },
   valla: { tipo: 'golpe', frase: '¡Obras!', dibujo: lienzo(24, 20, r => { r(2, 0, 3, 3, '#ffd34d'); r(19, 0, 3, 3, '#ffd34d'); r(2, 3, 3, 17, '#e8e0f0'); r(19, 3, 3, 17, '#e8e0f0'); r(0, 5, 24, 7, '#fff1dc'); for (let i = 0; i < 4; i++) { r(1 + i * 6, 5, 3, 3, '#f0483e'); r(3 + i * 6, 8, 3, 4, '#f0483e'); } }) },
   cono: { tipo: 'golpe', frase: '¡Uy!', dibujo: lienzo(16, 18, r => { r(6, 0, 4, 4, '#ff7a2f'); r(5, 4, 6, 4, '#fff1dc'); r(4, 8, 8, 4, '#ff7a2f'); r(3, 12, 10, 3, '#fff1dc'); r(0, 15, 16, 3, '#d9531e'); r(6, 0, 1, 15, '#ffb27a'); }) },
   hielo: { tipo: 'golpe', frase: '¡Patinazo!', dibujo: lienzo(30, 7, r => { r(4, 0, 20, 2, '#d8fbff'); r(0, 2, 30, 4, '#7fdcf2'); r(4, 6, 22, 1, '#4aa9d6'); r(6, 2, 8, 1, '#fff'); r(18, 4, 6, 1, '#fff'); }) },
+  // hay que agacharse
+  toldo: { tipo: 'golpe', frase: '¡La cabeza!', z0: 40, z1: 76, dibujo: lienzo(46, 78, r => { r(4, 30, 3, 48, '#8d79bd'); r(39, 30, 3, 48, '#8d79bd'); r(5, 30, 1, 48, '#c5b5ea'); r(1, 4, 44, 8, '#f4ecff'); r(4, 1, 38, 4, '#ffffff'); for (let i = 0; i < 6; i++) { const c = i % 2 ? '#fff1dc' : '#e2364f'; r(1 + i * 7.4, 11, 8, 23, c); r(2 + i * 7.4, 34, 5, 3, c); } r(1, 11, 44, 2, '#c5b5ea'); r(10, 17, 26, 11, '#2b2145'); r(12, 19, 22, 7, '#ffd873'); r(15, 21, 4, 3, '#a5603a'); r(21, 21, 4, 3, '#a5603a'); r(27, 21, 4, 3, '#a5603a'); }) },
+  andamio: { tipo: 'golpe', frase: '¡Coscorrón!', z0: 40, z1: 88, dibujo: lienzo(38, 92, r => { for (const x of [3, 32]) { r(x, 0, 3, 92, '#a9a3c0'); r(x, 0, 1, 92, '#e8e0f0'); } for (let i = 0; i < 26; i++) { r(6 + i, 6 + i, 2, 2, '#7d7698'); } r(0, 2, 38, 5, '#d9913f'); r(0, 1, 38, 2, '#f4ecff'); r(0, 41, 38, 11, '#ffd34d'); for (let i = 0; i < 5; i++) { for (let k = 0; k < 11; k++) r(1 + i * 8 + Math.floor(k / 2.4), 41 + k, 4, 1, '#2b2145'); } r(0, 40, 38, 1, '#fff1dc'); }) },
+  // vienen de frente
+  patinete: { tipo: 'golpe', movil: .55, frase: '¡Por la acera no!', dibujo: lienzo(28, 30, r => { r(5, 0, 9, 3, '#2b2145'); r(8, 2, 3, 20, '#5fe0cf'); r(8, 2, 1, 20, '#d8fbff'); r(6, 21, 20, 3, '#1fa39a'); r(3, 22, 7, 7, '#2b2145'); r(5, 24, 3, 3, '#cfc4e0'); r(20, 22, 7, 7, '#2b2145'); r(22, 24, 3, 3, '#cfc4e0'); r(4, 8, 4, 4, '#fff3b0'); }) },
+  bolanieve: { tipo: 'golpe', movil: .45, gira: true, frase: '¡Bolazo!', dibujo: lienzo(26, 26, r => { r(6, 0, 14, 26, '#f4ecff'); r(0, 6, 26, 14, '#f4ecff'); r(3, 3, 20, 20, '#f4ecff'); r(6, 5, 7, 4, '#ffffff'); r(15, 14, 7, 5, '#c5b5ea'); r(8, 17, 5, 3, '#d9ccff'); r(4, 10, 3, 3, '#c5b5ea'); r(17, 5, 6, 2, '#a5603a'); }) },
+  paloma: { tipo: 'golpe', movil: .7, frase: '¡Bicho!', alza: 41, z0: 41, z1: 54, dibujo: lienzo(24, 15, r => { r(4, 6, 15, 7, '#a9a3c0'); r(1, 4, 7, 7, '#8d86ac'); r(0, 7, 2, 2, '#ffb03a'); r(3, 5, 2, 2, TINTA); r(17, 8, 7, 3, '#7d7698'); r(4, 10, 5, 2, '#5fe0a8'); }), alas: true },
+  dron: { tipo: 'golpe', movil: .5, frase: '¡Mi pizza!', alza: 40, z0: 40, z1: 60, dibujo: lienzo(34, 22, r => { r(10, 4, 14, 5, '#3a3847'); r(2, 3, 30, 2, '#5a576d'); r(4, 1, 2, 3, '#3a3847'); r(28, 1, 2, 3, '#3a3847'); r(12, 5, 3, 2, '#ff4f5e'); r(9, 9, 1, 3, '#cfc4e0'); r(24, 9, 1, 3, '#cfc4e0'); r(6, 11, 22, 10, '#e0a453'); r(6, 11, 22, 2, '#f3c27a'); r(14, 14, 6, 5, '#e2364f'); }), helices: true },
   cama: { tipo: 'tentacion', riesgo: true, frase: 'Cinco minutitos…', dibujo: lienzo(32, 19, r => { r(0, 0, 3, 19, '#a5603a'); r(29, 8, 3, 11, '#a5603a'); r(3, 11, 26, 5, '#fff1dc'); r(4, 7, 8, 5, '#fff'); r(12, 8, 17, 7, '#c04bd0'); r(12, 8, 17, 2, '#ee8af0'); r(3, 16, 26, 1, '#7a4227'); }) },
   cafe: { tipo: 'tentacion', frase: '¿Un cafelito?', dibujo: lienzo(19, 21, r => { r(5, 0, 2, 3, '#f3e6ff'); r(9, 1, 2, 3, '#f3e6ff'); r(1, 6, 13, 13, '#fff'); r(1, 6, 13, 3, '#7a3e22'); r(14, 9, 4, 2, '#fff'); r(16, 10, 2, 5, '#fff'); r(14, 14, 3, 2, '#fff'); r(3, 12, 9, 4, '#ee5fa7'); r(0, 19, 17, 2, '#cfc4e0'); }) },
   movil: { tipo: 'tentacion', riesgo: true, frase: 'Contesto y voy', dibujo: lienzo(14, 22, r => { r(0, 0, 14, 22, '#3a2d59'); r(1, 2, 12, 17, '#8df0e0'); r(3, 5, 7, 3, '#fff'); r(4, 10, 7, 3, '#ee5fa7'); r(3, 15, 5, 2, '#fff'); r(5, 20, 4, 1, '#cfc4e0'); }) },
@@ -13,6 +22,9 @@ const OBSTACULOS = {
   mando: { tipo: 'tentacion', riesgo: true, frase: 'La última partida', dibujo: lienzo(26, 17, r => { r(4, 1, 18, 4, '#9a7bff'); r(1, 4, 24, 8, '#7b58ee'); r(0, 9, 7, 8, '#7b58ee'); r(19, 9, 7, 8, '#7b58ee'); r(5, 6, 2, 6, '#fff'); r(3, 8, 6, 2, '#fff'); r(18, 6, 3, 3, '#ffd34d'); r(21, 9, 3, 3, '#ff6b73'); r(11, 6, 4, 2, '#d9ccff'); }) }
 };
 for (const o of Object.values(OBSTACULOS)) { o.w = o.dibujo.width; o.h = o.dibujo.height; o.dibujo = contorno(o.dibujo, o.tipo === 'golpe' ? TINTA : '#3d0b45'); }
+
+// Forfait: se recogen por el camino
+const FORFAIT = contorno(lienzo(9, 13, r => { r(3, 0, 3, 3, '#ffc23d'); r(0, 3, 9, 10, '#2f86c9'); r(0, 3, 9, 2, '#8fd0ff'); r(2, 9, 5, 2, '#fff'); r(3, 7, 3, 2, '#fff'); r(4, 6, 1, 1, '#fff'); }));
 
 function dibujaBus(conAmigos) {
   return contorno(lienzo(132, 76, (r, g) => {

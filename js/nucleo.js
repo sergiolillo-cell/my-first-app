@@ -95,6 +95,7 @@ addEventListener('keydown', ev => {
   teclas.add(ev.code);
   if (!escena || ev.repeat || ev.target.tagName === 'BUTTON') return;
   if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
+  if (ev.code === 'ArrowDown' && escena.abajo && !pausado) { ev.preventDefault(); escena.abajo(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } else Musica.arranca(); });
