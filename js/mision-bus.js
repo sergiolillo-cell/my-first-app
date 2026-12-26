@@ -34,6 +34,8 @@
   const AL_GANAR = ['Alberto: «¿Ves? Sobraba tiempo, cagaprisas»', 'Alberto: «Tanto correr para esto»', 'Alberto: «Me daba tiempo a otro café»', 'Manza: «Un día te dejo en tierra, tardón»', 'Manza: «A la vuelta te cito ayer»'];
   const AL_PERDER = ['Alberto: «Bueno, hay otro a las once»', 'Alberto: «Con tanta prisa me has liado»', 'Manza: «Te voy a regalar un reloj»', 'Manza: «La próxima vez voy con tu madre»'];
 
+  // Un fallo ya corregido sumaba puntos sin parar al ganar: se borra, una sola vez, el récord imposible que pudo dejar guardado
+  if (!lee('record.revisado')) { if (+lee('record') > 60000) guarda('record', 0); guarda('record.revisado', 1); }
   let suelo = 290, e, estado = 'juego', viaje = 0, puntos = 0, record = +lee('record') || 0, tEstado = 0, ayuda = !lee('ayuda');
   const mide = () => { suelo = Math.floor(H * (H > W ? .73 : .8)); };
 
@@ -219,7 +221,7 @@
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
   function gana() {
     e.medallas = [true, e.fallos === 0, e.cogidos >= e.total * MEDALLAS.forfaits]; puntos += Math.ceil(e.tiempo) * 100 + e.medallas.filter(Boolean).length * MEDALLAS.puntos; marca();
-    anotaMedallas('medallas', viaje, e.medallas);
+    anotaMedallas('medallas', viaje, e.medallas); e.pulla = alAzar(AL_GANAR); pasaA('victoria'); Musica.modo('menu'); Musica.victoria();
     ayuda = false; guarda('ayuda', '1');
   }
 

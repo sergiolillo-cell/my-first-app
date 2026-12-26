@@ -86,7 +86,7 @@ function pintaBotones() {
   $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa');
 }
 function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; if (si) Musica.esqui(0, 0); pintaBotones(); }
-$('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(); pintaBotones(); $('sonido').blur(); };
+$('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(true); pintaBotones(); $('sonido').blur(); };
 $('pausa').onclick = () => { pausa(!pausado); $('pausa').blur(); };
 
 // ---------- Controles ----------
@@ -100,7 +100,7 @@ function pulsaEn(x, y, id) {
 pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev), ev.pointerId); });
 pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev), ev.pointerId); });
 for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev), ev.pointerId); });
-for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(), { passive: true });
+for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(true), { passive: true });
 document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 addEventListener('contextmenu', ev => ev.preventDefault());
 addEventListener('keyup', ev => teclas.delete(ev.code)); addEventListener('blur', () => teclas.clear());
@@ -112,7 +112,7 @@ addEventListener('keydown', ev => {
   if (ev.code === 'ArrowLeft' && escena.atras && !pausado) { ev.preventDefault(); escena.atras(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } else Musica.arranca(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } });   // el sonido vuelve con el primer toque
 
 // Abre la guía de una misión. Si se viene de una partida en pausa, al cerrar se vuelve a ella tal como estaba.
 function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { Musica.esqui(0, 0); escena = antes; pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }

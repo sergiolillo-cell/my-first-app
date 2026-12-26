@@ -63,7 +63,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 ## Archivos
 - `js/personajes.js`: cabezas y cuerpos. La cara de cada uno es una función en `CABEZAS`.
 - `js/escenario.js`: obstáculos, autobús, cielo y ciudad.
-- `js/musica.js`: canción y efectos.
+- `js/musica.js`: canción y efectos. En iPhone el audio puede quedarse mudo al volver de segundo plano: por eso se cierra al salir y se crea otro con el primer toque.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
 - `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
 - `js/guia.js`: reproductor de las guías.

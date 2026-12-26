@@ -125,6 +125,13 @@ with sync_playwright() as p:
     print('sin tocar:', pg.evaluate("()=>{HOTEL.noche(0);let s=0;while(HOTEL.estado==='juego'&&s<90){avanza(.1);s+=.1}return [HOTEL.estado,s.toFixed(1)]}"))
     pg.evaluate(ROBOT_HOTEL, [0, .3, 0, False]); pg.evaluate('avanza(1.6)'); foto('42-victoria'); pg.evaluate("ve('menu');avanza(1)"); foto('0-menu')
     pg.set_viewport_size({'width': 375, 'height': 553}); pg.wait_for_timeout(100); pg.evaluate("avanza(.1)"); foto('40-menu-corto'); pg.evaluate("HOTEL.noche(0);avanza(3)"); foto('41-hotel-corto'); pg.evaluate("HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.2)"); foto('78-jefe-corto'); pg.evaluate("ESQUI.pista(1);avanza(3)"); foto('43-esqui-corto'); pg.evaluate('ESQUI.revancha();avanza(3)'); foto('44-jefe-corto'); pg.evaluate("BULOSJ.vuelta(0,5);avanza(5)"); foto('45-senor-corto')
+    # Cada misión tiene que llegar a su pantalla de victoria y sumar los puntos una sola vez
+    pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)
+    GANA = {'bus': "()=>{const J=PRUEBA_BUS;for(let k=0;k<20;k++){J.viaje(0);for(let i=0;i<13000&&J.estado==='juego';i++){const a=J.piloto();if(a==='salta')J.salta();else if(a==='agacha')J.agachate();else if(a==='atras')J.vuelve();avanza(1/120)}if(J.estado==='subiendo')break}avanza(4)}",
+        'esqui': "()=>{ESQUI.pista(0);ESQUI.revancha();avanza(2);const e=ESQUI.e,j=e.jefe;e.gluten=10;j.fase='lanza';j.t=0;j.dado=0;j.dist=30;j.x=e.x;j.vida=2;e.turbo=2;avanza(9)}", 'bulos': "()=>{BULOSJ.vuelta(0,5);avanza(3);BULOSJ.acaba('victoria');avanza(5)}"}
+    for m, obj, fin in [('bus', 'PRUEBA_BUS', 'victoria'), ('esqui', 'ESQUI', 'meta'), ('bulos', 'BULOSJ', 'victoria')]:
+        pg.evaluate(GANA[m]); a = pg.evaluate(f'{obj}.puntos'); est = pg.evaluate(f'{obj}.estado'); pg.evaluate('avanza(5);pinta()'); b = pg.evaluate(f'{obj}.puntos'); n = pg.evaluate('zonas.length'); print('victoria', m, est, a, b, 'botones', n); assert est == fin and a == b and n >= 2
+    r = pg.evaluate(ROBOT_HOTEL, [0, .3, 0, False]); a = pg.evaluate('HOTEL.puntos'); pg.evaluate('avanza(6);pinta()'); print('victoria hotel', r[0], a); assert r[0] == 'victoria' and a == pg.evaluate('HOTEL.puntos')
     # Partida real con toques: arranque, sonido, pausa y cambio de misión
     pg2 = nav.new_page(viewport={'width': 390, 'height': 700}, has_touch=True); pg2.on('pageerror', lambda x: errores.append(str(x)))
     pg2.goto(url); pg2.wait_for_function('window.LISTO'); pg2.wait_for_timeout(400)
@@ -138,4 +145,8 @@ with sync_playwright() as p:
     toca(5); pg2.mouse.move(200, 500); pg2.mouse.down(); pg2.mouse.move(250, 500, steps=4); pg2.wait_for_timeout(500); pg2.mouse.up(); x = pg2.evaluate("ESQUI.e.x-(ESQUI.bordes[0]+ESQUI.bordes[1])/2"); pg2.touchscreen.tap(200, 500); pg2.wait_for_timeout(150); print('esquí: gira', x > 5, 'salta', pg2.evaluate("ESQUI.e.saltado")); pg2.evaluate("ve('menu')"); pg2.wait_for_timeout(200)
     toca(3); print('hotel:', pg2.evaluate("escena===ESCENAS.hotel")); c = pg2.evaluate("HOTEL.mano().map(v=>v*escala)"); m = pg2.evaluate("(()=>{const [x,y]=HOTEL.cabeza('manza'),[a,b]=HOTEL.mano();return [(a-x)/HOTEL.L.tiron*escala,(b-y)/HOTEL.L.tiron*escala]})()")
     pg2.mouse.move(*c); pg2.mouse.down(); pg2.mouse.move(c[0] + m[0], c[1] + m[1], steps=5); pg2.mouse.up(); pg2.wait_for_timeout(900); print('tiro real:', pg2.evaluate("[HOTEL.e.tirado,HOTEL.e.callados]"))
-    print('errores:', errores); nav.close()
+    # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
+    pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
+    pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'
+    pg2.locator('#sonido').tap(); pg2.wait_for_timeout(200); pg2.locator('#sonido').tap(); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('apagar y encender:', est); assert est == 'running'
+    print('errores:', errores); assert not errores; nav.close()

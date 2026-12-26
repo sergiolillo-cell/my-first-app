@@ -87,6 +87,7 @@ const Musica = (() => {
   }
   function cola() {
     if (!ctx || ctx.state !== 'running') return;
+    if (!visto || visto.c !== ctx.currentTime) visto = { c: ctx.currentTime, r: performance.now() };
     if (sig < ctx.currentTime - .3) sig = ctx.currentTime + .05;
     while (sig < ctx.currentTime + .15) { const d = 60 / ({ prisa: 132, menu: 96, hotel: 92, hotelprisa: 112, hoteljefe: 126, esqui: 126, esquiprisa: 142, esquijefe: 152, bulos: 124, bulosjefe: 146 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
   }
@@ -113,6 +114,17 @@ const Musica = (() => {
     a.gain.value = .5; vg.gain.value = .5; v.type = 'square'; v.frequency.setValueAtTime(am1, t); v.frequency.linearRampToValueAtTime(am2, t + dur); v.connect(vg).connect(a.gain); o.connect(a); sale.gain.setValueAtTime(.001, t); sale.gain.linearRampToValueAtTime(vol, t + .03); sale.gain.setValueAtTime(vol, t + dur * .7); sale.gain.linearRampToValueAtTime(.001, t + dur); sale.connect(salida);
     for (const c of cortes) { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = 2; a.connect(b).connect(sale); } for (const x of [o, v]) { x.start(t); x.stop(t + dur + .02); }
   };
+  let pedido = 0, visto = null;
+  // Con 'playback' el juego suena aunque el iPhone esté en silencio; con el altavoz del juego apagado, no molesta a la música de otras apps
+  const sesion = () => { try { if (navigator.audioSession) navigator.audioSession.type = silencio ? 'ambient' : 'playback'; } catch {} };
+  function crea() {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; sesion();
+    ctx = new A(); const comp = ctx.createDynamicsCompressor(); salida = ctx.createGain(); salida.gain.value = silencio ? 0 : .8; salida.connect(comp).connect(ctx.destination);
+    eco = ctx.createGain(); const r = ctx.createDelay(1), v = ctx.createGain(); r.delayTime.value = .38; v.gain.value = .32; eco.connect(salida); eco.connect(r); r.connect(v).connect(r); v.connect(salida);
+    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const b = ruido.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
+    sig = 0; visto = null; if (!reloj) reloj = setInterval(cola, 30);
+  }
+  function cierra() { const c = ctx; ctx = null; nieve = null; visto = null; pedido = 0; if (c) try { c.close().catch(() => {}); } catch {} }
   return {
     esqui,
     turbo: listo(() => { const t = ya(); golpeRuido(t, .5, .6, 'bandpass', 1400); golpeRuido(t + .1, 1.6, .22, 'highpass', 3200); barrido('sawtooth', 220, 1760, .55, .16); barrido('square', 440, 2640, .55, .07, .05); }),
@@ -141,23 +153,21 @@ const Musica = (() => {
     aterriza: listo(() => { golpeRuido(ya(), .2, .3, 'bandpass', 1100); golpeRuido(ya(), .1, .3, 'lowpass', 500); }),
     chiste: listo(() => { golpeRuido(ya(), .06, .22, 'bandpass', 1700); golpeRuido(ya() + .13, .06, .22, 'bandpass', 1700); golpeRuido(ya() + .3, .5, .13, 'highpass', 6000); }),   // ba-dum-tss
     despega: listo(() => { const t = ya(); golpeRuido(t, .9, .8, 'bandpass', 600); golpeRuido(t + .3, 1, .5, 'bandpass', 1200); golpeRuido(t + .1, 1.4, .4, 'highpass', 2600); barrido('sawtooth', 160, 1400, 1.7, .16); }),
-    // Los navegadores solo permiten el sonido después de tocar la pantalla.
-    arranca() {
-      if (!ctx) {
-        const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-        ctx = new A(); const comp = ctx.createDynamicsCompressor(); salida = ctx.createGain(); salida.gain.value = silencio ? 0 : .8;
-        salida.connect(comp).connect(ctx.destination);
-        eco = ctx.createGain(); const r = ctx.createDelay(1), v = ctx.createGain(); r.delayTime.value = .38; v.gain.value = .32;
-        eco.connect(salida); eco.connect(r); r.connect(v).connect(r); v.connect(salida);
-        ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const b = ruido.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
-        reloj = setInterval(cola, 30);
-      }
+    // Los navegadores solo permiten el sonido después de tocar la pantalla. gesto = toque terminado: el único que iOS acepta para encenderlo.
+    arranca(gesto) {
+      if (!ctx) crea();
+      if (!ctx) return;
+      const ahora = performance.now();
+      if (ctx.state === 'running') { pedido = 0; if (gesto && visto && ahora - visto.r > 500 && ctx.currentTime === visto.c) { cierra(); crea(); } }   // dice que suena, pero está parado
+      else { if (!pedido) pedido = ahora; else if (gesto && ahora - pedido > 600) { cierra(); crea(); pedido = ahora; } }                               // no despierta: uno nuevo
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
     },
-    duerme() { if (ctx) ctx.suspend().catch(() => {}); },
+    // En iPhone el audio puede volver mudo tras pasar a segundo plano aunque diga que funciona: se cierra y se estrena otro al volver a tocar
+    duerme: cierra,
+    get estado() { return ctx ? ctx.state : 'cerrado'; },
     // 'juego' y 'prisa' son la misma canción a distinta velocidad; 'hotel' y 'hotelprisa', también
     modo(m) { if (m === modo) return; const tema = x => x === 'menu' ? 0 : x.startsWith('hotel') ? 1 : x.startsWith('esqui') ? 3 : x.startsWith('bulos') ? 4 : 2; if (tema(m) !== tema(modo)) paso = 0; modo = m; },
-    silencia(s) { silencio = s; if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },
+    silencia(s) { const vuelve = silencio && !s; silencio = s; sesion(); if (vuelve) cierra(); else if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },   // al reactivarlo se estrena audio: sirve de arreglo manual
     salto: listo(() => barrido('square', 260, 620, .13, .09)),
     picado: listo(() => barrido('sawtooth', 700, 180, .14, .08)),
     aplasta: listo(n => { barrido('square', 330 * 2 ** (Math.min(n, 8) / 12), 990 * 2 ** (Math.min(n, 8) / 12), .16, .12); golpeRuido(ya(), .1, .25, 'lowpass', 1500); }),
