@@ -33,15 +33,15 @@ const Musica = (() => {
     g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .24);
     o.connect(g).connect(salida); o.start(t); o.stop(t + .25);
   }
-  // Tema del hotel: nocturno y de puntillas
+  // Tema del hotel: nocturno y de puntillas. Va en octavas medias para que se oiga en el altavoz de un móvil.
   function tocaHotel(n, t, d) {
-    const compas = (n >> 4) % 8, s = n % 16, ac = ACORDE[compas], tenso = modo === 'hotelprisa';
-    if (s === 0) for (const m of ac) voz('sawtooth', hz(m), t, d * 16, .018, 800, salida, m % 2 ? 6 : -6);
-    if (s % 8 === 0 || s === 6 || s === 11) voz('triangle', hz(BAJO[compas]), t, d * 2.5, .2, 700);
-    if (s % 4 === 2) voz('square', hz(ac[(s >> 2) % 4] + 12), t, d, .028, 1500, eco);
-    if (compas % 2 && (s === 3 || s === 5)) voz('square', hz(ac[2] + 24), t, d * 1.2, .016, 2400, eco);
-    if (s % 4 === 0) golpeRuido(t, .03, .035, 'highpass', 7000);
-    if (tenso) { if (s % 4 === 0) bombo(t); if (s % 2) voz('sawtooth', hz(BAJO[compas] + 12), t, d, .07, 900); }
+    const compas = (n >> 4) % 8, s = n % 16, ac = ACORDE[compas], tenso = modo === 'hotelprisa', b = BAJO[compas] + 12;
+    if (s === 0) for (const m of ac) voz('sawtooth', hz(m), t, d * 16, .026, 1500, salida, m % 2 ? 6 : -6);
+    if (s % 8 === 0 || s === 6 || s === 11) voz('square', hz(b), t, d * 2, .1, 1100);
+    if (s % 4 === 2) voz('square', hz(ac[(s >> 2) % 4] + 12), t, d * 1.2, .055, 2600, eco);
+    if (compas % 2 && (s === 3 || s === 5 || s === 12)) voz('square', hz(ac[s % 4] + 24), t, d * 1.2, .03, 3200, eco);
+    if (s % 4 === 0) golpeRuido(t, .04, .06, 'highpass', 6000);
+    if (tenso) { if (s % 4 === 0) bombo(t); if (s % 2) voz('sawtooth', hz(b + 12), t, d, .07, 1800); if (s === 4 || s === 12) golpeRuido(t, .15, .16, 'bandpass', 1900); }
   }
   function toca(n, t, d) {
     if (modo.startsWith('hotel')) return tocaHotel(n, t, d);
@@ -91,18 +91,27 @@ const Musica = (() => {
     premio: listo(() => [71, 76, 79, 83, 88].forEach((m, i) => barrido('square', hz(m), hz(m), .14, .1, i * .06))),
     castigo: listo(() => [67, 63, 59, 54].forEach((m, i) => barrido('triangle', hz(m), hz(m) * .94, .22, .22, i * .13))),
     choque: listo(() => { barrido('sawtooth', 220, 50, .35, .22); golpeRuido(ya(), .25, .35, 'lowpass', 900); }),
-    // Ronquido: ruido grave que vibra al coger aire y silbido al soltarlo
+    // Ronquido: un gruñido que vibra al coger aire y un resoplido con silbido al soltarlo. vol 0..1, f = tono de cada persona.
     ronquido: listo((vol, f) => {
-      const t = ya(), s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), v = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain(), g = ctx.createGain();
-      s.buffer = ruido; l.type = 'bandpass'; l.Q.value = 2.5; l.frequency.setValueAtTime(f, t); l.frequency.linearRampToValueAtTime(f * 1.7, t + .6);
-      v.gain.value = .5; vib.type = 'sawtooth'; vib.frequency.setValueAtTime(24, t); vib.frequency.linearRampToValueAtTime(34, t + .6); vg.gain.value = .5; vib.connect(vg).connect(v.gain);
-      g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + .35); g.gain.linearRampToValueAtTime(.001, t + .68);
-      s.connect(l).connect(v).connect(g).connect(salida); s.start(t); s.stop(t + .7); vib.start(t); vib.stop(t + .7);
-      barrido('sine', f * 5, f * 3.2, .4, vol * .1, .8);
+      const t = ya(), sale = ctx.createGain(); sale.connect(salida); sale.gain.setValueAtTime(.001, t); sale.gain.linearRampToValueAtTime(vol, t + .5); sale.gain.linearRampToValueAtTime(.001, t + .76);
+      const o = ctx.createOscillator(), s = ctx.createBufferSource(), rs = ctx.createGain(), am = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.35, t + .7); s.buffer = ruido; rs.gain.value = .9;
+      am.gain.value = .5; v.type = 'square'; v.frequency.setValueAtTime(21, t); v.frequency.linearRampToValueAtTime(31, t + .7); vg.gain.value = .5; v.connect(vg).connect(am.gain); o.connect(am); s.connect(rs).connect(am);
+      for (const [c, k, q] of [[f * 5.5, 3.6, 3], [f * 12, 3.8, 3], [2300, 1.2, 2]]) { const b = ctx.createBiquadFilter(), x = ctx.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(c * .8, t); b.frequency.linearRampToValueAtTime(c * 1.15, t + .7); b.Q.value = q; x.gain.value = k; am.connect(b).connect(x).connect(sale); }
+      for (const x of [o, s, v]) { x.start(t); x.stop(t + .78); }
+      const e = ctx.createBufferSource(), eb = ctx.createBiquadFilter(), eg = ctx.createGain(); e.buffer = ruido; eb.type = 'bandpass'; eb.Q.value = 1.4; eb.frequency.setValueAtTime(1900, t + .85); eb.frequency.linearRampToValueAtTime(900, t + 1.35);
+      eg.gain.setValueAtTime(.001, t + .85); eg.gain.linearRampToValueAtTime(vol * .7, t + .95); eg.gain.linearRampToValueAtTime(.001, t + 1.38); e.connect(eb).connect(eg).connect(salida); e.start(t + .85); e.stop(t + 1.4);
+      barrido('sine', f * 17, f * 11, .4, vol * .1, .9);
     }),
-    chist: listo(() => golpeRuido(ya(), .35, .16, 'highpass', 4500)),
-    almohada: listo(() => { golpeRuido(ya(), .09, .5, 'lowpass', 700); barrido('sine', 170, 70, .1, .3); }),
-    alarma: listo(() => { for (const e of [0, .12, .24]) barrido('square', 1760, 1760, .07, .06, e); }),
+    lanza: listo(() => barrido('triangle', 380, 900, .16, .16)),
+    almohada: listo(() => { golpeRuido(ya(), .13, .6, 'bandpass', 700); barrido('triangle', 300, 110, .12, .3); }),
+    zapatilla: listo(() => { golpeRuido(ya(), .06, .7, 'bandpass', 1900); barrido('square', 620, 180, .09, .16); }),
+    calcetin: listo(() => { barrido('sawtooth', 300, 700, .1, .12); barrido('sawtooth', 640, 230, .16, .12, .1); }),
+    falla: listo(() => { barrido('triangle', 330, 200, .16, .16); }),
+    puerta: listo(() => { for (const e of [0, .17, .34]) { const t = ya() + e; golpeRuido(t, .07, .55, 'bandpass', 520); barrido('triangle', 240, 120, .08, .35, e); } }),
+    pillado: listo(() => { barrido('square', 880, 440, .4, .16); barrido('square', 932, 466, .4, .16); }),
+    pinza: listo(() => { barrido('square', 1500, 2400, .05, .14); barrido('square', 500, 900, .2, .1, .06); }),
+    alarma: listo(() => { for (const e of [0, .12, .24]) barrido('square', 1760, 1760, .08, .11, e); golpeRuido(ya(), .3, .1, 'bandpass', 420); }),
     vecino: listo(() => barrido('triangle', 420, 640, .12, .16)),
     sorbo: listo(() => [60, 67, 72].forEach((m, i) => barrido('triangle', hz(m), hz(m + 2), .12, .16, i * .1))),
     tic: listo(() => barrido('square', 1200, 1100, .04, .07)),

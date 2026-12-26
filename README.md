@@ -3,7 +3,7 @@
 Un viaje de amigos a la nieve, contado en misiones.
 
 1. **¡Que perdemos el bus!** Toca para saltar y toca otra vez en el aire para aplastar distracciones. Las que llevan `?` pueden dar premio o castigo.
-2. **¡Que nos echan!** Manza y Sergio roncan. Toca a quien ronque y haz el gesto antes de que se despierte todo el hotel. Y no te duermas.
+2. **¡Que nos echan!** Manza y Sergio roncan. Tírales cosas con el tirachinas antes de que se despierte todo el hotel, y cuidado con las sorpresas.
 
 Funciona en el navegador de iPhone, Android y ordenador, y se puede añadir a la pantalla de inicio.
 

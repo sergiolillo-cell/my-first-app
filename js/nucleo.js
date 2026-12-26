@@ -69,25 +69,26 @@ function pintaBotones() {
   $('pausa').innerHTML = svg(pausado ? 'M4 2h2v1h2v1h2v1h1v4h-1v1h-2v1h-2v1h-2z' : 'M3 2h3v10h-3zM8 2h3v10h-3z');
   $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa');
 }
-function pausa(si) { if (si && !(escena.jugando && escena.jugando())) return; pausado = si; pintaBotones(); }
+function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; pintaBotones(); }
 $('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(); pintaBotones(); $('sonido').blur(); };
 $('pausa').onclick = () => { pausa(!pausado); $('pausa').blur(); };
 
 // ---------- Controles ----------
 const punto = ev => [ev.clientX / escala, ev.clientY / escala];
 function pulsaEn(x, y) {
+  if (!escena) return;
   Musica.arranca();
   const z = zonas.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
   if (z) { Musica.tic(); z.accion(); } else if (!pausado && escena.pulsa) escena.pulsa(x, y);
 }
 pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev)); });
-pantalla.addEventListener('pointermove', ev => { if (!pausado && escena.mueve) escena.mueve(...punto(ev)); });
-for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena.suelta) escena.suelta(...punto(ev)); });
+pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev)); });
+for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev)); });
 for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(), { passive: true });
 document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 addEventListener('contextmenu', ev => ev.preventDefault());
 addEventListener('keydown', ev => {
-  if (ev.repeat || ev.target.tagName === 'BUTTON') return;
+  if (!escena || ev.repeat || ev.target.tagName === 'BUTTON') return;
   if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
 });
