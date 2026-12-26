@@ -17,11 +17,21 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Mecánicas que se cruzan (`sorpresa()`): deslizar hacia arriba para abrir los párpados, cazar el móvil de Manza que salta por el suelo, no tocar nada mientras mira el recepcionista, y ponerle la pinza en la nariz al ronquido monstruo.
 - El volumen de cada ronquido sube con su nivel. Todo sonido importante debe tener energía por encima de 400 Hz: los altavoces de móvil casi no reproducen los graves.
 
+## Misión 3: ¡Sin gluten! (eslalon)
+- El jugador es Fran, antes conocido como Paco, intolerante al gluten. Baja esquiando: se arrastra para girar y se toca (o se desliza hacia arriba) para saltar.
+- La comida con gluten (halo rojo) se esquiva o se salta y sube el medidor; la que no lleva (halo verde y marca) lo baja. A 100 pierde: corre a una cabina y la cabina despega. Humor de caca, sin escenas explícitas.
+- Tocar en el aire = propulsión: otro salto y menos gluten, pero traiciona si va muy cargado. Hay puertas, rampas, murallas de pan, pinos y un camarero que suelta picos.
+- `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
+
+## Guías
+- Cada misión declara su guía en `GUIAS.<id>`, dentro de su propio archivo, y los números se leen de sus constantes. **Al añadir o cambiar una mecánica, actualizar su guía**: `debe()` lista lo que tiene que estar explicado y `pruebas/probar.py` falla si falta algo.
+
 ## Decisiones
 - HTML, CSS y JavaScript sin dependencias ni compilación. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
 - Gráficos y música originales, hechos con código. Estilo pixel art; música synthwave.
 - Manza: cascos negros, barba canosa, sudadera negra. Alberto: tupé negro, barba corta, sonrisa, forro polar blanco estampado.
 - Sergio: pelo muy corto con canas, barba cerrada oscura, camiseta crema de cuello morado (sin texto).
+- Fran: flequillo de lado, cara redonda, barba corta, sonrisa, bufanda azul y chaqueta de esquí roja de los setenta con franjas.
 - Los personajes son caricaturas de personas reales. NO subir sus fotos: el repositorio es público. Solo el dibujo final.
 - Habrá más misiones. No repetir la mecánica de una misión en otra.
 - La rama `primera-version` se publica sola en GitHub Pages: avisar a Sergio antes de subir.
@@ -31,7 +41,8 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/escenario.js`: obstáculos, autobús, cielo y ciudad.
 - `js/musica.js`: canción y efectos.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
-- `js/mision-bus.js` y `js/mision-hotel.js`: las misiones. La dificultad está al principio de cada una.
+- `js/mision-bus.js`, `js/mision-hotel.js` y `js/mision-esqui.js`: las misiones. La dificultad está al principio de cada una.
+- `js/guia.js`: visor de las guías.
 - `js/menu.js`: portada y selección de misiones; arranca el juego.
 - `sw.js`: juego sin conexión. Si se añade un archivo, incluirlo en `ARCHIVOS` y subir el número de `COPIA`.
 - `pruebas/probar.py`: capturas y partidas automáticas. Ejecutarlo tras cada cambio.

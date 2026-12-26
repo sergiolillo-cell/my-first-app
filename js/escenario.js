@@ -68,7 +68,7 @@ const CIUDAD_LEJOS = ciudad(360, 90, 77, '#3a2568', '#2f1c58', ['#ff9d5c', '#ffc
 const CIUDAD_CERCA = ciudad(480, 100, 1234, '#28164c', '#1d0f3a', ['#ffcf7a', '#ffe9a8', '#5fe0cf'], [34, 34]);
 
 const FAROLA = lienzo(26, 78, r => { r(3, 6, 2, 72, '#170b2b'); r(1, 72, 6, 6, '#170b2b'); r(3, 4, 16, 2, '#170b2b'); r(14, 6, 9, 3, '#170b2b'); r(15, 9, 7, 2, '#fff3b0'); r(3, 3, 16, 1, '#efe6ff'); });
-const PINO = contorno(lienzo(30, 46, r => { r(13, 38, 4, 8, '#4a2a35'); [[11, 0, 8, 8], [8, 7, 14, 9], [5, 15, 20, 11], [1, 26, 28, 12]].forEach(([x, y, w, h]) => { r(x, y + 3, w, h - 3, '#17605f'); r(x + 2, y, w - 4, 4, '#f4ecff'); r(x, y + 3, 4, 2, '#f4ecff'); r(x + w - 4, y + 3, 4, 2, '#cfc4f0'); }); }));
+const ARBOL = contorno(lienzo(30, 46, r => { r(13, 38, 4, 8, '#4a2a35'); [[11, 0, 8, 8], [8, 7, 14, 9], [5, 15, 20, 11], [1, 26, 28, 12]].forEach(([x, y, w, h]) => { r(x, y + 3, w, h - 3, '#17605f'); r(x + 2, y, w - 4, 4, '#f4ecff'); r(x, y + 3, 4, 2, '#f4ecff'); r(x + w - 4, y + 3, 4, 2, '#cfc4f0'); }); }));
 
 const mezcla = (a, b, t) => { const n = (s, i) => parseInt(s.slice(i, i + 2), 16); return '#' + [1, 3, 5].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join(''); };
 // Cielos: de la madrugada al amanecer según se acerca la hora del autobús.

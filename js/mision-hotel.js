@@ -296,7 +296,7 @@
   function leccion() {
     if (e.tirado || e.evento || noche || !ayuda) return; const [x, y] = mano(), f = Math.min(1, t * .7 % 1 * 1.5), px = x + 46 + 14 * f, py = y - 40 + 44 * f;
     const ty = Math.min(L.manza.y + 92, L.yo[1] - 86); txt('Tira hacia abajo,', L.x + L.w / 2, ty, '#fff4e0'); txt('apunta y suelta', L.x + L.w / 2, ty + 12, '#ffe06b');
-    for (let i = 0; i < 6; i++) caja(x + 46 + 14 * f * i / 6, y - 40 + 44 * f * i / 6, 3, 3, '#fff8ea'); caja(px - 5, py - 5, 12, 12, TINTA); caja(px - 4, py - 4, 10, 10, '#ecb497'); caja(px - 2, py - 3, 4, 4, '#fff1dc');
+    for (let i = 0; i < 6; i++) caja(x + 46 + 14 * f * i / 6, y - 40 + 44 * f * i / 6, 3, 3, '#fff8ea'); dedito(px - 5, py - 5);
   }
   function pinta() {
     g.drawImage(cielo(W, H, Math.min(1, e.t / NOCHE) * .8), 0, 0); g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
@@ -308,9 +308,23 @@
     g.restore(); marcador();
     if (estado === 'juego' && e.t < 1.8 && !e.evento && (noche || !ayuda)) txt(`Noche ${noche + 1}`, cx, L.manza.y + 98, '#fff4e0', 16);
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', `Nadie os ha echado. ${e.pulla}`, marcas, [['Otra noche', () => { noche++; empieza(true); }], ['Misiones', () => ve('menu')]]);
+    if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', `Nadie os ha echado. ${e.pulla}`, marcas, [['Seguir a la pista', () => ve('esqui')], ['Otra noche', () => { noche++; empieza(true); }]]);
     if (estado === 'derrota' && tEstado > 1.2) cartel('¡A la calle!', `Todo el hotel despierto. ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
   ESCENAS.hotel = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, jugando: () => estado === 'juego' };
+  // ---------- Guía (los números salen de los ajustes de arriba) ----------
+  const cara = (q, gesto = 'cara') => (x, y) => g.drawImage(PERSONAJES[q][gesto], x - 16, y - 17), dedo = (dx, dy, c = '#ecb497') => (x, y) => { const k = t * .9 % 1; dedito(x - 5 - dx / 2 + dx * k, y - 5 - dy / 2 + dy * k, c); };
+  GUIAS.hotel = {
+    titulo: '¡Que nos echan!', color: '#8b4f9e', debe: () => [...Object.keys(ARMAS), 'movil', 'visita', 'monstruo', 'parpados'],
+    datos: () => [`Récord: ${record}`],
+    partes: [
+      ['La misión', [[cara('alberto'), 'Eres Alberto', () => `Aguanta de las 2:00 a las 7:00 (${NOCHE} segundos) sin que los ronquidos despierten a los ${VECINOS} vecinos del hotel.`], [(x, y) => cara('manza', t % 1.4 < .7 ? 'ronca' : 'dormido')(x, y), 'Manza y Sergio', () => 'Roncan cada vez más fuerte. La barra junto a la cama lo mide: por encima de la raya blanca ya molestan.']]],
+      ['Controles', [[dedo(0, 18), 'Tira hacia abajo', () => 'Estira, apunta con la mira y suelta para lanzar. Cuanto más estiras, más lejos.'], [(x, y) => { caja(x - 11, y - 8, 22, 16, '#ffc23d'); caja(x - 9, y - 6, 18, 12, '#fff8ea'); }, 'Elige qué lanzar', () => 'Toca uno de los tres objetos de abajo. Cada uno tarda en volver.'], [dedo(0, -18, '#ffe06b'), 'Desliza hacia arriba', () => 'Le abre los párpados a Alberto. Si se duerme, desliza varias veces.', 'parpados']]],
+      ['Munición', Object.keys(ARMAS).map(k => [(x, y) => pon(COSAS[k], x, y), ARMAS[k].nombre, () => `Calma unos ${ARMAS[k].calma} segundos y tarda ${ARMAS[k].espera} en volver.` + ({ almohada: ' La más fácil de acertar.', zapatilla: ` Si fallas, suma ${ARMAS.zapatilla.ruido} de ruido.`, calcetin: ' Se queda en la cara. Vuela lento.' })[k], k])],
+      ['Sorpresas de la noche', [
+        [(x, y) => { const s = Math.round(Math.sin(t * 50)); caja(x - 9 + s, y - 12, 18, 24, TINTA); caja(x - 7 + s, y - 9, 14, 17, t % .4 < .2 ? '#ff4f5e' : '#fff'); }, 'La alarma de Manza', () => 'Su móvil salta por el suelo. Tócalo 3 veces o dale con algo.', 'movil'], [(x, y) => { caja(x - 11, y - 14, 22, 28, '#cf8a58'); caja(x - 9, y - 12, 18, 26, '#ffe9a8'); caja(x - 6, y - 8, 12, 4, '#a81f45'); caja(x - 5, y - 4, 10, 8, '#e9b18f'); }, 'Toc, toc', () => `Entra el recepcionista. Suelta todo y no toques nada durante ${MIRA} segundos, o suma 20 de ruido.`, 'visita'], [(x, y) => pon(COSAS.pinza, x, y), 'Ronquido monstruo', () => 'Arrastra la pinza hasta la nariz y aguanta ahí un momento. Tienes 6 segundos.', 'monstruo']]],
+      ['Trucos', [[(x, y) => txt('+50', x, y - 4, '#1f9a62', 8, 'center', null), 'Diana', () => 'Dar justo en el centro de la cara vale 150 en vez de 100. Encadenar aciertos multiplica hasta x5.'], [cara('sergio', 'dormido'), 'No les despiertes', () => 'Tirar algo a quien está callado hace ruido y corta la racha.']]]
+    ]
+  };
   window.HOTEL = { pulsa, mueve, suelta, sorpresa, cabeza, mano, primerPlano, get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get puntos() { return puntos; }, noche: n => { ve('hotel'); noche = n; empieza(true); } };
 })();

@@ -6,7 +6,7 @@ const lee = k => { try { return localStorage.getItem('bus.' + k); } catch { retu
 const alAzar = l => l[Math.floor(Math.random() * l.length)];
 let W = 200, H = 400, arriba = 0, abajo = 0, escala = 1, t = 0;
 let escena = null, pausado = false, silencio = lee('silencio') === '1', zonas = [];
-const ESCENAS = {};
+const ESCENAS = {}, GUIAS = {}, teclas = new Set();   // GUIAS: cada misión escribe la suya junto a sus ajustes
 
 function mide() {
   const dpr = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight, estilo = getComputedStyle($('margen'));
@@ -19,7 +19,7 @@ function mide() {
 }
 addEventListener('resize', mide);
 
-function ve(nombre, ...datos) { pausado = false; zonas = []; escena = ESCENAS[nombre]; escena.entra(...datos); pintaBotones(); }
+function ve(nombre, ...datos) { Musica.esqui(0, 0); pausado = false; zonas = []; escena = ESCENAS[nombre]; escena.entra(...datos); pintaBotones(); }
 
 // ---------- Dibujo común ----------
 function txt(s, x, y, c = '#fff4e0', tam = 8, al = 'center', sombra = TINTA) {
@@ -33,7 +33,7 @@ function renglones(s, ancho, tam = 8) {
   const max = Math.floor(ancho / tam), l = ['']; for (const p of s.split(' ')) { const u = l[l.length - 1]; if ((u + ' ' + p).trim().length > max && u) l.push(p); else l[l.length - 1] = (u + ' ' + p).trim(); } return l;
 }
 function globo(b, x, y) {
-  const l = renglones(b.texto, 104), w = Math.max(...l.map(s => s.length)) * 8 + 10, h = l.length * 11 + 7;
+  const l = renglones(b.texto, b.ancho || 104), w = Math.max(...l.map(s => s.length)) * 8 + 10, h = l.length * 11 + 7;
   const bx = Math.round(Math.max(4, Math.min(W - w - 4, x - w / 2))), by = Math.round(y - h - 7);
   g.fillStyle = TINTA; g.fillRect(bx - 1, by + 1, w + 2, h - 2); g.fillRect(bx + 1, by - 1, w - 2, h + 2); g.fillStyle = '#fff8ea'; g.fillRect(bx, by + 1, w, h - 2); g.fillRect(bx + 1, by, w - 2, h);
   g.fillStyle = TINTA; g.fillRect(x - 4, by + h, 8, 3); g.fillRect(x - 2, by + h + 3, 5, 2); g.fillStyle = '#fff8ea'; g.fillRect(x - 3, by + h - 1, 6, 3); g.fillRect(x - 1, by + h + 2, 3, 2);
@@ -42,6 +42,9 @@ function globo(b, x, y) {
 function panel(y, h) { const x = 10, w = W - 20; g.fillStyle = TINTA; g.fillRect(x - 2, y, w + 4, h); g.fillRect(x, y - 2, w, h + 4); g.fillStyle = '#fff8ea'; g.fillRect(x, y, w, h); g.fillStyle = '#e2364f'; g.fillRect(x, y, w, 5); g.fillStyle = '#ffc23d'; g.fillRect(x, y + 5, w, 2); }
 const parpadeo = () => t % 1 < .68;
 const caja = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); };
+
+// Yema de un dedo, para enseñar los gestos.
+function dedito(x, y, c = '#ecb497') { caja(x + 1, y - 1, 9, 19, TINTA); caja(x, y + 1, 11, 16, TINTA); caja(x + 2, y, 7, 17, c); caja(x + 1, y + 2, 9, 14, c); caja(x + 3, y + 1, 5, 5, '#fff1dc'); caja(x + 2, y + 10, 7, 1, '#c98a6c'); }
 
 // Botón dibujado en el juego. El principal también responde a la barra espaciadora.
 function boton(texto, x, y, w, accion, principal) {
@@ -69,30 +72,35 @@ function pintaBotones() {
   $('pausa').innerHTML = svg(pausado ? 'M4 2h2v1h2v1h2v1h1v4h-1v1h-2v1h-2v1h-2z' : 'M3 2h3v10h-3zM8 2h3v10h-3z');
   $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa');
 }
-function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; pintaBotones(); }
+function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; if (si) Musica.esqui(0, 0); pintaBotones(); }
 $('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(); pintaBotones(); $('sonido').blur(); };
 $('pausa').onclick = () => { pausa(!pausado); $('pausa').blur(); };
 
 // ---------- Controles ----------
 const punto = ev => [ev.clientX / escala, ev.clientY / escala];
-function pulsaEn(x, y) {
+function pulsaEn(x, y, id) {
   if (!escena) return;
   Musica.arranca();
   const z = zonas.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-  if (z) { Musica.tic(); z.accion(); } else if (!pausado && escena.pulsa) escena.pulsa(x, y);
+  if (z) { Musica.tic(); z.accion(); } else if (!pausado && escena.pulsa) escena.pulsa(x, y, id);
 }
-pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev)); });
-pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev)); });
-for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev)); });
+pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev), ev.pointerId); });
+pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev), ev.pointerId); });
+for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev), ev.pointerId); });
 for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(), { passive: true });
 document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 addEventListener('contextmenu', ev => ev.preventDefault());
+addEventListener('keyup', ev => teclas.delete(ev.code)); addEventListener('blur', () => teclas.clear());
 addEventListener('keydown', ev => {
+  teclas.add(ev.code);
   if (!escena || ev.repeat || ev.target.tagName === 'BUTTON') return;
   if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } else Musica.arranca(); });
+
+// Abre la guía de una misión. Si se viene de una partida en pausa, al cerrar se vuelve a ella tal como estaba.
+function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { escena = antes; pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }
 
 // ---------- Bucle: física a paso fijo, para que vaya igual en todos los móviles ----------
 const DT = 1 / 120;
@@ -100,7 +108,7 @@ let antes = 0, resto = 0;
 function paso(dt) { if (!pausado) { t += dt; escena.paso(dt); } }
 function pinta() {
   zonas = []; escena.pinta();
-  if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Misiones', () => ve('menu')]]);
+  if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
   $('pausa').hidden = !(escena.jugando && escena.jugando());
 }
 function bucle(ahora) {

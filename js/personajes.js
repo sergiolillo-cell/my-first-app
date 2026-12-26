@@ -83,7 +83,24 @@ const CABEZAS = {
   }
 };
 
+// Fran, antes Paco: flequillo de lado, cara redonda, barba corta y sonrisa.
+CABEZAS.fran = (r, gesto) => {
+  const piel = '#ebb795', luz = '#f8d2b6', sombra = '#c78d6d', pelo = '#2c211f', brillo = '#54413b', barba = '#46362f', barbaLuz = '#6e574b';
+  r(6, 7, 21, 19, piel); r(8, 26, 17, 3, piel); r(11, 29, 12, 2, piel); r(5, 13, 1, 9, piel); r(27, 12, 1, 10, piel); r(14, 9, 10, 2, luz);
+  // pelo espeso con flequillo peinado hacia un lado
+  r(6, 2, 20, 6, pelo); r(8, 0, 16, 3, pelo); r(4, 5, 5, 9, pelo); r(25, 4, 3, 8, pelo); r(9, 8, 10, 2, pelo); r(9, 10, 5, 1, pelo); r(19, 8, 3, 1, pelo); r(11, 2, 9, 1, brillo); r(9, 4, 7, 1, brillo); r(17, 5, 6, 1, brillo); r(3, 14, 4, 6, piel); r(4, 16, 2, 3, sombra);
+  // barba corta por la mandíbula y bigote
+  r(6, 21, 2, 5, barba); r(7, 25, 3, 3, barba); r(9, 27, 15, 2, barba); r(11, 29, 12, 2, barba); r(24, 25, 2, 3, barba); r(26, 21, 1, 5, barba); r(13, 21, 11, 1, barba); r(12, 22, 1, 3, barba); r(25, 22, 1, 3, barba); r(15, 27, 7, 1, barbaLuz); r(13, 30, 7, 1, barbaLuz);
+  ojos(r, gesto === 'apurado' ? 'panico' : gesto, 14, '#5a3a28', pelo, 2);
+  r(18, 14, 1, 4, sombra); r(18, 17, 4, 3, luz); r(17, 18, 1, 2, sombra); r(18, 20, 4, 1, sombra); r(9, 19, 4, 2, '#f09a86'); r(24, 19, 3, 2, '#f09a86');
+  if (gesto === 'ronca') bocaza(r); else if (gesto === 'dormido') r(16, 24, 5, 1, '#a8504a');
+  else if (gesto === 'panico') { r(14, 22, 10, 6, TINTA); r(15, 22, 8, 1, '#fff'); r(16, 26, 6, 2, '#d9534f'); }
+  else if (gesto === 'apurado') { r(14, 23, 9, 3, TINTA); for (let i = 0; i < 4; i++) r(15 + i * 2, 23, 1, 3, '#fff'); r(15, 24, 8, 1, '#cfc4e0'); }
+  else { r(13, 22, 11, 1, '#b5574f'); r(14, 23, 9, 2, '#fff'); r(15, 25, 7, 1, '#b5574f'); if (gesto === 'feliz') { r(14, 25, 9, 1, '#fff'); r(15, 26, 7, 1, '#b5574f'); } }
+};
+
 const ROPA = {
+  fran: { abrigo: '#d8232f', luz: '#f2505a', manga: '#bd1b28', pantalon: '#1f2f5c', bota: '#2b2433' },
   alberto: { abrigo: '#f4ede1', luz: '#ffffff', manga: '#e6dccd', pantalon: '#41608f', bota: '#8a5230' },
   sergio: { abrigo: '#efe5cf', luz: '#fffaf0', manga: '#ded1b6', pantalon: '#54507a', bota: '#33254d' },
   manza: { abrigo: '#3a3847', luz: '#5a576d', manga: '#4a4759', pantalon: '#2f7f93', bota: '#d9534f' }
@@ -100,7 +117,8 @@ function detalles(r, q, y) {
   if (q === 'alberto') {
     r(14, y + 4, 4, 1, '#c8573c'); r(15, y + 5, 6, 2, '#c8573c'); r(18, y + 7, 5, 1, '#c8573c'); r(22, y + 2, 6, 2, '#3f3e4d'); r(20, y + 4, 4, 1, '#3f3e4d'); r(14, y + 9, 6, 2, '#3f3e4d'); r(20, y + 9, 4, 1, '#3f3e4d'); r(25, y + 7, 3, 2, '#c8573c');
     r(12, y - 2, 19, 3, '#fffaf0'); r(13, y, 4, 1, '#3f3e4d'); r(22, y - 1, 4, 1, '#c8573c');
-  } else if (q === 'sergio') { r(13, y - 2, 17, 2, '#7d426b'); r(23, y + 3, 1, 5, '#54406b'); r(24, y + 3, 3, 1, '#54406b'); r(21, y + 7, 3, 2, '#54406b'); }
+  } else if (q === 'fran') { r(14, y + 4, 15, 2, '#fff'); r(14, y + 6, 15, 2, '#1f2f5c'); r(14, y + 8, 15, 1, '#ffc23d'); r(12, y - 3, 19, 4, '#6f8fb4'); r(14, y - 3, 6, 1, '#a9c0da'); r(24, y, 4, 7, '#5d7da3'); }
+  else if (q === 'sergio') { r(13, y - 2, 17, 2, '#7d426b'); r(23, y + 3, 1, 5, '#54406b'); r(24, y + 3, 3, 1, '#54406b'); r(21, y + 7, 3, 2, '#54406b'); }
   else { r(12, y - 2, 19, 3, '#5a576d'); r(21, y + 1, 1, 6, '#c9c6d8'); r(25, y + 1, 1, 5, '#c9c6d8'); r(23, y + 8, 5, 1, '#2a2834'); }
 }
 
@@ -137,7 +155,7 @@ const dibujaDormido = () => recorta(lienzo(ALTO, ANCHO, (r, g) => { g.translate(
 
 const PERSONAJES = { caballito: {}, dormido: dibujaDormido() };
 for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES.caballito[paso] = dibujaCaballito(paso);
-for (const q of ['alberto', 'manza', 'sergio']) {
+for (const q of ['alberto', 'manza', 'sergio', 'fran']) {
   PERSONAJES[q] = {};
   for (const gesto of ['normal', 'panico', 'feliz']) for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
   if (q === 'alberto') for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q]['fumado' + paso] = dibujaPersonaje(q, paso, 'fumado');
