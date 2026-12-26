@@ -20,7 +20,7 @@ ROBOT_ESQUI = """([pista, vista, error]) => { const S = ESQUI; S.pista(pista); l
   const cerca = e.objetos.filter(o => !o.hecho && o.d > e.d - 4 && o.d < e.d + vista); let mejor = 1e9, mx = e.x;
   for (let x = a; x <= b; x += 5) { let k = Math.abs(x - e.x) * .012; for (const o of cerca) { const dx = Math.abs(o.x + (o.vx || 0) * (o.d - e.d) / 110 - x), u = 1.2 - (o.d - e.d) / vista; if (o.k === 'puerta') k += dx < o.hueco / 2 - 6 ? -2 * u : 0; else if (o.k === 'pino' || o.k === 'muneco') k += dx < 20 ? 9 * u : 0; else if (o.k === 'rampa' || o.k === 'muro') k += 0; else { const g = S.COMIDA[o.k].g; k += dx < 21 ? g / 4 * u : 0; } } if (k < mejor) { mejor = k; mx = x; } }
   if (Math.random() < error) mx = a + Math.random() * (b - a); e.dedo = { id: 9, x0: 0, y0: 0, ex: mx, x: 0, t: 9, mov: 99, bajo: 0 };
-  if (cerca.some(o => o.k === 'muro' && o.d - e.d < e.v * .2) && e.z <= 0 && Math.random() > error) S.salta(); if (e.z > 0 && e.gluten > 35 && e.vz < 0) S.salta(); }
+  if (cerca.some(o => o.k === 'muro' && o.d - e.d < e.v * .2) && e.z <= 0 && Math.random() > error) S.salta(); if (e.camarero && e.camarero.viene && e.camarero.dist > 0 && e.camarero.dist < 34 && e.z <= 0 && Math.random() > error * 3) S.salta(); if (e.z > 0 && e.gluten > 35 && e.vz < 0) S.salta(); }
  return [S.estado, Math.round(100 * S.e.d / S.e.largo), Math.round(S.e.gluten), S.e.puertas, S.e.pedos, c.pinos, S.puntos]; }"""
 # Jugador automático del hotel: "reac" = segundos entre decisiones, "error" = píxeles de mala puntería.
 ROBOT_HOTEL = """([noche, reac, error]) => { const H = HOTEL; H.noche(noche); let espera = 0; const ruidoso = {}; const az = () => (Math.random() + Math.random() - 1) * error;
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     pg.evaluate("ESQUI.pista(0);avanza(1.4)"); foto('50-esqui')
     pg.evaluate("()=>{ESQUI.pista(1);const e=ESQUI.e;e.objetos=[];const [a,b]=ESQUI.bordes,m=(a+b)/2;let d=e.d+60;for(const [k,x] of [['pan',-50],['tortilla',40],['pizza',10],['cerveza',-60],['croissant',60],['manzana',-20],['rosquilla',50],['maiz',-50]])e.objetos.push({k,d:d+=24,x:m+x});e.vx=0;e.dedo={id:9,x0:0,y0:0,ex:m+40,x:0,t:9,mov:99,bajo:0};avanza(.25)}"); foto('51-comida')
     pg.evaluate("()=>{ESQUI.pista(1);const e=ESQUI.e;const [a,b]=ESQUI.bordes,m=(a+b)/2;e.objetos=[{k:'muro',d:e.d+24,x:0},{k:'puerta',d:e.d+100,x:m-30,hueco:54},{k:'puerta',d:e.d+200,x:m+30,hueco:54},{k:'pino',d:e.d+150,x:m-50},{k:'muneco',d:e.d+130,x:m+60},{k:'rampa',d:e.d+240,x:m-20}];ESQUI.salta();avanza(.3)}"); foto('52-muro')
-    pg.evaluate("()=>{ESQUI.pista(1);const e=ESQUI.e;e.objetos=[];e.gluten=72;e.visitas=[0];e.prox=9;avanza(1.6);ESQUI.salta();avanza(.3);ESQUI.salta();avanza(.1)}"); foto('53-camarero')
+    pg.evaluate("()=>{ESQUI.pista(1);const e=ESQUI.e;e.objetos=[];e.gluten=72;e.visitas=[0];e.prox=9;avanza(1.6);ESQUI.salta();avanza(.3);ESQUI.salta();avanza(.1)}"); foto('53-camarero'); pg.evaluate("()=>{const e=ESQUI.e;e.gluten=10;e.camarero.t=7;avanza(.55)}"); foto('53b-viene')
     pg.evaluate("()=>{ESQUI.pista(1);avanza(1);ESQUI.e.gluten=100;ESQUI.acaba('derrota');avanza(2.3)}"); foto('54-cabina'); pg.evaluate("avanza(1.05)"); foto('55-despega'); pg.evaluate("avanza(2)"); foto('56-derrota')
     pg.evaluate("()=>{ESQUI.pista(0);const e=ESQUI.e;e.d=e.largo-60;e.v=130;e.objetos=[];avanza(1.4)}"); foto('57-meta'); pg.evaluate("avanza(1.6)"); foto('58-victoria')
     print('esquí (pista, vista, error): estado, % recorrido, gluten, puertas, pedos, caídas, puntos')
@@ -81,8 +81,11 @@ with sync_playwright() as p:
     print('esquí sin tocar:', pg.evaluate("()=>{ESQUI.pista(0);let s=0;while(ESQUI.estado==='juego'&&s<120){avanza(.1);s+=.1}return [ESQUI.estado,Math.round(100*ESQUI.e.d/ESQUI.e.largo)]}"))
     # Guías: cada elemento del juego tiene que estar explicado
     for m in ['bus', 'hotel', 'esqui']:
-        faltan = pg.evaluate("m=>{const c=GUIAS[m].partes.flatMap(p=>p[1]).map(f=>f[3]);return GUIAS[m].debe().filter(k=>!c.includes(k))}", m); print('guía', m, 'falta por explicar:', faltan); assert not faltan
-        pg.evaluate("m=>{abreGuia(m);avanza(.3)}", m); foto('6-guia-' + m); pg.evaluate("ESCENAS.guia.rueda(700)"); foto('6-guia-' + m + '-2')
+        faltan = pg.evaluate("m=>{const c=GUIAS[m].demos.flatMap(d=>d.k);return GUIAS[m].debe().filter(k=>!c.includes(k))}", m); print('guía', m, 'falta por explicar:', faltan); assert not faltan
+        n = pg.evaluate("m=>{abreGuia(m);return GUIAS[m].demos.length}", m)
+        for i in range(n):
+            pg.evaluate("i=>{GUIA.pon(i)}", i); d = pg.evaluate("([m,i])=>GUIAS[m].demos[i].dur", [m, i]); pg.evaluate("s=>avanza(s)", d * .5); foto(f'6-{m}-{i}'); pg.evaluate("s=>avanza(s)", d * .35); foto(f'6-{m}-{i}b'); pg.evaluate("s=>avanza(s)", d * .2)
+        pg.evaluate("ve('menu')")
     print('sin tocar:', pg.evaluate("()=>{HOTEL.noche(0);let s=0;while(HOTEL.estado==='juego'&&s<90){avanza(.1);s+=.1}return [HOTEL.estado,s.toFixed(1)]}"))
     pg.evaluate(ROBOT_HOTEL, [0, .3, 0]); pg.evaluate('avanza(1.6)'); foto('42-victoria'); pg.evaluate("ve('menu');avanza(1)"); foto('0-menu')
     pg.set_viewport_size({'width': 375, 'height': 553}); pg.wait_for_timeout(100); pg.evaluate("avanza(.1)"); foto('40-menu-corto'); pg.evaluate("HOTEL.noche(0);avanza(3)"); foto('41-hotel-corto'); pg.evaluate("ESQUI.pista(1);avanza(3)"); foto('43-esqui-corto')

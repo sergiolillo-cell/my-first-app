@@ -81,6 +81,7 @@
   }
 
   function sortea(ob) {
+    if (ob.fijo) return ob.fijo;
     if (viaje === 0 && ayuda && ob.n === 1) return 'caballito';   // en el tutorial se enseña un premio y un castigo
     if (viaje === 0 && ayuda && ob.n === 3) return 'dormido';
     let a = Math.random(); for (const [p, ef] of SORTEO[ob.tipo]) if ((a -= p) < 0) return ef;
@@ -250,22 +251,28 @@
     if (s.o.tipo === 'golpe') { txt('Toca para saltar', W / 2, y, c); }
     else { txt('Toca y, en el aire,', W / 2, y - 3, c); txt('toca otra vez', W / 2, y + 9, '#ff8af0'); txt(s.o.riesgo ? '? = premio o castigo' : 'para aplastarlo', W / 2, y + 21, s.o.riesgo ? '#ffe06b' : c); }
   }
-  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa: toca, tecla: toca, jugando: () => estado === 'juego' };
-  // ---------- Guía (los números salen de los ajustes de arriba) ----------
-  const ico = k => (x, y) => { const d = OBSTACULOS[k].dibujo; g.drawImage(d, Math.floor(x - d.width / 2) - 1, Math.floor(y - d.height / 2)); }, pct = (k, ...ef) => Math.round(100 * SORTEO[k].filter(s => ef.includes(s[1])).reduce((a, s) => a + s[0], 0));
-  const cara = (q, gesto = 'cara') => (x, y) => g.drawImage(PERSONAJES[q][gesto], x - 16, y - 17);
+  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa: toca, tecla: toca, jugando: () => estado === 'juego',
+    congela: () => { const c = [e, estado, tEstado, puntos, viaje, ayuda]; return () => { [e, estado, tEstado, puntos, viaje, ayuda] = c; }; } };
+  // ---------- Guía: escenas del propio juego que se juegan solas ----------
+  function escenario(...cosas) {
+    viaje = 0; puntos = 0; nuevoViaje(); pasaA('juego'); ayuda = false; e.prox = 999; e.largo = 1e6; e.d = 300; e.v = e.v0; e.lista = cosas.map(([tipo, seg, fijo]) => ({ tipo, o: OBSTACULOS[tipo], d: e.d + e.v0 * seg, vivo: true, n: 9, fijo }));
+  }
+  // Salta lo que viene y, si toca, lo aplasta: es quien mueve el dedo en las escenas
+  const juega = (aplastar = () => true) => (T, D) => {
+    const o = e.lista.find(o => o.vivo && o.d + o.o.w > e.d - 8), x = W / 2, y = suelo + 58; if (!o || e.parado > 0) return; const dx = o.d - e.d;
+    if (e.y === 0 && dx < 10 + e.v * .16 && dx > 0) D.toca(x, y); else if (o.o.tipo === 'tentacion' && aplastar(o) && e.y > 25 && !e.picando && dx < 8 + e.v * .03) D.toca(x + 14, y);
+  };
   GUIAS.bus = {
-    titulo: '¡Que perdemos el bus!', color: '#e2364f', debe: () => [...Object.keys(OBSTACULOS), 'dormido', 'fumado', 'caballito', '-3'],
-    datos: () => [`Récord: ${record}`],
-    partes: [
-      ['La misión', [[cara('manza'), 'Eres Manza', () => `Alberto llega tarde y te sigue repitiendo tus saltos. Llegad al bus antes de que acabe el reloj: ${TIEMPO_LIMPIO + margenDe(0)} segundos en el primer viaje, y cada vez con menos margen.`]]],
-      ['Controles', [[(x, y) => { const k = Math.abs(Math.sin(t * 4)) * 8; dedito(x - 5, y - k, '#ecb497'); }, 'Toca', () => 'Saltas. En ordenador, barra espaciadora.'], [(x, y) => { const k = t * 2 % 1 * 12; dedito(x - 5, y - 10 + k, '#ff8af0'); }, 'Toca en el aire', () => 'Caes en picado para aplastar lo que tengas debajo.']]],
-      ['Solo se pueden saltar', ['maleta', 'cono', 'valla', 'hielo'].map(k => [ico(k), { maleta: 'Maleta', cono: 'Cono', valla: 'Valla de obra', hielo: 'Placa de hielo' }[k], () => `Si chocas, pierdes ${PAUSA.golpe} segundos y el impulso.`, k])],
-      ['Se pueden aplastar', [
-        [ico('cafe'), 'Café', () => `Siempre es bueno: +1 segundo o, un ${pct('cafe', 'caballito')}% de las veces, a caballito.`, 'cafe'], [ico('cama'), 'Cama', () => `${pct('cama', 'dormido')}%: Alberto se duerme. Si no, +3 segundos.`, 'cama'], [ico('movil'), 'Móvil', () => `${pct('movil', '-3')}%: un audio eterno, -3 segundos. Si no, +2.`, 'movil'], [ico('mando'), 'Consola', () => `${pct('mando', '-3')}%: -3 segundos. ${pct('mando', 'caballito')}%: a caballito. Si no, +2.`, 'mando'], [ico('porro'), 'Porro', () => `${pct('porro', 'fumado')}%: Alberto va fumado. Si no, +3 segundos.`, 'porro'],
-        [(x, y) => txt('?', x, y - 8, '#e09a00', 16, 'center', null), 'La interrogación', () => 'Avisa de que puede salir mal. Siempre puedes saltarlo y no arriesgar.']]],
-      ['Premios y castigos', [[(x, y) => { const s = PERSONAJES.caballito[0]; g.drawImage(s, 0, 0, s.width, 40, x - 32, y - 20, s.width, 40); }, 'A caballito', () => `${CABALLITO.dura} segundos a ${CABALLITO.velocidad} veces la velocidad, y arrolláis todo.`, 'caballito'], [cara('alberto', 'dormido'), 'Alberto dormido', () => `Lo arrastras ${DORMIDO.dura} segundos al ${DORMIDO.suelo * 100}% de velocidad. Cada salto lo despierta un poco antes.`, 'dormido'], [cara('alberto'), 'Alberto fumado', () => `Se agarra a tu mochila ${FUMADO.dura} segundos al ${FUMADO.suelo * 100}%. Aplasta otra cosa y se le pasa.`, 'fumado'], [(x, y) => txt('-3s', x, y - 4, '#d8353b', 8, 'center', null), 'Menos 3 segundos', () => 'Alberto se entretiene. No hay más remedio que correr.', '-3']]],
-      ['Trucos', [[(x, y) => txt('x5', x, y - 4, '#1f9a62', 8, 'center', null), 'Encadena', () => 'Aplastar varias seguidas sin chocar multiplica los puntos hasta x5.'], [(x, y) => txt('+', x, y - 8, '#1f6fd0', 16, 'center', null), 'Saltos largos', () => 'Cuando arrastras a Alberto, en el aire vas casi a velocidad normal: salta mucho.']]]
+    titulo: '¡Que perdemos el bus!', color: '#e2364f', sitio: 'medio', debe: () => [...Object.keys(OBSTACULOS), 'dormido', 'fumado', 'caballito', '-3', 'choque'],
+    demos: [
+      { k: ['maleta', 'cono', 'valla', 'hielo'], t: 'Toca para saltar', x: () => 'Eres Manza. Alberto repite tus saltos.', dur: 6.6, prepara: () => escenario(['maleta', 1.5], ['cono', 2.9], ['valla', 4.3], ['hielo', 5.7]), cada: juega() },
+      { k: ['cafe'], t: 'Toca otra vez en el aire', x: () => 'Caes en picado y lo aplastas. El café siempre es bueno.', dur: 5, prepara: () => escenario(['cafe', 1.6, '+1'], ['cafe', 3.4, '+1']), cada: juega() },
+      { k: ['cama', 'movil', 'mando', 'porro'], t: '? = premio o castigo', x: () => 'Arriésgate a aplastarlo… o sáltalo y listo.', dur: 7.4, prepara: () => escenario(['movil', 1.6, '+2'], ['mando', 3.2, '+2'], ['cama', 4.9], ['porro', 6.4]), cada: juega(o => !!o.fijo) },
+      { k: ['caballito'], t: 'Premio: a caballito', x: () => 'Vais a toda velocidad y lo arrolláis todo.', dur: 5.6, prepara: () => escenario(['cafe', 1.4, 'caballito'], ['maleta', 3], ['cono', 4], ['valla', 5], ['maleta', 6]), cada: (T, D) => { if (e.caballito <= 0 && T < 3) juega()(T, D); } },
+      { k: ['dormido'], t: 'Castigo: se duerme', x: () => 'Lo arrastras. ¡Salta, que así se despierta!', dur: 6.4, prepara: () => escenario(['cama', 1.4, 'dormido']), cada: (T, D) => { if (e.dormido > 0) { if (e.y === 0 && D.libre(.8)) D.toca(W / 2, suelo + 58); } else juega()(T, D); } },
+      { k: ['fumado'], t: 'Castigo: va fumado', x: () => 'Tira de ti. Aplasta otra cosa y se le pasa.', dur: 6.8, prepara: () => escenario(['porro', 1.4, 'fumado'], ['cafe', 3.7, '+1']), cada: juega() },
+      { k: ['-3'], t: 'Castigo: pierdes tiempo', x: () => 'Alberto se entretiene: 3 segundos menos.', dur: 4.4, prepara: () => escenario(['movil', 1.5, '-3']), cada: juega() },
+      { k: ['choque'], t: 'No choques', x: () => 'Cada golpe os para. Llegad antes de que el reloj marque cero.', dur: 5, prepara: () => { escenario(['valla', 1.3], ['cafe', 3.1]); e.tiempo = 14; } }
     ]
   };
   // Acceso para las pruebas automáticas (ver pruebas/probar.py)

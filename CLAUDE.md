@@ -20,11 +20,14 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 ## Misión 3: ¡Sin gluten! (eslalon)
 - El jugador es Fran, antes conocido como Paco, intolerante al gluten. Baja esquiando: se arrastra para girar y se toca (o se desliza hacia arriba) para saltar.
 - La comida con gluten (halo rojo) se esquiva o se salta y sube el medidor; la que no lleva (halo verde y marca) lo baja. A 100 pierde: corre a una cabina y la cabina despega. Humor de caca, sin escenas explícitas.
-- Tocar en el aire = propulsión: otro salto y menos gluten, pero traiciona si va muy cargado. Hay puertas, rampas, murallas de pan, pinos y un camarero que suelta picos.
+- Tocar en el aire = propulsión: otro salto y menos gluten, pero traiciona si va muy cargado. Hay puertas, rampas, barras gigantes que cruzan la pista, pinos y un camarero que suelta picos y luego va a por Fran (hay que saltarlo). El camarero gusta mucho: darle protagonismo.
+- Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
 ## Guías
-- Cada misión declara su guía en `GUIAS.<id>`, dentro de su propio archivo, y los números se leen de sus constantes. **Al añadir o cambiar una mecánica, actualizar su guía**: `debe()` lista lo que tiene que estar explicado y `pruebas/probar.py` falla si falta algo.
+- Son demostraciones: la guía ejecuta la propia misión con escenas preparadas (`GUIAS.<id>.demos`) que se juegan solas, con un dedo que enseña el gesto y una frase corta. Nada de párrafos: máximo unas 12 palabras por escena.
+- Cada escena: `k` (qué explica), `t` (título), `x` (frase), `dur`, `prepara()` y `cada(T, D)`, que mueve el dedo `D`. `congela()` guarda y restaura la partida en pausa.
+- **Al añadir o cambiar una mecánica, actualizar su escena**: `debe()` lista lo que tiene que estar explicado y `pruebas/probar.py` falla si falta algo.
 
 ## Decisiones
 - HTML, CSS y JavaScript sin dependencias ni compilación. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
@@ -42,7 +45,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/musica.js`: canción y efectos.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
 - `js/mision-bus.js`, `js/mision-hotel.js` y `js/mision-esqui.js`: las misiones. La dificultad está al principio de cada una.
-- `js/guia.js`: visor de las guías.
+- `js/guia.js`: reproductor de las guías.
 - `js/menu.js`: portada y selección de misiones; arranca el juego.
 - `sw.js`: juego sin conexión. Si se añade un archivo, incluirlo en `ARCHIVOS` y subir el número de `COPIA`.
 - `pruebas/probar.py`: capturas y partidas automáticas. Ejecutarlo tras cada cambio.

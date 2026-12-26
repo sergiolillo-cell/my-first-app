@@ -100,7 +100,7 @@ addEventListener('keydown', ev => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } else Musica.arranca(); });
 
 // Abre la guía de una misión. Si se viene de una partida en pausa, al cerrar se vuelve a ella tal como estaba.
-function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { escena = antes; pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }
+function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { Musica.esqui(0, 0); escena = antes; pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }
 
 // ---------- Bucle: física a paso fijo, para que vaya igual en todos los móviles ----------
 const DT = 1 / 120;

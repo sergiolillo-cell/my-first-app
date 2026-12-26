@@ -3,7 +3,7 @@
   // ---------- Ajustes de dificultad (n = pista, desde 0) ----------
   const DURA = 60, PISTAS = ['Pista verde', 'Pista azul', 'Pista roja', 'Pista negra'];
   const velocidad = (n, f) => Math.min(205, 92 + n * 8 + (42 + n * 3) * f);   // píxeles por segundo (f = 0..1 de la bajada)
-  const SALTO = 158, GRAVEDAD = 430, LIBRA = 6;                              // impulso, gravedad y altura a la que ya no se toca la comida
+  const SALTO = 176, GRAVEDAD = 400, LIBRA = 4;                              // impulso, gravedad y altura a la que ya no se toca la comida
   const DIGIERE = 1.1, APRETON = 60, PEDO = { alivio: 9, minimo: 20, traiciona: 78, castigo: 7, impulso: 135 };
   const CAIDA = .95, PUERTA = 100, GRAN_SALTO = 200;
   // Con gluten: g = cuánto sube el medidor. Sin gluten: g negativo, lo baja.
@@ -11,7 +11,7 @@
     pan: { nombre: 'Barra de pan', g: 20, r: 11 }, croissant: { nombre: 'Cruasán', g: 16, r: 10 }, pizza: { nombre: 'Pizza', g: 24, r: 11 }, cerveza: { nombre: 'Cerveza', g: 18, r: 9 }, rosquilla: { nombre: 'Rosquilla rodante', g: 16, r: 9 }, picos: { nombre: 'Picos del camarero', g: 9, r: 8 },
     manzana: { nombre: 'Manzana', g: -9, r: 12 }, tortilla: { nombre: 'Tortilla de patata', g: -14, r: 13 }, maiz: { nombre: 'Mazorca', g: -9, r: 12 }
   };
-  const MURO = 26;                                                           // gluten de chocar con la muralla de pan
+  const MURO = 18, SALTO_CAMARERO = 300, INVITA = 12;                                                           // gluten de chocar con la barra gigante; puntos por saltar al camarero y gluten si te pilla
   const CON = Object.keys(COMIDA).filter(k => COMIDA[k].g > 0 && k !== 'picos' && k !== 'rosquilla'), SIN = Object.keys(COMIDA).filter(k => COMIDA[k].g < 0);
 
   const CHISTES = [
@@ -19,6 +19,7 @@
     ['Sin gluten y sin frenos'], ['¿Qué siente Fran en una panadería?', '¡Pan-ico!'], ['¿Qué hace una caca esquiando?', '¡Descenso libre!'], ['Bajo más rápido que una caca por un tobogán'], ['Si huele raro, era Paco'], ['Paco comía pan. Fran come pista'],
     ['No soy trigo limpio: soy sin trigo'], ['De Paco a Fran: me actualicé en el baño'], ['¿El colmo de Fran?', 'Quedarse sin miga de gracia'], ['¿Qué le dice Paco a Fran?', '¡Me has dejado a pan y agua!'], ['Esta chaqueta es del 72. Los chistes, también'], ['Voy cagando leches. ¡Sin lactosa!'], ['¿Cómo caga un esquiador?', 'En eslalon: ahora sí, ahora no']
   ];
+  const OFRECE = ['¡Paco, unos picos, que no es nada!', '¡Paco! ¿Pan de la casa?', '¡Si solo lleva trazas!', '¡Paco, un cruasancito!', '¡Pero si el pan tostado no cuenta!'], REPLICA = ['¡QUE SOY FRAN!', '¡Paco no está! ¡Soy Fran!', '¡Las trazas me trazan!', '¡F-R-A-N!', '¡Díselo a mi tripa!'];
   const AY = ['¡Eso lo pidió Paco!', '¡Llevaba trigo!', '¡Traición con miga!', 'Uy… mensaje de Paco', '¡Mi tripa ha dicho Paco!'], RICO = ['¡Apto para Fran!', '¡Esto sí!', 'Fran aprueba'], PINO = ['Nunca mejor dicho: un pino', '¡He plantado un pino!'], AIRE = ['¡Prrrt! Ha sido Paco', '¡Propulsión Fran-cesa!', '¡Turbo sin gluten!'];
   const AL_GANAR = ['Manza: «Llegas tarde, Paco». Fran: «¡Que soy Fran!»', 'Fran: «Paco no habría llegado limpio»', 'Alberto: «¿Celebramos con unas cañas?». Fran: «…»', 'Sergio: «Qué bien baja Paco». Fran: «¡FRAN!»'];
   const AL_PERDER = ['Fran: «Esto ha sido cosa de Paco»', 'Alberto: «Paco siempre vuelve… por detrás»', 'Manza: «¡Que perdemos la cabina!»', 'Sergio: «Yo ahí no entro en una hora»'];
@@ -34,7 +35,7 @@
       puertas() { const hueco = Math.max(44, 58 - pista * 4), amp = (der - izq) * .23; for (let i = 0; i < 4; i++) { lado = -lado; const x = (izq + der) / 2 + lado * az(amp * .5, amp); pon('puerta', d, x, { hueco }); if (i) pon(con(), d - 52 * ap, (izq + der) / 2 - lado * az(0, 20)); d += 118 * ap; } },
       campo() { for (let i = 0; i < 6; i++) { pon(con(), d, xs(10)); if (Math.random() < .35) pon(con(), d + 14, xs(10)); d += 54 * ap; } pon(sin(), d, xs(20)); d += 50; },
       muro() { pon('muro', d, 0); pon(sin(), d + 70, xs(24)); d += 150; if (Math.random() < .5 + pista * .1) { pon('muro', d, 0); d += 110; } },
-      rampa() { const x = xs(34); pon('rampa', d, x); for (let i = 0; i < 4; i++) pon(con(), d + 44 + i * 26, x + az(-26, 26)); pon(sin(), d + 190, x); d += 240; },
+      rampa() { const x = xs(34); pon('rampa', d, x); for (let i = 0; i < 4; i++) pon(con(), d + 38 + i * 22, x + az(-26, 26)); pon(sin(), d + 190, x); d += 240; },
       rodantes() { for (let i = 0; i < 4; i++) { const s = Math.random() < .5 ? 1 : -1; pon('rosquilla', d, s > 0 ? izq : der, { vx: s * az(46, 70 + pista * 8) }); d += 74 * ap; } },
       pinos() { for (let i = 0; i < 4; i++) { const x = xs(16); pon(Math.random() < .3 ? 'muneco' : 'pino', d, x); const y = x < (izq + der) / 2 ? der - az(10, 50) : izq + az(10, 50); if (Math.random() < .7) pon(Math.random() < .3 ? sin() : con(), d + 26, y); d += 74 * ap; } }
     };
@@ -45,7 +46,7 @@
   function empieza(seguir) {
     if (!seguir) { pista = 0; puntos = 0; }
     let largo = 0; for (let i = 0; i < DURA; i++) largo += velocidad(pista, i / DURA);
-    e = { d: 0, v: 40, largo, x: (izq + der) / 2, vx: 0, z: 0, vz: 0, gluten: 0, racha: 0, puertas: 0, pedos: 0, caido: 0, turbo: 0, inmune: 0, objetos: trazado(largo), estela: [], trozos: [], nubes: [], textos: [], bocadillo: null, cola: [], prox: 2.5, chistes: [], temblor: 0, dedo: null, saltado: false, girado: false, rampa: false, gruñe: 0, visitas: pista === 0 ? [.55] : [.3, .7], camarero: null };
+    e = { d: 0, v: 40, largo, x: (izq + der) / 2, vx: 0, z: 0, vz: 0, gluten: 0, racha: 0, puertas: 0, pedos: 0, caido: 0, turbo: 0, inmune: 0, objetos: trazado(largo), estela: [], trozos: [], nubes: [], textos: [], bocadillo: null, cola: [], prox: 2.5, chistes: [], temblor: 0, dedo: null, saltado: false, girado: false, rampa: false, gruñe: 0, visitas: pista === 0 ? [.4, .78] : [.22, .5, .8], camarero: null };
     estado = 'juego'; tEstado = 0; Musica.modo('esqui');
   }
   const letrero = (texto, c, x = e.x, y = fy - 62) => e.textos.push({ texto, c, x, y, t: 0 });
@@ -53,10 +54,13 @@
   const nieve = (n, x = e.x, c = '#ffffff') => { for (let i = 0; i < n; i++) e.trozos.push({ x: x + Math.random() * 14 - 7, d: e.d + 6, z: 1, vx: Math.random() * 120 - 60, vd: Math.random() * 60 - 10, vz: 30 + Math.random() * 80, vida: .35 + Math.random() * .3, c }); };
 
   // ---------- Controles ----------
-  function pulsa(x, y, id) { if (estado !== 'juego') return; if (e.dedo) return salta(); e.dedo = { id, x0: x, y0: y, ex: e.x, bajo: y, t: 0, mov: 0, x }; }
+  function pulsa(x, y, id) { if (estado !== 'juego') return; if (e.dedo) return salta(); e.dedo = { id, x0: x, y0: y, ex: e.x, bajo: y, t: 0, mov: 0, x };
+    // con algo que saltar justo delante, basta con posar el dedo: no se espera a que se levante
+    const ya = e.objetos.some(o => o.k === 'muro' && !o.hecho && o.d > e.d && o.d - e.d < e.v * .72) || (e.camarero && e.camarero.viene && e.camarero.d - e.d < 80 && e.camarero.d > e.d); if (ya && e.z <= 0) { salta(); e.dedo.mov = 99; }
+  }
   function mueve(x, y, id) {
     const d = e && e.dedo; if (!d || d.id !== id) return; d.x = x; d.mov = Math.max(d.mov, Math.abs(x - d.x0), Math.abs(y - d.y0)); if (d.mov > 8) e.girado = true; d.bajo = Math.max(d.bajo, y);
-    if (d.bajo - y > 20) { salta(); d.bajo = y; d.mov = 99; }
+    if (d.bajo - y > 13) { salta(); d.bajo = y; d.mov = 99; }
   }
   function suelta(x, y, id) { const d = e && e.dedo; if (!d || d.id !== id) return; if (estado === 'juego' && d.t < .24 && d.mov < 8) salta(); e.dedo = null; }
   function salta() {
@@ -106,17 +110,27 @@
       if (o.hecho || o.d - e.d > 9 || o.d - e.d < -9) { if (o.k === 'puerta' && !o.hecho && o.d < e.d - 9) o.hecho = 1; continue; }
       const dx = Math.abs(o.x - e.x);
       if (o.k === 'puerta') { if (o.d > e.d) continue; o.hecho = 1; if (dx < o.hueco / 2 + 2) { o.bien = true; e.racha++; e.puertas++; const p = PUERTA * Math.min(5, e.racha); puntos += p; letrero(`+${p}`, '#1f6fd0', o.x); Musica.puertaBien(Math.min(8, e.racha)); } else { e.racha = 0; letrero('¡Fuera!', '#e2364f'); Musica.falla(); } }
-      else if (o.k === 'rampa') { if (dx < 20 && e.z < 4 && !e.caido) { o.hecho = 1; e.z = 1; e.vz = SALTO * 1.7; e.rampa = true; Musica.premio(); nieve(12); } }
-      else if (o.k === 'muro') { if (e.z < LIBRA + 1 && e.inmune <= 0) { o.hecho = o.roto = 1; traga(MURO, e.x); e.v *= .5; } else if (o.d < e.d - 6) { o.hecho = 1; puntos += 100; letrero('+100', '#1f6fd0'); } }
-      else if (o.k === 'pino' || o.k === 'muneco') { if (dx < 11 && e.z < 24 && e.inmune <= 0) { o.hecho = 1; cae(o.k); } }
-      else if (dx < COMIDA[o.k].r + 4 && e.z < (COMIDA[o.k].g < 0 ? 40 : LIBRA)) { o.hecho = o.comido = 1; come(o.k, o.x); }
+      else if (o.k === 'rampa') { if (dx < 20 && e.z < 4 && !e.caido) { o.hecho = 1; e.z = 1; e.vz = SALTO * 1.35; e.rampa = true; Musica.premio(); nieve(12); } }
+      else if (o.k === 'muro') { if (Math.abs(o.d - e.d) < 5 && e.z < LIBRA && e.inmune <= 0) { o.hecho = o.roto = 1; o.rx = e.x; traga(MURO, e.x); e.v *= .5; } else if (o.d < e.d - 6) { o.hecho = 1; puntos += 100; letrero('+100', '#1f6fd0'); } }
+      else if (o.k === 'pino' || o.k === 'muneco') { if (dx < 9 && e.z < 26 && e.inmune <= 0) { o.hecho = 1; cae(o.k); } }
+      else if (dx < COMIDA[o.k].r + 1 && e.z < (COMIDA[o.k].g < 0 ? 40 : LIBRA)) { o.hecho = o.comido = 1; come(o.k, o.x); }
     }
     // el camarero despistado esquía por delante y va soltando picos
-    if (e.visitas.length && f > e.visitas[0]) { e.visitas.shift(); e.camarero = { x: izq - 20, t: 0, cae: 1 }; dice('¡Paco, unos picos, que no es nada!', 'camarero'); Musica.falla(); }
+    if (e.visitas.length && f > e.visitas[0]) { e.visitas.shift(); const i = Math.floor(Math.random() * OFRECE.length); e.camarero = { x: izq - 20, t: 0, cae: 1, i }; dice(OFRECE[i], 'camarero'); Musica.falla(); }
     const c = e.camarero; if (c) {
-      c.t += dt; c.d = e.d + Math.min(170, (H - fy) * .62); c.x = c.t > 8.5 ? c.x + 130 * dt : izq + 20 + (der - izq - 40) * (.5 + .5 * Math.sin(c.t * 1.5 - 1.57));
-      if (c.t < 8 && (c.cae -= dt) < 0) { c.cae = Math.max(.5, .85 - pista * .08); e.objetos.push({ k: 'picos', d: c.d - 4, x: c.x }); e.objetos.sort((a, b) => a.d - b.d); }
-      if (c.t > 2.1 && !c.resp) { c.resp = 1; dice('¡QUE SOY FRAN!'); } if (c.x > W + 30) e.camarero = null;
+      c.t += dt; const lejos = Math.min(165, (H - fy) * .6);
+      if (c.caido) { c.caido += dt; if (c.d < e.d - fy - 40) e.camarero = null; }
+      else if (!c.viene) {
+        c.d = e.d + lejos; c.x = izq + 20 + (der - izq - 40) * (.5 + .5 * Math.sin(c.t * 1.5 - 1.57));
+        if ((c.cae -= dt) < 0) { c.cae = Math.max(.5, .85 - pista * .08); e.objetos.push({ k: Math.random() < .25 ? 'croissant' : 'picos', d: c.d - 4, x: c.x }); e.objetos.sort((a, b) => a.d - b.d); }
+        if (c.t > 2.1 && !c.resp) { c.resp = 1; dice(REPLICA[c.i]); }
+        if (c.t > 7) { c.viene = 1; c.dist = lejos; dice('¡Que invita la casa!', 'camarero'); Musica.falla(); }
+      } else {
+        // se da la vuelta y va a por Fran: hay que saltarlo
+        c.dist -= 105 * dt; c.d = e.d + c.dist; c.x += Math.max(-55, Math.min(55, (e.x - c.x) * 4)) * dt;
+        if (Math.abs(c.dist) < 7 && Math.abs(c.x - e.x) < 16 && !c.dado) { c.dado = 1; if (e.z < 7) { traga(INVITA, e.x); dice('¡Me ha colado un pico!'); } else { c.caido = .01; puntos += SALTO_CAMARERO; letrero(`¡Camarero al suelo! +${SALTO_CAMARERO}`, '#1f6fd0'); Musica.aplasta(6); e.temblor = .2; for (let i = 0; i < 12; i++) nieve(1, c.x, '#e0a453'); } }
+        if (c.dist < -fy - 40) e.camarero = null;
+      }
     }
     // chistes malos
     if (!e.bocadillo && e.cola.length) { const x = e.cola.shift(), r = e.cola; dice(x); e.cola = r; if (!r.length) Musica.chiste(); }
@@ -156,19 +170,25 @@
   const TAM = { pan: [30, 14], croissant: [24, 15], pizza: [24, 21], cerveza: [20, 22], rosquilla: [20, 20], picos: [18, 13], manzana: [18, 16], tortilla: [26, 13], maiz: [18, 21], muneco: [24, 34], rampa: [40, 21], cabina: [40, 66] };
   const COSA = {}; for (const k in D) COSA[k] = contorno(lienzo(...TAM[k], (r, g) => { if (k === 'muneco') g.translate(0, 4); D[k](r); }));
 
-  // Fran con los esquís, visto de frente. giro = -2..2; las cabezas miran hacia donde gira.
+  // Fran con los esquís, visto de frente. giro = -2..2; mira hacia donde gira. Va a menor escala que en el resto del juego.
+  function carita(r, gesto) {
+    const piel = '#ebb795', luz = '#f8d2b6', sombra = '#c78d6d', pelo = '#2c211f', barba = '#46362f', susto = gesto === 'panico' || gesto === 'apurado';
+    r(3, 5, 15, 11, piel); r(4, 15, 13, 3, piel); r(6, 18, 9, 1, piel); r(3, 1, 14, 5, pelo); r(5, 0, 10, 1, pelo); r(2, 3, 3, 7, pelo); r(16, 3, 2, 6, pelo); r(5, 5, 8, 2, pelo); r(5, 7, 3, 1, pelo); r(6, 2, 6, 1, '#54413b'); r(2, 10, 2, 4, piel); r(2, 11, 1, 2, sombra);
+    r(4, 14, 1, 3, barba); r(5, 16, 2, 2, barba); r(6, 18, 9, 1, barba); r(5, 17, 12, 1, barba); r(16, 14, 1, 3, barba); r(8, 13, 8, 1, barba);
+    for (const x of [8, 13]) { r(x, susto ? 8 : 9, 3, susto ? 3 : 2, '#fff'); r(x + 1, 9, susto ? 1 : 2, 2, TINTA); r(x - (x < 10 ? 1 : 0), susto ? 6 : 7, 4, 1, pelo); }
+    r(12, 11, 2, 2, luz); r(11, 12, 1, 1, sombra); r(6, 12, 2, 1, '#f09a86');
+    if (gesto === 'panico') { r(9, 14, 6, 4, TINTA); r(10, 14, 4, 1, '#fff'); } else if (gesto === 'apurado') { r(8, 14, 8, 3, TINTA); for (let i = 0; i < 4; i++) r(9 + i * 2, 14, 1, 3, '#fff'); } else { r(8, 14, 8, gesto === 'feliz' ? 2 : 1, '#fff'); r(9, gesto === 'feliz' ? 16 : 15, 6, 1, '#b5574f'); }
+  }
   function esquiador(giro, gesto, aire) {
-    return recorta(lienzo(66, 78, (r, g) => {
-      const c = 33, p = ROPA.fran, a = Math.abs(giro), s = Math.sign(giro) || 1, sube = aire ? 3 : 0;
-      for (const k of [-11, 6]) for (let i = 0; i < 31; i++) { const x = c + k + Math.round((i - 14) * giro * .5), y = 45 + i - (aire ? 2 : 0), punta = i > 27 ? 1 : 0; r(x + punta, y, 5 - punta * 2, 1, i > 25 ? '#e2364f' : '#ffc23d'); if (i < 26) r(x + 2, y, 1, 1, i % 6 < 3 ? '#fff8ea' : '#e2364f'); }
-      // bastones, piernas flexionadas
-      for (const k of [-1, 1]) for (let i = 0; i < 18; i++) r(c + k * (15 + Math.round(i * .3)) - 1, 40 - sube + i, 1, 1, '#5b6480');
-      for (const k of [-10, 3]) { r(c + k, 46 - sube, 7, 7 + sube, p.pantalon); r(c + k, 46 - sube, 2, 7 + sube, '#3a4f8a'); r(c + k - 1, 53 - (aire ? 2 : 0), 9, 6, p.bota); r(c + k - 1, 55 - (aire ? 2 : 0), 9, 1, '#e2364f'); }
-      // chaqueta roja de los setenta: franjas en el pecho y en las mangas
-      const y = 33 - sube; r(c - 11, y, 22, 14, p.abrigo); r(c - 10, y, 4, 13, p.luz); r(c - 11, y + 5, 22, 2, '#fff'); r(c - 11, y + 7, 22, 2, '#1f2f5c'); r(c - 11, y + 9, 22, 1, '#ffc23d'); r(c, y, 1, 14, '#8f1420'); r(c - 11, y + 12, 22, 2, '#1f2f5c');
-      for (const k of [-1, 1]) { const x = k < 0 ? c - 16 : c + 11, dy = k === s ? a : -a; r(x, y + 1 + dy, 5, 8, p.manga); r(x, y + 4 + dy, 5, 1, '#fff'); r(x, y + 8 + dy, 5, 4, '#1f2f5c'); }
-      g.save(); g.translate(c, 1 - sube + 2); if (giro < 0) g.scale(-1, 1); g.translate(-16, 0); CABEZAS.fran(r, gesto); g.restore();
-      r(c - 11, y - 3, 22, 4, '#6f8fb4'); r(c - 9, y - 3, 6, 1, '#a9c0da'); r(c - s * 11 - 3, y - 1, 5, 9, '#5d7da3'); 
+    return recorta(lienzo(48, 58, (r, g) => {
+      const c = 24, p = ROPA.fran, a = Math.abs(giro), s = Math.sign(giro) || 1, u = aire ? 2 : 0;
+      for (const k of [-8, 4]) for (let i = 0; i < 23; i++) { const x = c + k + Math.round((i - 10) * giro * .5), y = 33 + i, punta = i > 20 ? 1 : 0; r(x + punta, y, 4 - punta * 2, 1, i > 18 ? '#e2364f' : '#ffc23d'); if (i < 19 && i % 4 < 2) r(x + 1, y, 2, 1, '#fff8ea'); }
+      for (const k of [-1, 1]) for (let i = 0; i < 13; i++) r(c + k * (11 + Math.round(i * .3)), 29 - u + i, 1, 1, '#5b6480');
+      for (const k of [-7, 2]) { r(c + k, 33 - u, 5, 6 + u, p.pantalon); r(c + k - 1, 38, 7, 4, p.bota); r(c + k - 1, 39, 7, 1, '#e2364f'); }
+      const y = 23 - u; r(c - 8, y, 16, 10, p.abrigo); r(c - 7, y, 3, 9, p.luz); r(c - 8, y + 3, 16, 1, '#fff'); r(c - 8, y + 4, 16, 2, '#1f2f5c'); r(c - 8, y + 6, 16, 1, '#ffc23d'); r(c - 8, y + 9, 16, 1, '#1f2f5c');
+      for (const k of [-1, 1]) { const x = k < 0 ? c - 12 : c + 8, dy = k === s ? a : -a; r(x, y + 1 + dy, 4, 6, p.manga); r(x, y + 3 + dy, 4, 1, '#fff'); r(x, y + 6 + dy, 4, 3, '#1f2f5c'); }
+      g.save(); g.translate(c, 3 - u); if (giro < 0) g.scale(-1, 1); g.translate(-10, 0); carita(r, gesto); g.restore();
+      r(c - 8, y - 2, 16, 3, '#6f8fb4'); r(c - 6, y - 2, 5, 1, '#a9c0da'); r(c - s * 8 - 2, y, 4, 6, '#5d7da3');
     }));
   }
   const cache = {}, fran = (giro, gesto, aire) => cache[giro + gesto + aire] || (cache[giro + gesto + aire] = esquiador(giro, gesto, aire));
@@ -192,20 +212,33 @@
   function objeto(o, cam) {
     const y = fy + o.d - e.d;
     if (o.k === 'puerta') { const c = o.bien ? '#1f9a62' : Math.floor(o.d) % 2 ? '#e2364f' : '#2b62b8'; for (const s of [-1, 1]) { const x = o.x + s * o.hueco / 2; caja(x - 2, y - 27, 4, 30, TINTA); caja(x - 1, y - 26, 2, 28, '#fff'); const w = 13, bx = s < 0 ? x - w : x + 1, m = Math.round(Math.sin(t * 8 + o.d)); caja(bx - 1, y - 27 + m, w + 2, 12, TINTA); caja(bx, y - 26 + m, w, 10, c); caja(bx, y - 22 + m, w, 2, '#fff'); } return; }
-    if (o.k === 'muro') { if (o.roto) return; for (let x = izq - 4, i = 0; x < der + 4; x += 22, i++) { ponEn(COSA.pan, x + 11, y + 3 - i % 2 * 2); } for (let x = izq + 6; x < der - 10; x += 26) ponEn(COSA.pan, x + 11, y - 7); if (!e.saltado || pista === 0 && ayuda) txt('¡Salta!', (izq + der) / 2, y - 32, '#ffe06b'); return; }
+    if (o.k === 'muro') return barraGigante(o, y);
     if (o.k === 'rampa') return ponEn(COSA.rampa, o.x, y + 8); if (o.k === 'pino') { caja(o.x - 12, y - 1, 24, 4, '#c3d0f2'); return ponEn(PINO_IMG, o.x, y + 3); } if (o.k === 'muneco') return ponEn(COSA.muneco, o.x, y + 3);
     if (o.comido) return; const c = COSA[o.k], malo = COMIDA[o.k].g > 0; halo(o.x, y, c.width + 2, malo);
     if (o.k === 'rosquilla') { g.save(); g.translate(Math.floor(o.x), Math.floor(y - 11)); g.rotate(Math.round(o.x / 9) * Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); } else ponEn(c, o.x, y + 1 - (malo ? 0 : Math.round(Math.abs(Math.sin(t * 5 + o.d)) * 4)));
     if (!malo) { const x = o.x + c.width / 2 - 2, yy = y - c.height - 3; caja(x - 1, yy - 1, 10, 9, TINTA); caja(x, yy, 8, 7, '#1f9a62'); caja(x + 1, yy + 3, 2, 2, '#fff'); caja(x + 3, yy + 4, 1, 2, '#fff'); caja(x + 4, yy + 2, 1, 3, '#fff'); caja(x + 5, yy + 1, 2, 2, '#fff'); }
   }
+  // Flechas en la nieve que marcan dónde saltar; van en el suelo, debajo de todo
+  function flechas() {
+    const luz = Math.floor(t * 8) % 3; for (const o of e.objetos) if (o.k === 'muro' && !o.hecho && o.d > e.d && o.d - e.d < H) { const y = fy + o.d - e.d; for (let k = 0; k < 3; k++) for (let x = izq + 22; x < der - 10; x += 38) for (let i = 0; i < 6; i++) { const c = k === luz ? '#ff8a3c' : '#ffc98f', yy = y - 34 - k * 13; caja(x - 7 + i, yy + i, 3, 3, c); caja(x + 5 - i, yy + i, 3, 3, c); } }
+  }
+  // Una sola barra de pan que cruza la pista, con flechas en la nieve que marcan dónde saltar
+  function barraGigante(o, y) {
+    const a = izq - 10, b = der + 10, trozo = (x0, x1) => {
+      if (x1 - x0 < 8) return; caja(x0 + 3, y + 1, x1 - x0 - 2, 4, 'rgba(60,80,150,.3)'); caja(x0 + 2, y - 16, x1 - x0 - 4, 18, TINTA); caja(x0, y - 13, x1 - x0, 12, TINTA); caja(x0 + 3, y - 15, x1 - x0 - 6, 16, '#d9913f'); caja(x0 + 1, y - 12, x1 - x0 - 2, 10, '#d9913f'); caja(x0 + 4, y - 14, x1 - x0 - 8, 3, '#f3c27a'); caja(x0 + 3, y - 2, x1 - x0 - 6, 2, '#a5632a');
+      for (let x = x0 + 12; x < x1 - 12; x += 19) for (let i = 0; i < 5; i++) { caja(x + 5 - i, y - 12 + i * 2, 5, 2, '#ffe8ba'); caja(x + 4 - i, y - 11 + i * 2, 1, 2, '#a5632a'); }
+    };
+    if (o.roto) { trozo(a, o.rx - 15); trozo(o.rx + 15, b); for (let i = 0; i < 6; i++) caja(o.rx - 12 + i * 4, y - 3 - i * 5 % 7, 3, 2, i % 2 ? '#ffe8ba' : '#d9913f'); return; }
+    trozo(a, b); if (!o.hecho && o.d - e.d < 190) txt('¡Salta!', (izq + der) / 2, y - 29, '#ffe06b');
+  }
   function dibujaFran() {
     if (estado === 'derrota' && tEstado > 1.65) return; const corre = estado === 'derrota' && tEstado > .8, y = fy + (corre ? Math.min(1, (tEstado - .8) / .85) * 80 : 0);
-    caja(e.x - 13 + e.z * .1, y - 1, 26 - e.z * .2, 4, 'rgba(60,80,150,.28)');
-    if (e.caido > 0) { g.save(); g.translate(Math.floor(e.x), Math.floor(y - 14)); g.rotate(Math.PI / 2 * (1 + Math.floor((CAIDA - e.caido) * 5) % 4)); const s = fran(0, 'panico', false); g.drawImage(s, -s.width / 2, -s.height / 2); g.restore(); return; }
+    caja(e.x - 10 + e.z * .08, y, 20 - e.z * .16, 4, 'rgba(60,80,150,.28)');
+    if (e.caido > 0) { g.save(); g.translate(Math.floor(e.x), Math.floor(y - 12)); g.rotate(Math.PI / 2 * (1 + Math.floor((CAIDA - e.caido) * 5) % 4)); const s = fran(0, 'panico', false); g.drawImage(s, -s.width / 2, -s.height / 2); g.restore(); return; }
     if (e.inmune > 0 && t % .16 < .07) return;
     const apuro = e.gluten > APRETON, gesto = estado === 'derrota' ? 'panico' : estado === 'meta' ? 'feliz' : apuro ? 'apurado' : e.z > 4 ? 'feliz' : 'normal', giro = Math.max(-2, Math.min(2, Math.round(e.vx / 62))), tiembla = apuro ? Math.round(Math.sin(t * 45)) : 0, s = fran(corre ? 0 : giro, gesto, e.z > 3);
-    g.drawImage(s, Math.floor(e.x - s.width / 2 + tiembla), Math.floor(y - 58 - e.z));
-    if (apuro) for (const k of [-1, 1]) { const f = (t * 2 + (k > 0 ? .5 : 0)) % 1; caja(e.x + k * (18 + f * 7), y - 52 - e.z + f * 8, 2, 3, '#4aa9d6'); }
+    g.drawImage(s, Math.floor(e.x - s.width / 2 + tiembla), Math.floor(y - 46 - e.z));
+    if (apuro) for (const k of [-1, 1]) { const f = (t * 2 + (k > 0 ? .5 : 0)) % 1; caja(e.x + k * (13 + f * 7), y - 42 - e.z + f * 8, 2, 3, '#4aa9d6'); }
   }
   function marcador() {
     const y = arriba + 8, w = Math.min(112, W - 96), k = Math.min(1, e.gluten / 100), alto = k > .6; caja(0, 0, W, arriba + 46, 'rgba(27,16,53,.82)'); caja(0, arriba + 46, W, 2, '#ffc23d'); txt('Gluten', 10, y, '#fff4e0', 8, 'left');
@@ -215,46 +248,56 @@
   function pinta() {
     const cam = e.d - fy; g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); ladera(cam);
     // huellas de los esquís
-    g.fillStyle = '#b4c3ee'; for (const [x, d] of e.estela) { const y = Math.floor(fy + d - e.d); if (y > -4) { g.fillRect(Math.floor(x - 6), y, 3, 3); g.fillRect(Math.floor(x + 5), y, 3, 3); } }
+    g.fillStyle = '#b4c3ee'; for (const [x, d] of e.estela) { const y = Math.floor(fy + d - e.d); if (y > -4) { g.fillRect(Math.floor(x - 6), y, 2, 3); g.fillRect(Math.floor(x + 5), y, 2, 3); } }
+    flechas();
     // meta, con los amigos esperando
     const my = fy + e.largo - e.d; if (my < H + 90) { for (let i = 0; i * 8 < der - izq + 12; i++) for (let j = 0; j < 2; j++) caja(izq - 6 + i * 8, my + j * 6, 8, 6, (i + j) % 2 ? TINTA : '#fff'); [['alberto', -58], ['manza', 0], ['sergio', 58]].forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = Math.abs(Math.sin(t * 7 + dx)) * 4; g.drawImage(s, Math.floor((izq + der) / 2 + dx - 24), Math.floor(my + 150 - b)); }); }
     const cola = e.objetos.filter(o => o.d - e.d < H - fy + 50 && o.d - e.d > -fy - 40), hace = o => () => objeto(o, cam), lista = cola.map(o => [o.d - (o.k === 'rampa' ? 14 : 0), hace(o)]); lista.push([e.d + .5, dibujaFran]);
-    const c = e.camarero; if (c && c.d) lista.push([c.d, () => { caja(c.x - 12, fy + c.d - e.d - 1, 24, 4, 'rgba(60,80,150,.28)'); ponEn(CAMARERO, c.x, fy + c.d - e.d + 4); }]);
+    const c = e.camarero; if (c && c.d) lista.push([c.d, () => { caja(c.x - 12, fy + c.d - e.d - 1, 24, 4, 'rgba(60,80,150,.28)'); const yy = fy + c.d - e.d; if (c.caido) { g.save(); g.translate(Math.floor(c.x), Math.floor(yy - 14 - Math.max(0, Math.sin(Math.min(1, c.caido * 1.6) * Math.PI)) * 26)); g.rotate(Math.PI / 2 * (1 + Math.floor(Math.min(c.caido, .6) * 9) % 4)); g.drawImage(CAMARERO, -24, -32); g.restore(); return; } ponEn(CAMARERO, c.x, yy + 4 - (c.viene ? Math.abs(Math.sin(t * 12)) * 3 : 0)); if (c.viene && c.dist > 0) txt('¡Salta!', c.x, yy - 70, '#ffe06b'); }]);
     if (estado === 'derrota' && tEstado > .3) { const s = tEstado > 1.7 && tEstado < 2.9 ? Math.round(Math.sin(t * 60) * 2) : 0, sube = tEstado > 2.9 ? 330 * (tEstado - 2.9) ** 2 : 0; lista.push([e.d + 84, () => { caja((izq + der) / 2 - 20, fy + 84, 40, 4, 'rgba(60,80,150,.3)'); ponEn(COSA.cabina, (izq + der) / 2 + s, fy + 88 - sube); }]); }
     // primero lo que ya ha pasado, luego bosque, marcador y bocadillo, y por delante Fran y lo que viene
     lista.sort((a, b) => a[0] - b[0]); for (const x of lista) if (x[0] < e.d) x[1]();
     if (my < H + 90) { for (const x of [izq - 6, der + 2]) { caja(x - 1, my - 47, 6, 50, TINTA); caja(x, my - 46, 4, 48, '#e2364f'); } caja(izq - 7, my - 56, der - izq + 14, 18, TINTA); caja(izq - 6, my - 55, der - izq + 12, 16, '#e2364f'); txt('META', (izq + der) / 2, my - 51, '#fff'); }
     bosque(cam); marcador();
-    const b = e.bocadillo; if (b && b.quien === 'fran') { if (W > H) globo(b, e.x + (e.x > W / 2 ? -104 : 104), fy - 8); else globo(b, e.x, fy - 57); }
+    const b = e.bocadillo; if (b && b.quien === 'fran') { if (W > H) globo(b, e.x + (e.x > W / 2 ? -104 : 104), fy - 8); else globo(b, e.x, fy - 47); }
     for (const x of lista) if (x[0] >= e.d) x[1]();
     for (const n of e.nubes) { g.globalAlpha = .8 * (1 - n.t); const s = n.s * (1 + n.t); caja(n.x - s / 2, fy + n.d - e.d - n.z - s / 2 - 10, s, s, n.c || (Math.round(n.s) % 2 ? '#b9c46b' : '#d3dc92')); } g.globalAlpha = 1;
     for (const p of e.trozos) { caja(p.x, fy + p.d - e.d - p.z, 2, 2, p.c === '#ffffff' ? '#a9bbea' : p.c); }
-    if (b && b.quien === 'camarero' && c && c.d) globo(b, c.x, fy + c.d - e.d - 58);
+    if (b && b.quien === 'camarero' && c && c.d) globo(b, c.x, fy + c.d - e.d - (c.viene ? 72 : 58));
     for (const x of e.textos) { const m = Math.min(W / 2 - 4, x.texto.length * 4 + 4); txt(x.texto, Math.max(m, Math.min(W - m, x.x)), x.y + 74 - x.t * 20, x.c, 8, 'center', '#ffffff'); }
     g.restore();
     if (estado === 'juego') {
-      const cx = W / 2, y = Math.min(H - 60, fy + 120); if (e.d < 210 && !(pista === 0 && ayuda)) txt(PISTAS[Math.min(3, pista)], cx, y, '#ffe06b', 16);
+      const cx = W / 2, y = Math.min(H - 60, fy + 120); if (e.d < 210 && e.prox < 900 && !(pista === 0 && ayuda)) txt(PISTAS[Math.min(3, pista)], cx, y, '#ffe06b', 16);
       if (pista === 0 && ayuda) { if (!e.girado) { txt('Arrastra el dedo', cx, y, '#fff4e0'); txt('para girar', cx, y + 12, '#ffe06b'); const x = cx + Math.sin(t * 3) * 34; dedito(x - 6, y + 28); } else if (!e.saltado && e.d > 230) { txt('Toca para saltar', cx, H - 50, '#fff4e0'); } }
     }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
     if (estado === 'meta' && tEstado > 2.2) cartel('¡Meta!', `${PISTAS[Math.min(3, pista)]} superada con ${Math.round(e.gluten)}% de gluten. ${e.pulla}`, marcas, [['Siguiente pista', () => { pista++; empieza(true); }], ['Misiones', () => ve('menu')]]);
     if (estado === 'derrota' && tEstado > 4.7) cartel('¡Apretón!', `La cabina ha despegado a ${Math.max(1, Math.round((e.largo - e.d) / 10))} m de la meta. ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
-  ESCENAS.esqui = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, tecla: salta, jugando: () => estado === 'juego', retrato: (giro, gesto) => fran(giro, gesto, false), cosas: COSA };
+  ESCENAS.esqui = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, tecla: salta, jugando: () => estado === 'juego', retrato: (giro, gesto) => fran(giro, gesto, false), cosas: COSA,
+    congela: () => { const c = [e, estado, tEstado, puntos, pista, ayuda]; return () => { [e, estado, tEstado, puntos, pista, ayuda] = c; }; } };
   window.ESQUI = { salta, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get bordes() { return [izq, der]; }, COMIDA, pista: n => { ve('esqui'); pista = n; empieza(true); }, acaba };
 
-  // ---------- Guía (los números salen de los ajustes de arriba) ----------
-  const ico = k => (x, y) => { const c = COSA[k], m = Math.min(1, 26 / Math.max(c.width, c.height)); g.drawImage(c, Math.floor(x - c.width * m / 2), Math.floor(y - c.height * m / 2), Math.round(c.width * m), Math.round(c.height * m)); };
+  // ---------- Guía: escenas del propio juego que se juegan solas ----------
+  function escenario(gluten = 0, objetos = []) {
+    pista = 0; empieza(true); puntos = 0; ayuda = false; Object.assign(e, { gluten, prox: 999, visitas: [], v: 96, largo: 7400, girado: true, saltado: true }); const m = (izq + der) / 2, k = (der - izq) / 160;
+    e.objetos = objetos.map(([k2, d, x = 0, mas]) => ({ k: k2, d: e.d + d, x: m + x * k, ...(k2 === 'puerta' && { hueco: 56 }), ...mas }));
+  }
+  // El dedo lleva a Fran por una lista de posiciones [distancia recorrida, x]
+  const lleva = ruta => (T, D) => { const m = (izq + der) / 2, k = (der - izq) / 160, y = fy + 96; let x = 0; for (const [d, px] of ruta) if (e.d >= d) x = px; D.pos(m + x * k / 1.5 * .9, y, m, dt => .12); };
+  const enAire = () => e.z > 0 && e.vz < 20;
   GUIAS.esqui = {
-    titulo: '¡Sin gluten!', color: '#2b62b8', debe: () => [...Object.keys(COMIDA), 'muro', 'puerta', 'rampa', 'pino', 'camarero', 'pedo'],
-    datos: () => [`Récord: ${record}`, `Hoy: ${PISTAS[Math.min(3, pista)]}`],
-    partes: [
-      ['La misión', [[(x, y) => { const s = fran(Math.round(Math.sin(t * 2) * 2), 'normal', false); g.drawImage(s, 0, 0, s.width, 38, Math.floor(x - s.width / 2), y - 18, s.width, 38); }, 'Fran, antes Paco', () => `Intolerante al gluten y versión renovada de sí mismo. Llévale a la meta en ${DURA} segundos de bajada sin llenar el medidor.`]]],
-      ['Controles', [[(x, y) => { const k = Math.sin(t * 3) * 7; dedito(x + k - 5, y - 5, '#ecb497'); caja(x - 13, y + 9, 26, 2, '#8d79bd'); }, 'Arrastra', () => 'Mueve el dedo a los lados para girar. En ordenador, flechas.'], [(x, y) => { const k = t % 1 < .5 ? 0 : 6; dedito(x - 5, y - k, '#ecb497'); }, 'Toca', () => 'Salta. También vale deslizar hacia arriba o tocar con otro dedo mientras giras.'], [(x, y) => { for (let i = 0; i < 5; i++) caja(x - 11 + i * 5, y - 5 + (i * 7 + t * 9) % 9, 6, 6, i % 2 ? '#b9c46b' : '#d3dc92'); }, 'Toca en el aire', () => `Propulsión natural: otro salto y ${PEDO.alivio} menos de gluten. Necesitas al menos ${PEDO.minimo}. Por encima de ${PEDO.traiciona} te traiciona.`, 'pedo']]],
-      ['Con gluten: esquiva o salta', [...['pan', 'croissant', 'pizza', 'cerveza', 'rosquilla', 'picos'].map(k => [ico(k), COMIDA[k].nombre, () => `+${COMIDA[k].g} de gluten.` + (k === 'rosquilla' ? ' Cruza la pista de lado a lado.' : ''), k]), [(x, y) => { ico('pan')(x - 5, y + 4); ico('pan')(x + 5, y - 4); }, 'Muralla de pan', () => `Ocupa toda la pista: hay que saltarla. +${MURO} si chocas.`, 'muro'], [(x, y) => g.drawImage(CAMARERO, 8, 0, 32, 30, x - 16, y - 15, 32, 30), 'El camarero', () => 'Esquía delante y suelta picos «porque no es nada». Ve por donde no pase él.', 'camarero']]],
-      ['Sin gluten: a por ello', SIN.map(k => [ico(k), COMIDA[k].nombre, () => `${COMIDA[k].g} de gluten y 50 puntos.`, k])],
-      ['En la pista', [[(x, y) => { for (const s of [-1, 1]) { caja(x + s * 11, y - 12, 2, 25, '#2b2145'); caja(s < 0 ? x - 10 : x + 3, y - 12, 8, 8, '#e2364f'); } }, 'Puertas', () => `+${PUERTA} por puerta, y se multiplica hasta x5 si las encadenas.`, 'puerta'], [ico('rampa'), 'Rampas', () => `Vuelas por encima de todo. +${GRAN_SALTO} al aterrizar.`, 'rampa'], [ico('muneco'), 'Pinos y muñecos', () => 'No se pueden saltar. Te caes y pierdes tiempo, pero no suman gluten.', 'pino']]],
-      ['Trucos', [[(x, y) => { caja(x - 12, y - 4, 24, 9, TINTA); caja(x - 11, y - 3, 22, 7, '#fff8ea'); caja(x - 11, y - 3, 11 + Math.sin(t * 2) * 9, 7, '#d8353b'); }, 'El apretón', () => `Desde ${APRETON} de gluten a Fran le cuesta ir recto. A los 100, corre a la cabina… y la cabina despega.`], [(x, y) => txt('…', x, y - 4, '#2a1b4d', 16, 'center', null), 'La digestión', () => `El gluten baja solo ${DIGIERE} por segundo. Si vas cargado, esquiva y espera.`]]]
+    titulo: '¡Sin gluten!', color: '#2b62b8', sitio: 'abajo', debe: () => [...Object.keys(COMIDA), 'muro', 'puerta', 'rampa', 'pino', 'camarero', 'pedo', 'cabina'],
+    demos: [
+      { k: ['puerta'], t: 'Arrastra para girar', x: () => 'Pasa entre las banderas. Seguidas valen más.', dur: 6.4, prepara: () => escenario(0, [['puerta', 170, -38], ['puerta', 290, 38], ['puerta', 410, -38], ['puerta', 530, 38]]), cada: lleva([[30, -38], [180, 38], [300, -38], [420, 38]]) },
+      { k: ['pan', 'croissant', 'pizza', 'cerveza', 'rosquilla'], t: 'Rojo: lleva gluten', x: () => 'Esquívalo. Si se llena la barra, pierdes.', dur: 7, prepara: () => escenario(0, [['pizza', 160, -30], ['pan', 164, 0], ['cerveza', 270, 34], ['croissant', 274, 4], ['rosquilla', 400, -60, { vx: 40 }], ['pizza', 500, 0], ['croissant', 506, -34]]), cada: lleva([[20, 48], [175, -46], [300, -50], [420, 48]]) },
+      { k: SIN, t: 'Verde: sin gluten', x: () => 'Cógelo: baja la barra y da puntos.', dur: 5.6, prepara: () => escenario(58, [['manzana', 150, -40], ['tortilla', 260, 36], ['maiz', 370, -36], ['tortilla', 470, 30]]), cada: lleva([[20, -40], [160, 36], [270, -36], [380, 30]]) },
+      { k: ['muro'], t: 'Toca para saltar', x: () => 'La barra gigante cruza toda la pista.', dur: 6, prepara: () => escenario(0, [['muro', 190], ['muro', 370], ['muro', 530]]), cada: (T, D) => { if (e.z <= 0 && e.objetos.some(o => o.k === 'muro' && !o.hecho && o.d > e.d && o.d - e.d < 40)) D.toca(W / 2, fy + 96); } },
+      { k: ['pedo'], t: 'Toca en el aire', x: () => `Pedo: otro salto y ${PEDO.alivio} menos de gluten. ¡Con la barra muy llena, traiciona!`, dur: 5.4, prepara: () => escenario(64), cada: (T, D) => { if (e.z <= 0 && T % 1.8 > .7) D.toca(W / 2, fy + 96); else if (enAire() && e.turbo <= 0 && D.libre(.5)) D.toca(W / 2 + 14, fy + 96); } },
+      { k: ['rampa'], t: 'Busca las rampas', x: () => `Vuelas por encima de todo: +${GRAN_SALTO}.`, dur: 5, prepara: () => escenario(0, [['rampa', 170, 30], ['pan', 205, 24], ['pizza', 228, 36], ['cerveza', 250, 26], ['manzana', 380, 30]]), cada: lleva([[20, 30]]) },
+      { k: ['pino'], t: 'Pinos y muñecos', x: () => 'No se pueden saltar. Te caes y pierdes tiempo.', dur: 4.6, prepara: () => escenario(0, [['pino', 190, 0], ['muneco', 330, 40], ['pino', 350, -44]]) },
+      { k: ['camarero', 'picos'], t: 'El camarero', x: () => 'Esquiva lo que suelta. Cuando venga a por ti, ¡sáltalo!', dur: 8.4, prepara: () => { escenario(0); e.camarero = { x: izq, t: 1.6, cae: .3, i: 0, d: e.d + 160 }; dice(OFRECE[0], 'camarero'); }, cada: (T, D) => { const c = e.camarero; if (c && T > 4 && !c.viene) c.t = Math.max(c.t, 7); if (c && c.viene && c.dist < 36 && c.dist > 0 && e.z <= 0) D.toca(W / 2, fy + 96); } },
+      { k: ['cabina'], t: 'Si se llena…', x: () => 'Paco ha vuelto. Y la cabina despega.', dur: 4.6, prepara: () => { escenario(100); estado = 'derrota'; tEstado = 0; dice('¡PACO HA VUELTO!'); Musica.tripas(); } }
     ]
   };
 })();

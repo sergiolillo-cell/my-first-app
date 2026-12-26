@@ -17,7 +17,7 @@
   }
   function esqui(x, y, w, h) {
     caja(x, y, w, h, '#4a86d8'); for (let i = 0; i < h; i += 2) { const k = Math.floor(w * .16 + i * 1.5); caja(x + w - k, y + i, k, 2, '#edf2ff'); } for (const [a, b] of [[8, 34], [34, 22]]) g.drawImage(ARBOL, x + w - a - 22, y + h - b - 46 + 18);
-    const s = ESCENAS.esqui.retrato(Math.round(Math.sin(t * 2.2) * 2), 'normal'), k = Math.sin(t * 2.2) * 8; g.drawImage(ESCENAS.esqui.cosas.pan, Math.floor(x + w - 42), y + h - 17); g.drawImage(s, Math.floor(x + w - 100 + k), Math.floor(y + h - 72));
+    const s = ESCENAS.esqui.retrato(Math.round(Math.sin(t * 2.2) * 2), 'normal'), k = Math.sin(t * 2.2) * 8; g.drawImage(ESCENAS.esqui.cosas.pan, Math.floor(x + w - 42), y + h - 17); g.drawImage(s, Math.floor(x + w - 92 + k), Math.floor(y + h - 58));
   }
   function tarjeta(m, x, y, w, h) {
     caja(x - 2, y, w + 4, h, TINTA); caja(x, y - 2, w, h + 4, TINTA); caja(x - 1, y - 1, w + 2, h + 2, '#fff1dc');

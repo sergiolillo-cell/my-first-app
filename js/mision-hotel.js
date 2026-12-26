@@ -311,19 +311,23 @@
     if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', `Nadie os ha echado. ${e.pulla}`, marcas, [['Seguir a la pista', () => ve('esqui')], ['Otra noche', () => { noche++; empieza(true); }]]);
     if (estado === 'derrota' && tEstado > 1.2) cartel('¡A la calle!', `Todo el hotel despierto. ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
-  ESCENAS.hotel = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, jugando: () => estado === 'juego' };
-  // ---------- Guía (los números salen de los ajustes de arriba) ----------
-  const cara = (q, gesto = 'cara') => (x, y) => g.drawImage(PERSONAJES[q][gesto], x - 16, y - 17), dedo = (dx, dy, c = '#ecb497') => (x, y) => { const k = t * .9 % 1; dedito(x - 5 - dx / 2 + dx * k, y - 5 - dy / 2 + dy * k, c); };
+  ESCENAS.hotel = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, jugando: () => estado === 'juego',
+    congela: () => { const c = [e, estado, tEstado, puntos, noche, ayuda]; return () => { [e, estado, tEstado, puntos, noche, ayuda] = c; }; } };
+  // ---------- Guía: escenas del propio juego que se juegan solas ----------
+  function escenario(manza = 0, sergio = 0) { noche = 0; puntos = 0; empieza(true); ayuda = false; e.sorpresas = []; e.prox = 999; e.tirado = true; for (const [q, n] of [['manza', manza], ['sergio', sergio]]) { e[q].nivel = n; e[q].calma = n ? 0 : 99; } }
+  // Un lanzamiento completo con el dedo: apoya, estira apuntando a la cabeza y suelta
+  const tira = (D, T, t0, q) => { const [x0, y0] = [L.yo[0] + 44, L.yo[1] - 58]; D.arrastra(T, t0, t0 + 1.1, () => [x0, y0], () => { const [hx, hy] = cabeza(q), [mx, my] = mano(); return [x0 + (mx - hx) / L.tiron, y0 + (my - hy) / L.tiron]; }); };
+  const arma = k => { const a = L.armas.find(a => a.k === k); return [a.x + a.w / 2, a.y + a.h / 2]; };
   GUIAS.hotel = {
-    titulo: '¡Que nos echan!', color: '#8b4f9e', debe: () => [...Object.keys(ARMAS), 'movil', 'visita', 'monstruo', 'parpados'],
-    datos: () => [`Récord: ${record}`],
-    partes: [
-      ['La misión', [[cara('alberto'), 'Eres Alberto', () => `Aguanta de las 2:00 a las 7:00 (${NOCHE} segundos) sin que los ronquidos despierten a los ${VECINOS} vecinos del hotel.`], [(x, y) => cara('manza', t % 1.4 < .7 ? 'ronca' : 'dormido')(x, y), 'Manza y Sergio', () => 'Roncan cada vez más fuerte. La barra junto a la cama lo mide: por encima de la raya blanca ya molestan.']]],
-      ['Controles', [[dedo(0, 18), 'Tira hacia abajo', () => 'Estira, apunta con la mira y suelta para lanzar. Cuanto más estiras, más lejos.'], [(x, y) => { caja(x - 11, y - 8, 22, 16, '#ffc23d'); caja(x - 9, y - 6, 18, 12, '#fff8ea'); }, 'Elige qué lanzar', () => 'Toca uno de los tres objetos de abajo. Cada uno tarda en volver.'], [dedo(0, -18, '#ffe06b'), 'Desliza hacia arriba', () => 'Le abre los párpados a Alberto. Si se duerme, desliza varias veces.', 'parpados']]],
-      ['Munición', Object.keys(ARMAS).map(k => [(x, y) => pon(COSAS[k], x, y), ARMAS[k].nombre, () => `Calma unos ${ARMAS[k].calma} segundos y tarda ${ARMAS[k].espera} en volver.` + ({ almohada: ' La más fácil de acertar.', zapatilla: ` Si fallas, suma ${ARMAS.zapatilla.ruido} de ruido.`, calcetin: ' Se queda en la cara. Vuela lento.' })[k], k])],
-      ['Sorpresas de la noche', [
-        [(x, y) => { const s = Math.round(Math.sin(t * 50)); caja(x - 9 + s, y - 12, 18, 24, TINTA); caja(x - 7 + s, y - 9, 14, 17, t % .4 < .2 ? '#ff4f5e' : '#fff'); }, 'La alarma de Manza', () => 'Su móvil salta por el suelo. Tócalo 3 veces o dale con algo.', 'movil'], [(x, y) => { caja(x - 11, y - 14, 22, 28, '#cf8a58'); caja(x - 9, y - 12, 18, 26, '#ffe9a8'); caja(x - 6, y - 8, 12, 4, '#a81f45'); caja(x - 5, y - 4, 10, 8, '#e9b18f'); }, 'Toc, toc', () => `Entra el recepcionista. Suelta todo y no toques nada durante ${MIRA} segundos, o suma 20 de ruido.`, 'visita'], [(x, y) => pon(COSAS.pinza, x, y), 'Ronquido monstruo', () => 'Arrastra la pinza hasta la nariz y aguanta ahí un momento. Tienes 6 segundos.', 'monstruo']]],
-      ['Trucos', [[(x, y) => txt('+50', x, y - 4, '#1f9a62', 8, 'center', null), 'Diana', () => 'Dar justo en el centro de la cara vale 150 en vez de 100. Encadenar aciertos multiplica hasta x5.'], [cara('sergio', 'dormido'), 'No les despiertes', () => 'Tirar algo a quien está callado hace ruido y corta la racha.']]]
+    titulo: '¡Que nos echan!', color: '#8b4f9e', sitio: 'arriba', debe: () => [...Object.keys(ARMAS), 'movil', 'visita', 'monstruo', 'parpados', 'vecinos'],
+    demos: [
+      { k: ['vecinos'], t: 'Que no os echen', x: () => `Si roncan fuerte, se despiertan los vecinos. Con ${VECINOS}, a la calle.`, sitio: 'centro', dur: 5, prepara: () => { escenario(.75, .9); e.ruido = 14; } },
+      { k: ['almohada'], t: 'Estira y suelta', x: () => 'Tira hacia abajo y acierta en la cara.', dur: 6, prepara: () => escenario(.4, .7), cada: (T, D) => { tira(D, T, .7, 'sergio'); tira(D, T, 3.4, 'manza'); } },
+      { k: ['zapatilla', 'calcetin'], t: 'Elige qué tirar', x: () => 'Zapatilla: calma más, pero no falles. Calcetín: el que más calma.', dur: 7.4, prepara: () => escenario(.3, .7), cada: (T, D) => { D.una(T, .6, () => D.toca(...arma('zapatilla'))); tira(D, T, 1.3, 'sergio'); D.una(T, 3.6, () => D.toca(...arma('calcetin'))); tira(D, T, 4.3, 'manza'); } },
+      { k: ['parpados'], t: '¡Que se duerme!', x: () => 'Desliza hacia arriba para abrirle los ojos.', dur: 5.4, prepara: () => { escenario(); e.parpado = .78; }, cada: (T, D) => { const x = L.yo[0] + 40, y = L.yo[1] - 40; D.arrastra(T, 1.6, 2.1, () => [x, y], () => [x, y - 52]); if (T > 2.6 && T < 2.65) e.parpado = .62; D.arrastra(T, 3.6, 4.1, () => [x, y], () => [x, y - 52]); } },
+      { k: ['movil'], t: 'La alarma de Manza', x: () => 'Caza el móvil: tócalo 3 veces.', dur: 5.2, prepara: () => { escenario(); sorpresa('movil'); e.bocadillo = null; }, cada: (T, D) => { const v = e.evento; if (v && v.salto >= 1 && T > .8 && D.libre(1)) D.toca(v.x, v.y); } },
+      { k: ['visita'], t: '¡Toc, toc!', x: () => 'Suelta todo y no toques nada hasta que se vaya.', dur: 5, prepara: () => { escenario(); e.ruido = 30; }, cada: (T, D) => D.una(T, .5, () => sorpresa('visita')) },
+      { k: ['monstruo'], t: 'Ronquido monstruo', x: () => 'Lleva la pinza a la nariz y aguanta.', dur: 5, prepara: () => { escenario(0, .9); sorpresa('monstruo'); }, cada: (T, D) => { if (e.evento) { const n = primerPlano().nariz; D.arrastra(T, .9, 2.9, () => [L.x + L.w / 2 + 44, L.suelo - 6], () => [n[0], n[1] + 20]); } } }
     ]
   };
   window.HOTEL = { pulsa, mueve, suelta, sorpresa, cabeza, mano, primerPlano, get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get puntos() { return puntos; }, noche: n => { ve('hotel'); noche = n; empieza(true); } };

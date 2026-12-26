@@ -1,34 +1,41 @@
-// Guía de cada misión: una hoja que se desplaza con el dedo. El contenido vive en GUIAS, junto a los ajustes de cada misión.
+// Guías: la propia misión se juega sola, escena a escena, con un dedo que enseña el gesto y una frase corta.
+// Las escenas viven en GUIAS, dentro del archivo de cada misión.
 (() => {
-  let id, cerrar, y0 = 0, v = 0, alto = 0, dedo = null, L;
-  const mide = () => { const w = Math.min(W - 12, 300); L = { x: Math.floor((W - w) / 2), w, arr: arriba + 40, aba: H - Math.floor(abajo * .7) - 34 }; };
-  const tope = () => Math.max(0, alto - (L.aba - L.arr) + 10), limita = () => { y0 = Math.max(0, Math.min(tope(), y0)); };
+  let id, cerrar, suelta, n = 0, T = 0, m, dedo = null, hechos = {}, ultimo = -9, ondas = [];
+  const demo = () => GUIAS[id].demos[n];
+  // El dedo: cada escena lo maneja con estas órdenes y el juego recibe toques de verdad
+  const D = {
+    baja(x, y) { dedo = { x, y, abajo: true, t: 0 }; m.pulsa(x, y, 77); }, va(x, y) { if (!dedo) return; dedo.x = x; dedo.y = y; if (m.mueve) m.mueve(x, y, 77); }, sube() { if (dedo && dedo.abajo) { dedo.abajo = false; dedo.t = 0; if (m.suelta) m.suelta(dedo.x, dedo.y, 77); } },
+    toca(x, y) { D.sube(); D.baja(x, y); D.sube(); ondas.push({ x, y, t: 0 }); ultimo = T; }, libre: s => T - ultimo > s,
+    una(T, t0, f) { if (T >= t0 && !hechos[t0]) { hechos[t0] = 1; f(); } },
+    arrastra(T, t0, t1, de, a) {
+      if (T < t0 || hechos['f' + t0]) return; if (!hechos['i' + t0]) { hechos['i' + t0] = 1; D.baja(...de()); }
+      const f = Math.min(1, (T - t0) / (t1 - t0) * 1.25), s = f * f * (3 - 2 * f), [x0, y0] = de(), [x1, y1] = a(); D.va(x0 + (x1 - x0) * s, y0 + (y1 - y0) * s); if (T >= t1) { hechos['f' + t0] = 1; D.sube(); }
+    },
+    // dedo siempre apoyado que se desliza hacia un sitio (para girar)
+    pos(x, y, x0) { if (!dedo || !dedo.abajo) D.baja(x0, y); D.va(dedo.x + (x - dedo.x) * .035, y); }
+  };
+  function pon(i) { const l = GUIAS[id].demos.length; if (dedo && dedo.abajo && m.suelta) m.suelta(-99, -99, 77); n = (i + l) % l; T = 0; dedo = null; hechos = {}; ultimo = -9; ondas = []; demo().prepara(); }
   ESCENAS.guia = {
-    mide, entra(cual, alCerrar) { id = cual; cerrar = alCerrar; y0 = v = 0; dedo = null; mide(); },
-    paso(dt) { if (!dedo && Math.abs(v) > 2) { y0 += v * dt; v *= 1 - Math.min(1, dt * 4); limita(); } },
-    pulsa(x, y, n) { dedo = { n, y }; v = 0; }, mueve(x, y, n) { if (!dedo || dedo.n !== n) return; const d = dedo.y - y; y0 += d; v = v * .5 + d * 30; dedo.y = y; limita(); }, suelta() { dedo = null; }, tecla() { y0 += 60; limita(); },
-    rueda(d) { y0 += d / escala; limita(); },
+    entra(cual, alCerrar) { id = cual; cerrar = alCerrar; m = ESCENAS[id]; suelta = m.congela(); n = 0; pon(0); },
+    paso(dt) {
+      T += dt; if (dedo) dedo.t += dt; ondas.forEach(o => o.t += dt); ondas = ondas.filter(o => o.t < .5);
+      const d = demo(); if (d.cada) d.cada(T, D); m.paso(dt); if (T > d.dur) pon(n + 1);
+    },
+    pulsa() { pon(n + 1); }, tecla() { pon(n + 1); },
     pinta() {
-      const G = GUIAS[id]; caja(0, 0, W, H, G.color); for (let k = 0; k < H + W; k += 24) { g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 12, 0); g.lineTo(k + 12 - H, H); g.lineTo(k - H, H); g.closePath(); g.fill(); }
-      caja(L.x - 2, L.arr - 2, L.w + 4, L.aba - L.arr + 4, TINTA); caja(L.x, L.arr, L.w, L.aba - L.arr, '#fff8ea');
-      g.save(); g.beginPath(); g.rect(L.x, L.arr, L.w, L.aba - L.arr); g.clip();
-      let y = L.arr + 9 - Math.round(y0); const ini = y, tx = L.x + 46, tw = L.w - 54;
-      for (const d of G.datos()) { txt(d, L.x + 9, y, G.color, 8, 'left', null); y += 13; } y += 3;
-      for (const [titulo, filas] of G.partes) {
-        const lt = renglones(titulo, L.w - 18); caja(L.x, y, L.w, lt.length * 11 + 8, G.color); for (const l of lt) { txt(l, L.x + 9, y + 5, '#fff8ea', 8, 'left', null); y += 11; } y += 16;
-        for (const [dibuja, nombre, texto] of filas) {
-          const n = renglones(nombre, tw), l = renglones(texto().replace(/(\d)\.(\d)/g, '$1,$2'), tw), h = Math.max(32, n.length * 11 + l.length * 11 + 2);
-          if (y + h > L.arr - 10 && y < L.aba + 20) { g.save(); dibuja(L.x + 23, y + 14); g.restore(); let yy = y; for (const s of n) { txt(s, tx, yy, '#a81f45', 8, 'left', null); yy += 11; } yy += 2; for (const s of l) { txt(s, tx, yy, '#2a1b4d', 8, 'left', null); yy += 11; } }
-          y += h + 11;
-        }
-      }
-      alto = y - ini + 9; g.restore();
-      // barra de desplazamiento y aviso de que hay más
-      const vis = L.aba - L.arr, hb = Math.max(16, vis * vis / alto), yb = L.arr + (vis - hb) * (tope() ? y0 / tope() : 0); if (tope()) caja(L.x + L.w - 4, yb, 3, hb, G.color);
-      if (tope() && y0 < 4) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 3); for (let i = 0; i < 5; i++) caja(W / 2 - 5 + i, L.aba - 12 + i + k, 10 - i * 2, 1, G.color); }
-      const lt = renglones(G.titulo, W - 60); lt.forEach((l, i) => txt(l, 10, arriba + (lt.length > 1 ? 8 : 15) + i * 13, i ? '#ffe06b' : '#fff8ea', 8, 'left'));
-      const w = Math.min(84, (W - 24) / 2); boton('Volver', W / 2 - w - 4, L.aba + 8, w, cerrar, false); boton('Jugar', W / 2 + 4, L.aba + 8, w, () => ve(id), true);
+      m.pinta(); zonas = []; const G = GUIAS[id], d = demo();
+      for (const o of ondas) { const r = 8 + o.t * 34; g.globalAlpha = 1 - o.t * 2; for (let a = 0; a < 16; a++) caja(o.x + Math.cos(a * .393) * r - 1, o.y + Math.sin(a * .393) * r - 1, 3, 3, '#ffc23d'); g.globalAlpha = 1; }
+      if (dedo && (dedo.abajo || dedo.t < .3)) { const k = dedo.abajo ? 0 : 3; if (dedo.abajo) { caja(dedo.x - 9, dedo.y - 7, 18, 14, 'rgba(255,194,61,.55)'); caja(dedo.x - 7, dedo.y - 9, 14, 18, 'rgba(255,194,61,.55)'); } dedito(dedo.x - 5, dedo.y - 3 + k); }
+      // cartel: título, frase y botones
+      const w = Math.min(W - 8, 250), x = Math.floor((W - w) / 2), l = renglones(d.x().replace(/(\d)\.(\d)/g, '$1,$2'), w - 14), h = 21 + l.length * 11 + 34, s = d.sitio || G.sitio;
+      const y = Math.floor(s === 'arriba' ? arriba + 5 : s === 'abajo' ? H - h - 5 - abajo * .6 : s === 'centro' ? H * .56 : arriba + 62);
+      caja(x - 2, y, w + 4, h, TINTA); caja(x, y - 2, w, h + 4, TINTA); caja(x, y, w, h, '#fff8ea'); caja(x, y, w, 17, G.color); txt(d.t, s === 'arriba' ? W / 2 - 14 : W / 2, y + 5, '#fff8ea', 8, 'center', null); caja(x, y + 17, w * Math.min(1, T / d.dur), 2, '#ffc23d');
+      l.forEach((r, i) => txt(r, W / 2, y + 25 + i * 11, '#2a1b4d', 8, 'center', null));
+      const by = y + h - 27; boton('Volver', x + 5, by, 54, () => { suelta(); cerrar(); }); boton('Jugar', x + w - 59, by, 54, () => ve(id), true);
+      const c = W / 2; for (const s of [-1, 1]) { const px = c + s * 24; for (let i = 0; i < 6; i++) caja(px + s * (3 - i) - 1, by + 11 - i, 2, i * 2 + 1, G.color); zonas.push({ x: px - 13, y: by - 6, w: 26, h: 34, accion: () => pon(n + s) }); }
+      txt(`${n + 1}/${G.demos.length}`, c, by + 8, '#6d5a9e', 8, 'center', null);
     }
   };
-  addEventListener('wheel', ev => { if (escena === ESCENAS.guia) ESCENAS.guia.rueda(ev.deltaY); }, { passive: true });
+  window.GUIA = { pon, get T() { return T; }, get n() { return n; } };
 })();
