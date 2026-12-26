@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¡Que perdemos el bus!</title>
+<meta name="claude:search" content="Juego arcade de un toque para móvil, en español, con pixel art retro y música synthwave. Dos amigos corren para coger el autobús a la nieve: se toca para saltar obstáculos y se toca otra vez en el aire para aplastar distracciones antes de que acabe el reloj.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1035">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="El bus">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="pantalla" role="img" aria-label="Juego: toca la pantalla o pulsa espacio para saltar"></canvas>
+<div id="botones">
+  <button id="sonido" type="button" aria-label="Silenciar"></button>
+  <button id="pausa" type="button" aria-label="Pausa" hidden></button>
+</div>
+<div id="margen" aria-hidden="true"></div>
+<script src="js/personajes.js"></script>
+<script src="js/escenario.js"></script>
+<script src="js/musica.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+@font-face{font-family:Pixel;src:url(fuentes/press-start-2p.woff2) format("woff2")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1035;overscroll-behavior:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pantalla{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
+#botones{position:fixed;display:flex;gap:4px;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px)}
+#botones button{width:44px;height:44px;padding:8px;border:0;background:none;cursor:pointer}
+#botones button[hidden]{display:none}
+#botones button:focus-visible{outline:2px solid #ffe9a8}
+#botones svg{display:block;width:28px;height:28px;fill:#fff4e0;filter:drop-shadow(2px 2px 0 #1b1035)}
+#margen{position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}

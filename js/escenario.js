@@ -1,0 +1,101 @@
+// Obstáculos, autobús y fondos. Todo está dibujado con código.
+// tipo 'golpe': hay que saltarlo. tipo 'tentacion': distrae a Alberto y se puede aplastar.
+const OBSTACULOS = {
+  maleta: { tipo: 'golpe', frase: '¡Ay!', dibujo: lienzo(18, 18, r => { r(6, 0, 6, 1, '#cfc4e0'); r(6, 0, 1, 4, '#cfc4e0'); r(11, 0, 1, 4, '#cfc4e0'); r(0, 4, 18, 12, '#1fa39a'); r(1, 5, 16, 2, '#5fe0cf'); r(4, 4, 2, 12, '#14706f'); r(12, 4, 2, 12, '#14706f'); r(2, 16, 3, 2, '#2b2145'); r(13, 16, 3, 2, '#2b2145'); }) },
+  valla: { tipo: 'golpe', frase: '¡Obras!', dibujo: lienzo(24, 20, r => { r(2, 0, 3, 3, '#ffd34d'); r(19, 0, 3, 3, '#ffd34d'); r(2, 3, 3, 17, '#e8e0f0'); r(19, 3, 3, 17, '#e8e0f0'); r(0, 5, 24, 7, '#fff1dc'); for (let i = 0; i < 4; i++) { r(1 + i * 6, 5, 3, 3, '#f0483e'); r(3 + i * 6, 8, 3, 4, '#f0483e'); } }) },
+  cono: { tipo: 'golpe', frase: '¡Uy!', dibujo: lienzo(16, 18, r => { r(6, 0, 4, 4, '#ff7a2f'); r(5, 4, 6, 4, '#fff1dc'); r(4, 8, 8, 4, '#ff7a2f'); r(3, 12, 10, 3, '#fff1dc'); r(0, 15, 16, 3, '#d9531e'); r(6, 0, 1, 15, '#ffb27a'); }) },
+  hielo: { tipo: 'golpe', frase: '¡Patinazo!', dibujo: lienzo(30, 7, r => { r(4, 0, 20, 2, '#d8fbff'); r(0, 2, 30, 4, '#7fdcf2'); r(4, 6, 22, 1, '#4aa9d6'); r(6, 2, 8, 1, '#fff'); r(18, 4, 6, 1, '#fff'); }) },
+  cama: { tipo: 'tentacion', frase: 'Cinco minutitos…', dibujo: lienzo(32, 19, r => { r(0, 0, 3, 19, '#a5603a'); r(29, 8, 3, 11, '#a5603a'); r(3, 11, 26, 5, '#fff1dc'); r(4, 7, 8, 5, '#fff'); r(12, 8, 17, 7, '#c04bd0'); r(12, 8, 17, 2, '#ee8af0'); r(3, 16, 26, 1, '#7a4227'); }) },
+  cafe: { tipo: 'tentacion', frase: '¿Un cafelito?', dibujo: lienzo(19, 21, r => { r(5, 0, 2, 3, '#f3e6ff'); r(9, 1, 2, 3, '#f3e6ff'); r(1, 6, 13, 13, '#fff'); r(1, 6, 13, 3, '#7a3e22'); r(14, 9, 4, 2, '#fff'); r(16, 10, 2, 5, '#fff'); r(14, 14, 3, 2, '#fff'); r(3, 12, 9, 4, '#ee5fa7'); r(0, 19, 17, 2, '#cfc4e0'); }) },
+  movil: { tipo: 'tentacion', frase: 'Contesto y voy', dibujo: lienzo(14, 22, r => { r(0, 0, 14, 22, '#3a2d59'); r(1, 2, 12, 17, '#8df0e0'); r(3, 5, 7, 3, '#fff'); r(4, 10, 7, 3, '#ee5fa7'); r(3, 15, 5, 2, '#fff'); r(5, 20, 4, 1, '#cfc4e0'); }) },
+  mando: { tipo: 'tentacion', frase: 'La última partida', dibujo: lienzo(26, 17, r => { r(4, 1, 18, 4, '#9a7bff'); r(1, 4, 24, 8, '#7b58ee'); r(0, 9, 7, 8, '#7b58ee'); r(19, 9, 7, 8, '#7b58ee'); r(5, 6, 2, 6, '#fff'); r(3, 8, 6, 2, '#fff'); r(18, 6, 3, 3, '#ffd34d'); r(21, 9, 3, 3, '#ff6b73'); r(11, 6, 4, 2, '#d9ccff'); }) }
+};
+for (const o of Object.values(OBSTACULOS)) { o.w = o.dibujo.width; o.h = o.dibujo.height; o.dibujo = contorno(o.dibujo, o.tipo === 'golpe' ? TINTA : '#3d0b45'); }
+
+function dibujaBus(conAmigos) {
+  return contorno(lienzo(132, 76, (r, g) => {
+    // esquís y maletas en el techo
+    r(18, 6, 60, 2, '#ff6b73'); r(76, 4, 3, 2, '#ff6b73'); r(24, 9, 60, 2, '#22d3c5'); r(82, 7, 3, 2, '#22d3c5'); r(30, 5, 3, 8, '#2b2145'); r(66, 5, 3, 8, '#2b2145'); r(92, 5, 14, 8, '#ffc23d'); r(98, 3, 3, 2, '#fff1dc');
+    r(3, 13, 124, 50, '#f6efe4'); r(1, 17, 130, 44, '#f6efe4'); r(3, 13, 122, 3, '#fff');
+    r(1, 42, 130, 8, '#e2364f'); r(1, 50, 130, 4, '#ff8a3c'); r(1, 54, 130, 3, '#ffc23d'); r(1, 57, 130, 6, '#b9accb');
+    for (let i = 0; i < 4; i++) { r(7 + i * 23, 20, 20, 18, '#2a2f63'); r(8 + i * 23, 21, 18, 16, '#ffdf8f'); r(8 + i * 23, 21, 18, 4, '#fff3c9'); }
+    r(101, 19, 14, 42, '#8b7fa8'); r(102, 20, 12, 40, '#5fd0de'); r(107, 20, 2, 40, '#8b7fa8');
+    r(118, 19, 13, 20, '#5fd0de'); r(119, 20, 5, 8, '#d8fbff'); r(127, 52, 5, 5, '#fff3b0'); r(0, 52, 3, 5, '#e2364f');
+    if (conAmigos) { g.save(); g.beginPath(); g.rect(54, 21, 18, 16); g.rect(77, 21, 18, 16); g.clip(); g.translate(52, 19); CABEZAS.alberto(r, 'feliz'); g.translate(23, 0); CABEZAS.manza(r, 'feliz'); g.restore(); }
+    for (const x of [18, 82]) { r(x + 2, 59, 14, 16, '#241a2e'); r(x, 61, 18, 12, '#241a2e'); r(x + 5, 63, 8, 8, '#cfc4e0'); r(x + 7, 65, 4, 4, '#6d6288'); }
+  }));
+}
+const BUS = dibujaBus(false), BUS_LLENO = dibujaBus(true);
+
+// Azar repetible, para que el fondo sea siempre igual.
+function azar(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+// Montañas nevadas: mosaico horizontal que encaja consigo mismo.
+function montanas(w, h, picos, roca, luz, nieve) {
+  return lienzo(w, h, r => {
+    for (let x = 0; x < w; x++) {
+      let alto = 0, cima = 0, lado = 0;
+      for (const [px, ph, pend] of picos) for (const k of [-w, 0, w]) {
+        const a = ph - Math.abs(x - px - k) * pend + ((x * 7) % 5 < 2 ? 1 : 0);
+        if (a > alto) { alto = a; cima = ph; lado = x - px - k; }
+      }
+      alto = Math.floor(alto); if (alto <= 0) continue;
+      r(x, h - alto, 1, alto, lado < 0 ? luz : roca);
+      const n = Math.floor(alto - cima * .62 + ((x * 13) % 7) - 3); if (n > 0) r(x, h - alto, 1, n, lado < 0 ? nieve : '#b9b3e6');
+    }
+  });
+}
+const MONTES_LEJOS = montanas(400, 120, [[40, 84, .9], [120, 112, 1.05], [205, 76, .8], [290, 104, 1], [360, 70, .8]], '#4b3a86', '#6550a6', '#fbe9ff');
+
+function ciudad(w, h, semilla, cuerpo, borde, luces, ancho) {
+  const a = azar(semilla);
+  return lienzo(w, h, r => {
+    for (let x = 0; x < w;) {
+      let bw = Math.min(ancho[0] + Math.floor(a() * ancho[1]), w - x); if (w - x - bw < 12) bw = w - x;
+      const bh = Math.floor(h * (.45 + a() * .45)), y = h - bh;
+      r(x, y, bw, bh, cuerpo); r(x, y, bw, 2, '#efe6ff'); r(x, y + 2, 1, bh, borde);
+      if (a() > .5) { r(x + 5, y - 6, 1, 6, borde); r(x + 3, y - 5, 5, 1, borde); }
+      if (a() > .6) { r(x + bw - 9, y - 5, 6, 5, borde); r(x + bw - 9, y - 6, 6, 1, '#efe6ff'); }
+      for (let wy = y + 6; wy < h - 6; wy += 9) for (let wx = x + 4; wx < x + bw - 5; wx += 7)
+        r(wx, wy, 3, 4, a() > .55 ? luces[Math.floor(a() * luces.length)] : borde);
+      x += bw;
+    }
+  });
+}
+const CIUDAD_LEJOS = ciudad(360, 90, 77, '#3a2568', '#2f1c58', ['#ff9d5c', '#ffcf7a', '#ee5fa7'], [22, 20]);
+const CIUDAD_CERCA = ciudad(480, 100, 1234, '#28164c', '#1d0f3a', ['#ffcf7a', '#ffe9a8', '#5fe0cf'], [34, 34]);
+
+const FAROLA = lienzo(26, 78, r => { r(3, 6, 2, 72, '#170b2b'); r(1, 72, 6, 6, '#170b2b'); r(3, 4, 16, 2, '#170b2b'); r(14, 6, 9, 3, '#170b2b'); r(15, 9, 7, 2, '#fff3b0'); r(3, 3, 16, 1, '#efe6ff'); });
+const PINO = contorno(lienzo(30, 46, r => { r(13, 38, 4, 8, '#4a2a35'); [[11, 0, 8, 8], [8, 7, 14, 9], [5, 15, 20, 11], [1, 26, 28, 12]].forEach(([x, y, w, h]) => { r(x, y + 3, w, h - 3, '#17605f'); r(x + 2, y, w - 4, 4, '#f4ecff'); r(x, y + 3, 4, 2, '#f4ecff'); r(x + w - 4, y + 3, 4, 2, '#cfc4f0'); }); }));
+
+const mezcla = (a, b, t) => { const n = (s, i) => parseInt(s.slice(i, i + 2), 16); return '#' + [1, 3, 5].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join(''); };
+// Cielos: de la madrugada al amanecer según se acerca la hora del autobús.
+const CIELOS = [
+  ['#160c33', '#26124f', '#451a70', '#74258a', '#a83593', '#d94f8c'],
+  ['#2a1558', '#54207c', '#8c2f8f', '#cb4688', '#f56f7a', '#ffa069'],
+  ['#4b3a9c', '#8450ab', '#c561a4', '#f77f8c', '#ffb072', '#ffe09a']
+];
+let cieloHecho = '', cieloLienzo;
+function cielo(w, h, avance) {
+  const t = Math.round(avance * 40) / 40 * 1.999, i = Math.floor(t), clave = w + '|' + h + '|' + t;
+  if (clave === cieloHecho) return cieloLienzo;
+  cieloHecho = clave;
+  const col = CIELOS[0].map((_, k) => mezcla(CIELOS[i][k], CIELOS[i + 1][k], t - i));
+  return cieloLienzo = lienzo(w, h, (r, g) => {
+    const paso = h / col.length;
+    col.forEach((c, k) => {
+      const y = Math.floor(k * paso); r(0, y, w, Math.ceil(paso) + 1, c);
+      // tramado retro entre franjas
+      if (k) for (let f = 0; f < 4; f++) for (let x = (f % 2) * 2; x < w; x += f < 2 ? 4 : 2) r(x + (f === 3 ? 1 : 0), y - 8 + f * 2 + (f > 1 ? 1 : 0), 1, 1, c);
+    });
+    const a = azar(99); g.globalAlpha = Math.max(0, 1 - avance * 1.1);
+    for (let k = 0; k < 70; k++) { const s = a() > .85 ? 2 : 1; r(Math.floor(a() * w), Math.floor(a() * h * .6), s, s, a() > .5 ? '#fff' : '#ffc6ec'); }
+    g.globalAlpha = 1;
+    // sol a rayas que va saliendo
+    const R = 40, cx = Math.floor(w * .66), cy = Math.floor(h - 22 - avance * 70);
+    for (let y = -R; y <= R; y++) {
+      if (y > 2 && (y % 9) < 1 + y / 9) continue;
+      const m = Math.floor(Math.sqrt(R * R - y * y)); r(cx - m, cy + y, m * 2, 1, mezcla('#fff0a6', '#ff5f8f', (y + R) / (2 * R)));
+    }
+  });
+}
