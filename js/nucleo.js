@@ -86,7 +86,18 @@ function pintaBotones() {
   $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa');
 }
 function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; if (si) Musica.esqui(0, 0); pintaBotones(); }
-$('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(true); pintaBotones(); $('sonido').blur(); };
+// Al tocar el altavoz se dice en pantalla cómo está el sonido y suena una prueba. Si el móvil lo bloquea, se ve el motivo.
+let rotulo = null;
+function avisaSonido() {
+  const pon = (a, b, s) => { rotulo = { a, b, hasta: performance.now() + s * 1000 }; };
+  if (silencio) return pon('Sonido apagado', '', 1.6);
+  pon('Probando sonido…', '', 2); setTimeout(() => { if (silencio) return; const ok = Musica.estado === 'running'; if (ok) Musica.premio(); pon(ok ? 'Sonido encendido' : 'El móvil lo bloquea', ok ? '¿No? Sube el volumen' : `Estado: ${Musica.estado}`, 3.5); }, 450);
+}
+function pintaRotulo() {
+  if (!rotulo || performance.now() > rotulo.hasta) return; const w = Math.min(W - 8, Math.max(rotulo.a.length, rotulo.b.length) * 8 + 16), h = rotulo.b ? 32 : 20, x = Math.floor((W - w) / 2), y = arriba + 50;
+  caja(x - 1, y - 1, w + 2, h + 2, TINTA); caja(x, y, w, h, '#fff8ea'); txt(rotulo.a, W / 2, y + 6, '#c0288f', 8, 'center', null); if (rotulo.b) txt(rotulo.b, W / 2, y + 18, '#2a1b4d', 8, 'center', null);
+}
+$('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(true); pintaBotones(); avisaSonido(); $('sonido').blur(); };
 $('pausa').onclick = () => { pausa(!pausado); $('pausa').blur(); };
 
 // ---------- Controles ----------
@@ -100,14 +111,14 @@ function pulsaEn(x, y, id) {
 pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev), ev.pointerId); });
 pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev), ev.pointerId); });
 for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev), ev.pointerId); });
-for (const n of ['touchend', 'pointerup']) addEventListener(n, () => Musica.arranca(true), { passive: true });
+for (const n of ['touchend', 'pointerup', 'click']) addEventListener(n, () => Musica.arranca(true), { passive: true });
 document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 addEventListener('contextmenu', ev => ev.preventDefault());
 addEventListener('keyup', ev => teclas.delete(ev.code)); addEventListener('blur', () => teclas.clear());
 addEventListener('keydown', ev => {
   teclas.add(ev.code);
   if (!escena || ev.repeat || ev.target.tagName === 'BUTTON') return;
-  if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
+  if (['Space', 'ArrowUp', 'Enter'].includes(ev.code)) { ev.preventDefault(); Musica.arranca(true); const z = zonas.find(z => z.principal); if (z) z.accion(); else if (escena.tecla) escena.tecla(); }
   if (ev.code === 'ArrowDown' && escena.abajo && !pausado) { ev.preventDefault(); escena.abajo(); }
   if (ev.code === 'ArrowLeft' && escena.atras && !pausado) { ev.preventDefault(); escena.atras(); }
   if (['KeyP', 'Escape'].includes(ev.code)) pausa(!pausado);
@@ -124,6 +135,7 @@ function paso(dt) { if (!pausado) { t += dt; escena.paso(dt); } }
 function pinta() {
   zonas = []; escena.pinta();
   if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
+  pintaRotulo();
   $('pausa').hidden = !(escena.jugando && escena.jugando());
 }
 function bucle(ahora) {

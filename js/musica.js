@@ -117,6 +117,20 @@ const Musica = (() => {
   let pedido = 0, visto = null;
   // Con 'playback' el juego suena aunque el iPhone esté en silencio; con el altavoz del juego apagado, no molesta a la música de otras apps
   const sesion = () => { try { if (navigator.audioSession) navigator.audioSession.type = silencio ? 'ambient' : 'playback'; } catch {} };
+  // Refuerzo para iPhone: una pista de audio en blanco, en bucle, hace que iOS trate el juego como una app de música y no lo calle el modo silencio.
+  // Es lo único que sirve en iOS antiguos o dentro de otra página, donde no se deja cambiar audioSession.
+  let blanco = null;
+  function pistaBlanca() {
+    if (silencio || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !navigator.maxTouchPoints) return;
+    try {
+      if (!blanco) {
+        const n = 4000, b = new DataView(new ArrayBuffer(44 + n * 2)), s = (p, x) => [...x].forEach((c, i) => b.setUint8(p + i, c.charCodeAt(0)));
+        s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 16000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true);
+        blanco = document.createElement('audio'); blanco.src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); blanco.loop = true; blanco.setAttribute('playsinline', ''); blanco.setAttribute('x-webkit-airplay', 'deny'); blanco.disableRemotePlayback = true;
+      }
+      if (blanco.paused) { const p = blanco.play(); if (p) p.catch(() => {}); }
+    } catch {}
+  }
   function crea() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; sesion();
     ctx = new A(); const comp = ctx.createDynamicsCompressor(); salida = ctx.createGain(); salida.gain.value = silencio ? 0 : .8; salida.connect(comp).connect(ctx.destination);
@@ -124,7 +138,7 @@ const Musica = (() => {
     ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const b = ruido.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
     sig = 0; visto = null; if (!reloj) reloj = setInterval(cola, 30);
   }
-  function cierra() { const c = ctx; ctx = null; nieve = null; visto = null; pedido = 0; if (c) try { c.close().catch(() => {}); } catch {} }
+  function cierra() { const c = ctx; ctx = null; nieve = null; visto = null; pedido = 0; if (blanco) blanco.pause(); if (c) try { c.close().catch(() => {}); } catch {} }
   return {
     esqui,
     turbo: listo(() => { const t = ya(); golpeRuido(t, .5, .6, 'bandpass', 1400); golpeRuido(t + .1, 1.6, .22, 'highpass', 3200); barrido('sawtooth', 220, 1760, .55, .16); barrido('square', 440, 2640, .55, .07, .05); }),
@@ -155,7 +169,8 @@ const Musica = (() => {
     despega: listo(() => { const t = ya(); golpeRuido(t, .9, .8, 'bandpass', 600); golpeRuido(t + .3, 1, .5, 'bandpass', 1200); golpeRuido(t + .1, 1.4, .4, 'highpass', 2600); barrido('sawtooth', 160, 1400, 1.7, .16); }),
     // Los navegadores solo permiten el sonido después de tocar la pantalla. gesto = toque terminado: el único que iOS acepta para encenderlo.
     arranca(gesto) {
-      if (!ctx) crea();
+      if (gesto) pistaBlanca();
+      if (!ctx && gesto) crea();                                                    // nunca al posar el dedo: iOS aún no lo cuenta como permiso
       if (!ctx) return;
       const ahora = performance.now();
       if (ctx.state === 'running') { pedido = 0; if (gesto && visto && ahora - visto.r > 500 && ctx.currentTime === visto.c) { cierra(); crea(); } }   // dice que suena, pero está parado
@@ -167,7 +182,7 @@ const Musica = (() => {
     get estado() { return ctx ? ctx.state : 'cerrado'; },
     // 'juego' y 'prisa' son la misma canción a distinta velocidad; 'hotel' y 'hotelprisa', también
     modo(m) { if (m === modo) return; const tema = x => x === 'menu' ? 0 : x.startsWith('hotel') ? 1 : x.startsWith('esqui') ? 3 : x.startsWith('bulos') ? 4 : 2; if (tema(m) !== tema(modo)) paso = 0; modo = m; },
-    silencia(s) { const vuelve = silencio && !s; silencio = s; sesion(); if (vuelve) cierra(); else if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },   // al reactivarlo se estrena audio: sirve de arreglo manual
+    silencia(s) { const vuelve = silencio && !s; silencio = s; sesion(); if (s && blanco) blanco.pause(); if (vuelve) cierra(); else if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },   // al reactivarlo se estrena audio: sirve de arreglo manual
     salto: listo(() => barrido('square', 260, 620, .13, .09)),
     picado: listo(() => barrido('sawtooth', 700, 180, .14, .08)),
     aplasta: listo(n => { barrido('square', 330 * 2 ** (Math.min(n, 8) / 12), 990 * 2 ** (Math.min(n, 8) / 12), .16, .12); golpeRuido(ya(), .1, .25, 'lowpass', 1500); }),
