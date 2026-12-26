@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg.evaluate("ve('menu');avanza(.5)"); foto('20-menu-horizontal'); pg.evaluate("BULOSJ.vuelta(0,3);avanza(4)"); foto('25-bulos-horizontal'); pg.evaluate("BULOSJ.vuelta(0,5);avanza(5)"); foto('26-senor-horizontal'); pg.evaluate('HOTEL.noche(0);avanza(4)'); foto('21-hotel-horizontal'); pg.evaluate("HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.2)"); foto('79-jefe-horizontal'); pg.evaluate('ESQUI.pista(1);avanza(2.6)'); foto('22-esqui-horizontal'); pg.evaluate('ESQUI.revancha();avanza(3)'); foto('23-jefe-horizontal'); pg.evaluate("()=>{ESQUI.pista(0);const e=ESQUI.e;e.objetos=[];e.visitas=[];e.aludes=[0];e.v=95;avanza(4)}"); foto('24-alud-horizontal')
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)
     # Misión final
-    pg.evaluate("ve('menu');avanza(.3)"); foto('90-menu-candado'); print('candado cerrado:', pg.evaluate("!finalAbierta()"))
+    print('final abierta de serie:', pg.evaluate('finalAbierta()')); pg.evaluate("candadoFinal=true;ve('menu');avanza(.3)"); foto('90-menu-candado'); print('candado cerrado:', pg.evaluate("!finalAbierta()"))
     pg.evaluate("()=>{for(const k of PREVIAS)guarda(k,'1');ve('menu');avanza(.3)}"); foto('91-menu-abierto'); print('candado abierto:', pg.evaluate("finalAbierta()"))
     pg.evaluate("()=>{BULOSJ.vuelta(0);avanza(3.4)}"); foto('92-bulos')
     pg.evaluate("()=>{const B=BULOSJ;B.vuelta(0);B.e.sector=0;B.e.ola=1;B.e.viva=true;avanza(.1);avanza(.7)}"); foto('93-mejora')

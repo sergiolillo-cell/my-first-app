@@ -24,12 +24,12 @@
     g.drawImage(cielo(W, 300, .3), 0, 110, w, h, x, y, w, h); const B = ESCENAS.bulos, cx = x + w - 46 + Math.sin(t * 1.4) * 14, k = Math.floor(t * 4) % 2; caja(x, y + h - 14, w, 14, '#1a1430'); caja(x, y + h - 14, w, 1, '#ff5fa8');
     for (const [q, dx] of [['tierra', 0], ['chip', 36], ['gorro', -30]]) { const im = B.bicho[q][k]; g.drawImage(im, Math.floor(x + w - 56 + dx - im.width / 2 + Math.sin(t * 1.2) * 6), y + 3); } const im = B.coche(4); g.drawImage(im, Math.floor(cx - im.width / 2), y + h - 48); if (t % .5 < .25) for (const d of [-7, 7]) caja(cx + d - 1, y + h - 58 + (t % .25) * -40, 2, 7, '#7de3f2');
   }
-  let aviso = 0, toques = 0;                                                                   // sacudida del candado al tocarlo
+  let aviso = 0;                                                                   // sacudida del candado al tocarlo
   function candado(m, x, y, w, h) {
     const n = superadas(), s = aviso > t ? Math.round(Math.sin(t * 60) * 2) : 0, cx = Math.floor(x + w - 32) + s, cy = Math.floor(y + h / 2) - 4; g.globalAlpha = .72; caja(x, y, w, h, '#150c2c'); g.globalAlpha = 1;
     caja(cx - 9, cy - 13, 18, 14, TINTA); caja(cx - 7, cy - 11, 14, 12, '#cfd6e6'); caja(cx - 4, cy - 8, 8, 9, '#2a1b4d'); caja(cx - 13, cy - 1, 26, 19, TINTA); caja(cx - 12, cy, 24, 17, '#ffc23d'); caja(cx - 12, cy, 24, 3, '#fff3b0'); caja(cx - 2, cy + 5, 4, 7, TINTA);
     txt('Misión final', x + 7, y + 7, '#ffe06b', 8, 'left'); txt('Supera las', x + 7, y + 22, '#fff4e0', 8, 'left'); txt('otras tres', x + 7, y + 33, '#fff4e0', 8, 'left'); for (let i = 0; i < 3; i++) { const v = !!lee(PREVIAS[i]); g.drawImage(MEDALLA[+v], 0, 0, 22, 26, x + 7 + i * 15, y + h - 17, 12, 14); } if (h > 58) txt(`${n}/3`, x + 56, y + h - 14, '#7dffcf', 8, 'left');
-    zonas.push({ x, y, w, h, accion: () => { toques = t < aviso + 1 ? toques + 1 : 1; aviso = t + .4; if (toques >= 7) { toques = 0; ve('bulos'); } else Musica.falla(); } });   // atajo de pruebas: 7 toques seguidos
+    zonas.push({ x, y, w, h, accion: () => { aviso = t + .4; Musica.falla(); } });
   }
   function tarjeta(m, x, y, w, h) {
     caja(x - 2, y, w + 4, h, TINTA); caja(x, y - 2, w, h + 4, TINTA); caja(x - 1, y - 1, w + 2, h + 2, '#fff1dc');

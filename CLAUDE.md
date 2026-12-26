@@ -36,7 +36,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
-- Se abre al superar las otras tres al menos una vez (`PREVIAS`, `finalAbierta()` en `nucleo.js`); hasta entonces, candado en el menú. Atajo para probar: 7 toques seguidos en el candado (no la desbloquea).
+- De momento está abierta para todos. Más adelante se condicionará a superar las otras tres al menos una vez: ya está hecho, basta con poner `candadoFinal = true` en `nucleo.js` (`PREVIAS`, `finalAbierta()`), y el menú muestra el candado.
 - El jugador es David, el guaperas: gafas de aviador, cazadora de piloto, media sonrisa y obsesión con su pelo. Conduce un eléctrico negro visto por detrás (diseño propio, sin logotipos ni nombre de marca). Se arrastra para moverse y dispara solo.
 - Cinco sectores (`SECTORES`) de oleadas en formación: chips, aviones con estelas, gorros de papel de plata, antenas y Tierras planas. Los bulos se endurecen (`DUREZA`) a la vez que el coche mejora.
 - Al acabar cada sector un amigo monta su mejora (`MEJORAS`), ligada a su forma de ser: Manza, con prisa, dobla la cadencia; Alberto, tardón, pone misiles que llegan tarde pero llegan; Sergio, un cañón de ronquidos (tocar con la barra llena); Fran, un escudo intolerante.
