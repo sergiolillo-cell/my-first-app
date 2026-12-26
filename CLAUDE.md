@@ -27,7 +27,8 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 ## Misión 3: ¡Sin gluten! (eslalon)
 - El jugador es Fran, antes conocido como Paco, intolerante al gluten. Baja esquiando: se arrastra para girar y se toca (o se desliza hacia arriba) para saltar.
 - La comida con gluten (halo rojo) se esquiva o se salta y sube el medidor; la que no lleva (halo verde y marca) lo baja. A 100 pierde: corre a una cabina y la cabina despega. Humor de caca, sin escenas explícitas.
-- Tocar en el aire = propulsión: otro salto y menos gluten, pero traiciona si va muy cargado. Hay puertas, rampas, barras gigantes que cruzan la pista, pinos y un camarero que suelta picos y luego va a por Fran (hay que saltarlo). El camarero gusta mucho: darle protagonismo.
+- Turbo (`TURBO`): se carga con banderas, comida verde, rampas y saltos; con la barra llena, un toque en el aire lo gasta entero y arrasa con todo. Es una ventaja: con el gluten por encima de `APRETON` no carga y se vacía. NO hay pedos (descartados: ni gesto, ni sonido, ni chistes).
+- Hay puertas, rampas, barras gigantes que cruzan la pista, pinos y un camarero que suelta picos y luego va a por Fran (hay que saltarlo). El camarero gusta mucho: darle protagonismo.
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 

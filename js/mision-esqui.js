@@ -4,7 +4,9 @@
   const DURA = 60, PISTAS = ['Pista verde', 'Pista azul', 'Pista roja', 'Pista negra'];
   const velocidad = (n, f) => Math.min(205, 92 + n * 8 + (42 + n * 3) * f);   // píxeles por segundo (f = 0..1 de la bajada)
   const SALTO = 176, GRAVEDAD = 400, LIBRA = 4;                              // impulso, gravedad y altura a la que ya no se toca la comida
-  const DIGIERE = 1.1, APRETON = 60, PEDO = { alivio: 9, minimo: 20, traiciona: 78, castigo: 7, impulso: 135 };
+  const DIGIERE = 1.1, APRETON = 60;
+  // Turbo: se carga jugando bien (0..100) y, lleno, se gasta entero durante `dura` segundos. Con apretón no carga y se va vaciando (`fuga` por segundo).
+  const TURBO = { dura: 2.4, corre: 1.7, impulso: 95, puerta: 13, verde: 11, rampa: 16, muro: 7, camarero: 30, fuga: 16, arrasa: 75, camareroVuela: 500 };
   const CAIDA = .95, PUERTA = 100, GRAN_SALTO = 200;
   // Con gluten: g = cuánto sube el medidor. Sin gluten: g negativo, lo baja.
   const COMIDA = {
@@ -16,11 +18,11 @@
 
   const CHISTES = [
     ['Paco ha muerto. ¡Viva Fran!'], ['Fran: como Paco, pero sin gluten'], ['Soy Paco 2.0, ahora sin trigo'], ['Lo de Paco ya es caca pasada'], ['¿Paco? No me suena. Me suena la tripa'], ['Me llamo Fran. Fran-camente mejor'], ['¡Esto es Fran-tástico!'],
-    ['Sin gluten y sin frenos'], ['¿Qué siente Fran en una panadería?', '¡Pan-ico!'], ['¿Qué hace una caca esquiando?', '¡Descenso libre!'], ['Bajo más rápido que una caca por un tobogán'], ['Si huele raro, era Paco'], ['Paco comía pan. Fran come pista'],
+    ['Sin gluten y sin frenos'], ['¿Qué siente Fran en una panadería?', '¡Pan-ico!'], ['¿Qué hace una caca esquiando?', '¡Descenso libre!'], ['Bajo más rápido que una caca por un tobogán'], ['Paco era de trigo. Yo soy de letras'], ['Paco comía pan. Fran come pista'],
     ['No soy trigo limpio: soy sin trigo'], ['De Paco a Fran: me actualicé en el baño'], ['¿El colmo de Fran?', 'Quedarse sin miga de gracia'], ['¿Qué le dice Paco a Fran?', '¡Me has dejado a pan y agua!'], ['Esta chaqueta es del 72. Los chistes, también'], ['Voy cagando leches. ¡Sin lactosa!'], ['¿Cómo caga un esquiador?', 'En eslalon: ahora sí, ahora no']
   ];
   const OFRECE = ['¡Paco, unos picos, que no es nada!', '¡Paco! ¿Pan de la casa?', '¡Si solo lleva trazas!', '¡Paco, un cruasancito!', '¡Pero si el pan tostado no cuenta!'], REPLICA = ['¡QUE SOY FRAN!', '¡Paco no está! ¡Soy Fran!', '¡Las trazas me trazan!', '¡F-R-A-N!', '¡Díselo a mi tripa!'];
-  const AY = ['¡Eso lo pidió Paco!', '¡Llevaba trigo!', '¡Traición con miga!', 'Uy… mensaje de Paco', '¡Mi tripa ha dicho Paco!'], RICO = ['¡Apto para Fran!', '¡Esto sí!', 'Fran aprueba'], PINO = ['Nunca mejor dicho: un pino', '¡He plantado un pino!'], AIRE = ['¡Prrrt! Ha sido Paco', '¡Propulsión Fran-cesa!', '¡Turbo sin gluten!'];
+  const AY = ['¡Eso lo pidió Paco!', '¡Llevaba trigo!', '¡Traición con miga!', 'Uy… mensaje de Paco', '¡Mi tripa ha dicho Paco!'], RICO = ['¡Apto para Fran!', '¡Esto sí!', 'Fran aprueba'], PINO = ['Nunca mejor dicho: un pino', '¡He plantado un pino!'], AIRE = ['¡Propulsión Fran-cesa!', '¡Turbo sin gluten!', '¡Paco no corría tanto!', '¡Apartad, que voy limpio!'];
   const AL_GANAR = ['Manza: «Llegas tarde, Paco». Fran: «¡Que soy Fran!»', 'Fran: «Paco no habría llegado limpio»', 'Alberto: «¿Celebramos con unas cañas?». Fran: «…»', 'Sergio: «Qué bien baja Paco». Fran: «¡FRAN!»'];
   const AL_PERDER = ['Fran: «Esto ha sido cosa de Paco»', 'Alberto: «Paco siempre vuelve… por detrás»', 'Manza: «¡Que perdemos la cabina!»', 'Sergio: «Yo ahí no entro en una hora»'];
 
@@ -46,7 +48,7 @@
   function empieza(seguir) {
     if (!seguir) { pista = 0; puntos = 0; }
     let largo = 0; for (let i = 0; i < DURA; i++) largo += velocidad(pista, i / DURA);
-    e = { d: 0, v: 40, largo, x: (izq + der) / 2, vx: 0, z: 0, vz: 0, gluten: 0, racha: 0, puertas: 0, pedos: 0, caido: 0, turbo: 0, inmune: 0, objetos: trazado(largo), estela: [], trozos: [], nubes: [], textos: [], bocadillo: null, cola: [], prox: 2.5, chistes: [], temblor: 0, dedo: null, saltado: false, girado: false, rampa: false, gruñe: 0, visitas: pista === 0 ? [.4, .78] : [.22, .5, .8], camarero: null };
+    e = { d: 0, v: 40, largo, x: (izq + der) / 2, vx: 0, z: 0, vz: 0, gluten: 0, racha: 0, puertas: 0, turbos: 0, arrasados: 0, caido: 0, carga: 0, turbo: 0, inmune: 0, objetos: trazado(largo), estela: [], trozos: [], nubes: [], textos: [], bocadillo: null, cola: [], prox: 2.5, chistes: [], temblor: 0, dedo: null, saltado: false, girado: false, rampa: false, gruñe: 0, visitas: pista === 0 ? [.4, .78] : [.22, .5, .8], camarero: null };
     estado = 'juego'; tEstado = 0; Musica.modo('esqui');
   }
   const letrero = (texto, c, x = e.x, y = fy - 62) => e.textos.push({ texto, c, x, y, t: 0 });
@@ -60,23 +62,24 @@
   }
   function mueve(x, y, id) {
     const d = e && e.dedo; if (!d || d.id !== id) return; d.x = x; d.mov = Math.max(d.mov, Math.abs(x - d.x0), Math.abs(y - d.y0)); if (d.mov > 8) e.girado = true; d.bajo = Math.max(d.bajo, y);
-    if (d.bajo - y > 13) { salta(); d.bajo = y; d.mov = 99; }
+    if (d.bajo - y > 13) { if (e.z <= 0) salta(); d.bajo = y; d.mov = 99; }   // deslizar solo salta: el turbo pide un toque
   }
   function suelta(x, y, id) { const d = e && e.dedo; if (!d || d.id !== id) return; if (estado === 'juego' && d.t < .24 && d.mov < 8) salta(); e.dedo = null; }
   function salta() {
     if (estado !== 'juego' || e.caido > 0) return; e.saltado = true;
-    if (e.z <= 0) { e.vz = SALTO; e.z = .1; e.rampa = false; Musica.salto(); nieve(6); } else pedo();
+    if (e.z <= 0) { e.vz = SALTO; e.z = .1; e.rampa = false; Musica.salto(); nieve(6); } else turbo();
   }
-  // Segundo salto en el aire: propulsión natural. Alivia, salvo que la cosa esté muy cargada.
-  function pedo() {
-    if (e.turbo > 0) return; if (e.gluten < PEDO.minimo) { letrero('Sin gas…', '#ffe06b'); e.turbo = .3; return; }
-    e.turbo = .55; e.vz = PEDO.impulso; e.pedos++; Musica.pedo(); for (let i = 0; i < 9; i++) e.nubes.push({ x: e.x + Math.random() * 16 - 8, d: e.d - 4 - Math.random() * 14, z: e.z, t: Math.random() * .15, s: 4 + Math.random() * 5 });
-    if (e.gluten > PEDO.traiciona) { e.gluten += PEDO.castigo; letrero(`¡Casi! +${PEDO.castigo}`, '#ff5f6e'); } else { e.gluten = Math.max(0, e.gluten - PEDO.alivio); letrero(`-${PEDO.alivio} gluten`, '#1f9a62'); if (Math.random() < .5) dice(alAzar(AIRE)); }
+  // Toque en el aire con la barra llena: turbo. Corre más, se lleva por delante lo que pille y el gluten no le afecta.
+  function turbo() {
+    if (e.turbo > 0) return; if (e.carga < 100) { if (!e.aviso) { e.aviso = 1; letrero(e.gluten > APRETON ? '¡Demasiado gluten!' : 'Turbo sin cargar', '#c0288f'); } return; }
+    e.turbo = TURBO.dura; e.vz = TURBO.impulso; e.turbos++; e.arrasados = 0; e.temblor = .25; Musica.turbo(); letrero('¡TURBO!', '#c0288f', e.x, fy - 28); nieve(20); e.bocadillo = null; e.cola = []; e.prox = TURBO.dura + 2;
   }
+  function carga(n) { if (e.turbo > 0 || e.gluten > APRETON || e.carga >= 100) return; e.carga = Math.min(100, e.carga + n); if (e.carga >= 100) { Musica.cargado(); letrero('¡Turbo listo!', '#1f6fd0', e.x, fy - 78); } }
+  function arrasa(o, x, color, premio = TURBO.arrasa) { e.arrasados++; const p = premio * Math.min(4, e.arrasados); puntos += p; letrero(`+${p}`, '#1f6fd0', x); e.temblor = .14; Musica.aplasta(e.arrasados); nieve(14, x, color); if (o) o.hecho = o.volado = 1; }
 
   // ---------- Reglas ----------
   function come(k, x) {
-    const c = COMIDA[k]; if (c.g < 0) { e.gluten = Math.max(0, e.gluten + c.g); puntos += 50; letrero(`${c.g} gluten`, '#1f9a62', x); Musica.rico(); if (Math.random() < .3) dice(alAzar(RICO)); return; }
+    const c = COMIDA[k]; if (c.g < 0) { e.gluten = Math.max(0, e.gluten + c.g); puntos += 50; letrero(`${c.g} gluten`, '#1f9a62', x); Musica.rico(); carga(TURBO.verde); if (Math.random() < .3) dice(alAzar(RICO)); return; }
     traga(c.g, x); 
   }
   function traga(g, x) { e.gluten += g; e.racha = 0; e.temblor = .18; letrero(`+${g} gluten`, '#e2364f', x); Musica.crujido(); nieve(8, x, '#e0a453'); if (e.gluten < 100) dice(alAzar(AY)); }
@@ -89,15 +92,17 @@
     if (e.bocadillo && (e.bocadillo.t -= dt) <= 0) e.bocadillo = null;
     if (estado !== 'juego') return final(dt);
 
-    const f = Math.min(1, e.d / e.largo), corre = velocidad(pista, f) * (W > H ? .8 : 1) * (e.turbo > .1 ? 1.25 : 1); if (e.dedo) e.dedo.t += dt;
-    e.turbo = Math.max(0, e.turbo - dt); e.inmune = Math.max(0, e.inmune - dt);
+    const f = Math.min(1, e.d / e.largo), corre = velocidad(pista, f) * (W > H ? .8 : 1) * (e.turbo > 0 ? TURBO.corre : 1); if (e.dedo) e.dedo.t += dt;
+    if (e.turbo > 0) { e.turbo -= dt; e.carga = Math.max(0, 100 * e.turbo / TURBO.dura); if (e.turbo <= 0) { e.turbo = 0; e.inmune = .7; dice(alAzar(AIRE)); } if (Math.random() < .7) nieve(1, e.x + Math.random() * 12 - 6, '#5fd0de'); }
+    else if (e.gluten > APRETON) e.carga = Math.max(0, e.carga - TURBO.fuga * dt);      // la ventaja se pierde con el gluten alto
+    if (e.z <= 0) e.aviso = 0; e.inmune = Math.max(0, e.inmune - dt);
     if (e.caido > 0) e.caido -= dt; else {
-      e.v += (corre - e.v) * Math.min(1, dt * 2.6); let vx = 0; const dir = teclas.has('ArrowRight') - teclas.has('ArrowLeft');
+      e.v += (corre - e.v) * Math.min(1, dt * (e.turbo > 0 ? 7 : 2.6)); let vx = 0; const dir = teclas.has('ArrowRight') - teclas.has('ArrowLeft');
       if (dir) { vx = dir * 150; e.girado = true; } else if (e.dedo) vx = Math.max(-210, Math.min(210, (Math.max(izq, Math.min(der, e.dedo.ex + (e.dedo.x - e.dedo.x0) * 1.5)) - e.x) * 10));
       if (e.gluten > APRETON) vx += Math.sin(t * 6) * (e.gluten - APRETON) * 1.3;           // con apretón cuesta ir recto
       e.vx += (vx - e.vx) * Math.min(1, dt * (e.z > 0 ? 6 : 14)); e.x = Math.max(izq, Math.min(der, e.x + e.vx * dt)); e.d += e.v * dt;
     }
-    if (e.z > 0 || e.vz > 0) { e.vz -= GRAVEDAD * dt; e.z += e.vz * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; Musica.aterriza(); nieve(e.rampa ? 18 : 8); if (e.rampa) { e.rampa = false; puntos += GRAN_SALTO; letrero(`¡Salto a lo Paquito! +${GRAN_SALTO}`, '#1f6fd0'); } } }
+    if (e.z > 0 || e.vz > 0) { e.vz -= GRAVEDAD * dt; e.z += e.vz * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; Musica.aterriza(); nieve(e.rampa ? 18 : 8); if (e.rampa) { e.rampa = false; carga(TURBO.rampa); puntos += GRAN_SALTO; letrero(`¡Salto a lo Paquito! +${GRAN_SALTO}`, '#1f6fd0'); } } }
     if (e.z <= 0 && !e.caido) { e.estela.push([e.x, e.d]); if (e.estela.length > 260) e.estela.shift(); if (Math.abs(e.vx) > 110 && Math.random() < .3) nieve(1, e.x - Math.sign(e.vx) * 6); }
     Musica.esqui(e.z > 0 || e.caido > 0 ? 0 : Math.min(1, e.v / 170), Math.min(1, Math.abs(e.vx) / 190));
 
@@ -109,15 +114,18 @@
       if (o.d > e.d + H) break; if (o.vx) { o.x += o.vx * dt; if (o.x < izq || o.x > der) { o.vx = -o.vx; o.x = Math.max(izq, Math.min(der, o.x)); } }
       if (o.hecho || o.d - e.d > 9 || o.d - e.d < -9) { if (o.k === 'puerta' && !o.hecho && o.d < e.d - 9) o.hecho = 1; continue; }
       const dx = Math.abs(o.x - e.x);
-      if (o.k === 'puerta') { if (o.d > e.d) continue; o.hecho = 1; if (dx < o.hueco / 2 + 2) { o.bien = true; e.racha++; e.puertas++; const p = PUERTA * Math.min(5, e.racha); puntos += p; letrero(`+${p}`, '#1f6fd0', o.x); Musica.puertaBien(Math.min(8, e.racha)); } else { e.racha = 0; letrero('¡Fuera!', '#e2364f'); Musica.falla(); } }
+      if (o.k === 'puerta') { if (o.d > e.d) continue; o.hecho = 1; if (dx < o.hueco / 2 + 2) { o.bien = true; e.racha++; e.puertas++; const p = PUERTA * Math.min(5, e.racha); puntos += p; carga(TURBO.puerta); letrero(`+${p}`, '#1f6fd0', o.x); Musica.puertaBien(Math.min(8, e.racha)); } else { e.racha = 0; letrero('¡Fuera!', '#e2364f'); Musica.falla(); } }
       else if (o.k === 'rampa') { if (dx < 20 && e.z < 4 && !e.caido) { o.hecho = 1; e.z = 1; e.vz = SALTO * 1.35; e.rampa = true; Musica.premio(); nieve(12); } }
-      else if (o.k === 'muro') { if (Math.abs(o.d - e.d) < 5 && e.z < LIBRA && e.inmune <= 0) { o.hecho = o.roto = 1; o.rx = e.x; traga(MURO, e.x); e.v *= .5; } else if (o.d < e.d - 6) { o.hecho = 1; puntos += 100; letrero('+100', '#1f6fd0'); } }
+      else if (o.k === 'muro' && e.turbo > 0) { if (o.d <= e.d + 4) { arrasa(null, e.x, '#e0a453'); o.hecho = o.roto = 1; o.rx = e.x; } }
+      else if (e.turbo > 0 && !(COMIDA[o.k] && COMIDA[o.k].g < 0)) { if (dx < 17) arrasa(o, o.x, o.k === 'pino' ? '#3f8a5a' : o.k === 'muneco' ? '#ffffff' : '#e0a453'); }
+      else if (o.k === 'muro') { if (Math.abs(o.d - e.d) < 5 && e.z < LIBRA && e.inmune <= 0) { o.hecho = o.roto = 1; o.rx = e.x; traga(MURO, e.x); e.v *= .5; } else if (o.d < e.d - 6) { o.hecho = 1; carga(TURBO.muro); puntos += 100; letrero('+100', '#1f6fd0'); } }
       else if (o.k === 'pino' || o.k === 'muneco') { if (dx < 9 && e.z < 26 && e.inmune <= 0) { o.hecho = 1; cae(o.k); } }
       else if (dx < COMIDA[o.k].r + 1 && e.z < (COMIDA[o.k].g < 0 ? 40 : LIBRA)) { o.hecho = o.comido = 1; come(o.k, o.x); }
     }
     // el camarero despistado esquía por delante y va soltando picos
     if (e.visitas.length && f > e.visitas[0]) { e.visitas.shift(); const i = Math.floor(Math.random() * OFRECE.length); e.camarero = { x: izq - 20, t: 0, cae: 1, i }; dice(OFRECE[i], 'camarero'); Musica.falla(); }
     const c = e.camarero; if (c) {
+      const vuela = (premio, voz) => { c.caido = .01; e.temblor = .2; for (let i = 0; i < 12; i++) nieve(1, c.x, '#e0a453'); dice(voz, 'camarero'); if (premio) arrasa(null, c.x, '#e0a453', premio); };
       c.t += dt; const lejos = Math.min(165, (H - fy) * .6);
       if (c.caido) { c.caido += dt; if (c.d < e.d - fy - 40) e.camarero = null; }
       else if (!c.viene) {
@@ -128,7 +136,7 @@
       } else {
         // se da la vuelta y va a por Fran: hay que saltarlo
         c.dist -= 105 * dt; c.d = e.d + c.dist; c.x += Math.max(-55, Math.min(55, (e.x - c.x) * 4)) * dt;
-        if (Math.abs(c.dist) < 7 && Math.abs(c.x - e.x) < 16 && !c.dado) { c.dado = 1; if (e.z < 7) { traga(INVITA, e.x); dice('¡Me ha colado un pico!'); } else { c.caido = .01; puntos += SALTO_CAMARERO; letrero(`¡Camarero al suelo! +${SALTO_CAMARERO}`, '#1f6fd0'); Musica.aplasta(6); e.temblor = .2; for (let i = 0; i < 12; i++) nieve(1, c.x, '#e0a453'); } }
+        if (Math.abs(c.dist) < 7 && Math.abs(c.x - e.x) < 16 && !c.dado) { c.dado = 1; if (e.turbo > 0) { c.fuerte = 1; vuela(TURBO.camareroVuela, '¡Mis picoooos!'); } else if (e.z < 7) { traga(INVITA, e.x); dice('¡Me ha colado un pico!'); } else { c.caido = .01; carga(TURBO.camarero); puntos += SALTO_CAMARERO; letrero(`¡Camarero al suelo! +${SALTO_CAMARERO}`, '#1f6fd0'); Musica.aplasta(6); e.temblor = .2; for (let i = 0; i < 12; i++) nieve(1, c.x, '#e0a453'); } }
         if (c.dist < -fy - 40) e.camarero = null;
       }
     }
@@ -148,8 +156,8 @@
   function final(dt) {
     if (estado === 'meta') { e.v = Math.max(0, e.v - 90 * dt); e.d += e.v * dt; e.z = Math.max(0, e.z - 60 * dt); e.vx = e.v > 5 ? 120 : 0; if (e.v > 20 && Math.random() < .5) nieve(2); return; }
     e.z = Math.max(0, e.z - 60 * dt); const c = [(izq + der) / 2, e.d + 84]; if (tEstado > .8 && tEstado < 1.7) { e.x += (c[0] - e.x) * dt * 6; }
-    const antes = tEstado - dt; if (antes < 1.7 && tEstado >= 1.7) Musica.puerta(); for (const s of [2, 2.35, 2.6]) if (antes < s && tEstado >= s) { Musica.pedo(); e.temblor = .3; } if (antes < 2.9 && tEstado >= 2.9) { Musica.despega(); e.temblor = 1.4; }
-    if (tEstado > 2.9 && tEstado < 4.6) for (let i = 0; i < 1; i++) e.nubes.push({ x: c[0] + Math.random() * 26 - 13, d: c[1] - 330 * (tEstado - 2.9) ** 2 + Math.random() * 20, z: 0, t: 0, s: 7 + Math.random() * 9, c: alAzar(['#a8794a', '#8d6239', '#c99a5f', '#b9c46b']) });
+    const antes = tEstado - dt; if (antes < 1.7 && tEstado >= 1.7) Musica.puerta(); for (const s of [2, 2.35, 2.6]) if (antes < s && tEstado >= s) { Musica.tripas(); e.temblor = .3; } if (antes < 2.9 && tEstado >= 2.9) { Musica.despega(); e.temblor = 1.4; }
+    if (tEstado > 2.9 && tEstado < 4.6) for (let i = 0; i < 1; i++) e.nubes.push({ x: c[0] + Math.random() * 26 - 13, d: c[1] - 330 * (tEstado - 2.9) ** 2 + Math.random() * 20, z: 0, t: 0, s: 7 + Math.random() * 9, c: alAzar(['#a8794a', '#8d6239', '#c99a5f', '#ffffff']) });
   }
 
   // ---------- Dibujos ----------
@@ -212,7 +220,7 @@
   function objeto(o, cam) {
     const y = fy + o.d - e.d;
     if (o.k === 'puerta') { const c = o.bien ? '#1f9a62' : Math.floor(o.d) % 2 ? '#e2364f' : '#2b62b8'; for (const s of [-1, 1]) { const x = o.x + s * o.hueco / 2; caja(x - 2, y - 27, 4, 30, TINTA); caja(x - 1, y - 26, 2, 28, '#fff'); const w = 13, bx = s < 0 ? x - w : x + 1, m = Math.round(Math.sin(t * 8 + o.d)); caja(bx - 1, y - 27 + m, w + 2, 12, TINTA); caja(bx, y - 26 + m, w, 10, c); caja(bx, y - 22 + m, w, 2, '#fff'); } return; }
-    if (o.k === 'muro') return barraGigante(o, y);
+    if (o.volado) return; if (o.k === 'muro') return barraGigante(o, y);
     if (o.k === 'rampa') return ponEn(COSA.rampa, o.x, y + 8); if (o.k === 'pino') { caja(o.x - 12, y - 1, 24, 4, '#c3d0f2'); return ponEn(PINO_IMG, o.x, y + 3); } if (o.k === 'muneco') return ponEn(COSA.muneco, o.x, y + 3);
     if (o.comido) return; const c = COSA[o.k], malo = COMIDA[o.k].g > 0; halo(o.x, y, c.width + 2, malo);
     if (o.k === 'rosquilla') { g.save(); g.translate(Math.floor(o.x), Math.floor(y - 11)); g.rotate(Math.round(o.x / 9) * Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); } else ponEn(c, o.x, y + 1 - (malo ? 0 : Math.round(Math.abs(Math.sin(t * 5 + o.d)) * 4)));
@@ -236,13 +244,20 @@
     caja(e.x - 10 + e.z * .08, y, 20 - e.z * .16, 4, 'rgba(60,80,150,.28)');
     if (e.caido > 0) { g.save(); g.translate(Math.floor(e.x), Math.floor(y - 12)); g.rotate(Math.PI / 2 * (1 + Math.floor((CAIDA - e.caido) * 5) % 4)); const s = fran(0, 'panico', false); g.drawImage(s, -s.width / 2, -s.height / 2); g.restore(); return; }
     if (e.inmune > 0 && t % .16 < .07) return;
+    if (e.turbo > 0) {                                                                    // estela de fuego azul y rayas de velocidad
+      const base = y - 20 - e.z, fuerza = Math.min(1, e.turbo * 2); for (const [k, n, a] of [[-13, 7, 8], [13, 7, 8], [0, 11, 14]]) for (let i = 0; i < n * fuerza; i++) { const w = Math.max(3, a - i * a / n + Math.random() * 3); caja(e.x + k * (1 - i / n * .5) - w / 2 + Math.sin(t * 30 + i) * 1.5, base - i * 8 - Math.random() * 3, w, 9, ['#ffffff', '#c9f4ff', '#7de3f2', '#3fb6e8', '#2b7fd8', '#6a5ae0'][Math.min(5, Math.floor(i / n * 6))]); }
+      for (let i = 0; i < 7; i++) { const u = (i * 37 % 100) / 100; caja(izq + u * (der - izq), H - ((t * 520 + i * 131) % (H + 60)), 2, 26, '#9fc4f5'); }
+    }
     const apuro = e.gluten > APRETON, gesto = estado === 'derrota' ? 'panico' : estado === 'meta' ? 'feliz' : apuro ? 'apurado' : e.z > 4 ? 'feliz' : 'normal', giro = Math.max(-2, Math.min(2, Math.round(e.vx / 62))), tiembla = apuro ? Math.round(Math.sin(t * 45)) : 0, s = fran(corre ? 0 : giro, gesto, e.z > 3);
     g.drawImage(s, Math.floor(e.x - s.width / 2 + tiembla), Math.floor(y - 46 - e.z));
     if (apuro) for (const k of [-1, 1]) { const f = (t * 2 + (k > 0 ? .5 : 0)) % 1; caja(e.x + k * (13 + f * 7), y - 42 - e.z + f * 8, 2, 3, '#4aa9d6'); }
   }
   function marcador() {
-    const y = arriba + 8, w = Math.min(112, W - 96), k = Math.min(1, e.gluten / 100), alto = k > .6; caja(0, 0, W, arriba + 46, 'rgba(27,16,53,.82)'); caja(0, arriba + 46, W, 2, '#ffc23d'); txt('Gluten', 10, y, '#fff4e0', 8, 'left');
-    caja(9, y + 11, w + 2, 11, TINTA); caja(10, y + 12, w, 9, '#fff8ea'); caja(10, y + 12, w * k, 9, alto && t % .4 < .2 ? '#ffb03a' : alto ? '#d8353b' : k > .3 ? '#e09a45' : '#5fc98a'); caja(10 + w * .6, y + 11, 1, 11, TINTA);
+    const y = arriba + 8, w = Math.min(112, W - 96), k = Math.min(1, e.gluten / 100), alto = k > .6; caja(0, 0, W, arriba + 46, 'rgba(27,16,53,.82)'); caja(0, arriba + 46, W, 2, '#ffc23d');
+    // dos barras con el nombre dentro: gluten (mala) y turbo (buena)
+    const barra = (yy, k, c, nombre, cn) => { caja(9, yy - 1, w + 2, 13, TINTA); caja(10, yy, w, 11, '#4a3a78'); caja(10, yy, w * k, 11, c); txt(nombre, 14, yy + 2, cn, 8, 'left'); };
+    barra(y - 3, k, alto && t % .4 < .2 ? '#ffb03a' : alto ? '#d8353b' : k > .3 ? '#d98a35' : '#3fa56c', 'Gluten', '#fff4e0'); caja(10 + w * .6, y - 4, 1, 13, '#fff4e0');
+    const listo = e.carga >= 100 && !e.turbo, luz = t % .5 < .25; barra(y + 11, e.carga / 100, e.turbo > 0 ? (luz ? '#3fb6e8' : '#6a5ae0') : listo ? (luz ? '#ffc23d' : '#e58a1f') : '#2f86c9', alto && !e.turbo ? 'Sin turbo' : listo ? '¡Doble toque!' : 'Turbo', alto && !e.turbo ? '#ff9aa4' : '#fff4e0');
     const m = Math.max(0, Math.round((e.largo - e.d) / 10)); txt(`${m} m`, 10, y + 27, '#ffe06b', 8, 'left'); txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 1) txt(`x${Math.min(5, e.racha)}`, 74, y + 27, '#7dffcf', 8, 'left');
   }
   function pinta() {
@@ -261,7 +276,7 @@
     bosque(cam); marcador();
     const b = e.bocadillo; if (b && b.quien === 'fran') { if (W > H) globo(b, e.x + (e.x > W / 2 ? -104 : 104), fy - 8); else globo(b, e.x, fy - 47); }
     for (const x of lista) if (x[0] >= e.d) x[1]();
-    for (const n of e.nubes) { g.globalAlpha = .8 * (1 - n.t); const s = n.s * (1 + n.t); caja(n.x - s / 2, fy + n.d - e.d - n.z - s / 2 - 10, s, s, n.c || (Math.round(n.s) % 2 ? '#b9c46b' : '#d3dc92')); } g.globalAlpha = 1;
+    for (const n of e.nubes) { g.globalAlpha = .8 * (1 - n.t); const s = n.s * (1 + n.t); caja(n.x - s / 2, fy + n.d - e.d - n.z - s / 2 - 10, s, s, n.c); } g.globalAlpha = 1;
     for (const p of e.trozos) { caja(p.x, fy + p.d - e.d - p.z, 2, 2, p.c === '#ffffff' ? '#a9bbea' : p.c); }
     if (b && b.quien === 'camarero' && c && c.d) globo(b, c.x, fy + c.d - e.d - (c.viene ? 72 : 58));
     for (const x of e.textos) { const m = Math.min(W / 2 - 4, x.texto.length * 4 + 4); txt(x.texto, Math.max(m, Math.min(W - m, x.x)), x.y + 74 - x.t * 20, x.c, 8, 'center', '#ffffff'); }
@@ -285,18 +300,19 @@
   }
   // El dedo lleva a Fran por una lista de posiciones [distancia recorrida, x]
   const lleva = ruta => (T, D) => { const m = (izq + der) / 2, k = (der - izq) / 160, y = fy + 96; let x = 0; for (const [d, px] of ruta) if (e.d >= d) x = px; D.pos(m + x * k / 1.5 * .9, y, m, dt => .12); };
-  const enAire = () => e.z > 0 && e.vz < 20;
   GUIAS.esqui = {
-    titulo: '¡Sin gluten!', color: '#2b62b8', sitio: 'abajo', debe: () => [...Object.keys(COMIDA), 'muro', 'puerta', 'rampa', 'pino', 'camarero', 'pedo', 'cabina'],
+    titulo: '¡Sin gluten!', color: '#2b62b8', sitio: 'abajo', debe: () => [...Object.keys(COMIDA), 'muro', 'puerta', 'rampa', 'pino', 'camarero', 'carga', 'turbo', 'fuga', 'cabina'],
     demos: [
       { k: ['puerta'], t: 'Arrastra para girar', x: () => 'Pasa entre las banderas. Seguidas valen más.', dur: 6.4, prepara: () => escenario(0, [['puerta', 170, -38], ['puerta', 290, 38], ['puerta', 410, -38], ['puerta', 530, 38]]), cada: lleva([[30, -38], [180, 38], [300, -38], [420, 38]]) },
       { k: ['pan', 'croissant', 'pizza', 'cerveza', 'rosquilla'], t: 'Rojo: lleva gluten', x: () => 'Esquívalo. Si se llena la barra, pierdes.', dur: 7, prepara: () => escenario(0, [['pizza', 160, -30], ['pan', 164, 0], ['cerveza', 270, 34], ['croissant', 274, 4], ['rosquilla', 400, -60, { vx: 40 }], ['pizza', 500, 0], ['croissant', 506, -34]]), cada: lleva([[20, 48], [175, -46], [300, -50], [420, 48]]) },
       { k: SIN, t: 'Verde: sin gluten', x: () => 'Cógelo: baja la barra y da puntos.', dur: 5.6, prepara: () => escenario(58, [['manzana', 150, -40], ['tortilla', 260, 36], ['maiz', 370, -36], ['tortilla', 470, 30]]), cada: lleva([[20, -40], [160, 36], [270, -36], [380, 30]]) },
       { k: ['muro'], t: 'Toca para saltar', x: () => 'La barra gigante cruza toda la pista.', dur: 6, prepara: () => escenario(0, [['muro', 190], ['muro', 370], ['muro', 530]]), cada: (T, D) => { if (e.z <= 0 && e.objetos.some(o => o.k === 'muro' && !o.hecho && o.d > e.d && o.d - e.d < 40)) D.toca(W / 2, fy + 96); } },
-      { k: ['pedo'], t: 'Toca en el aire', x: () => `Pedo: otro salto y ${PEDO.alivio} menos de gluten. ¡Con la barra muy llena, traiciona!`, dur: 5.4, prepara: () => escenario(64), cada: (T, D) => { if (e.z <= 0 && T % 1.8 > .7) D.toca(W / 2, fy + 96); else if (enAire() && e.turbo <= 0 && D.libre(.5)) D.toca(W / 2 + 14, fy + 96); } },
       { k: ['rampa'], t: 'Busca las rampas', x: () => `Vuelas por encima de todo: +${GRAN_SALTO}.`, dur: 5, prepara: () => escenario(0, [['rampa', 170, 30], ['pan', 205, 24], ['pizza', 228, 36], ['cerveza', 250, 26], ['manzana', 380, 30]]), cada: lleva([[20, 30]]) },
       { k: ['pino'], t: 'Pinos y muñecos', x: () => 'No se pueden saltar. Te caes y pierdes tiempo.', dur: 4.6, prepara: () => escenario(0, [['pino', 190, 0], ['muneco', 330, 40], ['pino', 350, -44]]) },
       { k: ['camarero', 'picos'], t: 'El camarero', x: () => 'Esquiva lo que suelta. Cuando venga a por ti, ¡sáltalo!', dur: 8.4, prepara: () => { escenario(0); e.camarero = { x: izq, t: 1.6, cae: .3, i: 0, d: e.d + 160 }; dice(OFRECE[0], 'camarero'); }, cada: (T, D) => { const c = e.camarero; if (c && T > 4 && !c.viene) c.t = Math.max(c.t, 7); if (c && c.viene && c.dist < 36 && c.dist > 0 && e.z <= 0) D.toca(W / 2, fy + 96); } },
+      { k: ['carga'], t: 'Carga el turbo', x: () => 'Con banderas, comida verde y rampas.', dur: 6, prepara: () => { escenario(0, [['puerta', 150, -36], ['tortilla', 215, 0], ['puerta', 290, 36], ['manzana', 360, 0], ['puerta', 430, -36]]); e.carga = 40; }, cada: lleva([[10, -36], [155, 0], [220, 36], [295, 0], [365, -36]]) },
+      { k: ['turbo'], t: '¡Turbo!', x: () => 'Barra llena: toca dos veces y arrasa con todo.', dur: 5.4, prepara: () => { escenario(0, [['muro', 260], ['pino', 340, 0], ['pizza', 390, 6], ['muneco', 440, -4], ['muro', 520]]); e.carga = 100; }, cada: (T, D) => { if (e.z <= 0 && T > 1 && e.carga >= 100) D.toca(W / 2, fy + 96); else if (e.z > 0 && e.vz < 90 && e.carga >= 100 && D.libre(.2)) D.toca(W / 2, fy + 96); } },
+      { k: ['fuga'], t: 'Con mucho gluten…', x: () => 'El turbo se vacía. Come verde para recuperarlo.', dur: 5.4, prepara: () => { escenario(52, [['pizza', 130, 0], ['tortilla', 330, 0], ['tortilla', 390, 0], ['manzana', 440, 0]]); e.carga = 90; } },
       { k: ['cabina'], t: 'Si se llena…', x: () => 'Paco ha vuelto. Y la cabina despega.', dur: 4.6, prepara: () => { escenario(100); estado = 'derrota'; tEstado = 0; dice('¡PACO HA VUELTO!'); Musica.tripas(); } }
     ]
   };

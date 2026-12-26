@@ -93,7 +93,7 @@ const Musica = (() => {
     }
     const t = ya(); nieve.ga.gain.setTargetAtTime(v * .13, t, .05); nieve.gb.gain.setTargetAtTime(v * giro * .34, t, .04); nieve.a.frequency.setTargetAtTime(2400 + v * 1800, t, .08); nieve.b.frequency.setTargetAtTime(1000 + giro * 1100, t, .05);
   }
-  // Ruido vibrante para tripas y propulsión
+  // Ruido vibrante para tripas y motores
   const vibrato = (t, dur, f1, f2, vol, am1, am2, cortes) => {
     const o = ctx.createOscillator(), a = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(), sale = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur);
     a.gain.value = .5; vg.gain.value = .5; v.type = 'square'; v.frequency.setValueAtTime(am1, t); v.frequency.linearRampToValueAtTime(am2, t + dur); v.connect(vg).connect(a.gain); o.connect(a); sale.gain.setValueAtTime(.001, t); sale.gain.linearRampToValueAtTime(vol, t + .03); sale.gain.setValueAtTime(vol, t + dur * .7); sale.gain.linearRampToValueAtTime(.001, t + dur); sale.connect(salida);
@@ -101,14 +101,15 @@ const Musica = (() => {
   };
   return {
     esqui,
-    pedo: listo(() => { const f = 90 + Math.random() * 60, d = .25 + Math.random() * .35; vibrato(ya(), d, f * 1.3, f * .8, 1.1, 34, 19, [480, 950, 1700]); }),
+    turbo: listo(() => { const t = ya(); golpeRuido(t, .5, .6, 'bandpass', 1400); golpeRuido(t + .1, 1.6, .22, 'highpass', 3200); barrido('sawtooth', 220, 1760, .55, .16); barrido('square', 440, 2640, .55, .07, .05); }),
+    cargado: listo(() => [76, 83, 88].forEach((m, i) => barrido('square', hz(m), hz(m) * 1.01, .12, .1, i * .07))),
     tripas: listo(() => { const t = ya(); vibrato(t, .5, 70, 130, .8, 9, 15, [430, 700]); vibrato(t + .45, .4, 120, 60, .7, 14, 8, [430, 620]); }),
     crujido: listo(() => { for (let i = 0; i < 4; i++) golpeRuido(ya() + i * .045, .04, .5, 'bandpass', 1800 + Math.random() * 1600); barrido('sawtooth', 240, 120, .2, .12); }),
     rico: listo(() => [79, 84].forEach((m, i) => barrido('square', hz(m), hz(m), .1, .1, i * .07))),
     puertaBien: listo(n => { const m = 72 + [0, 2, 4, 5, 7, 9, 11, 12, 14][n]; barrido('square', hz(m), hz(m), .09, .1); barrido('square', hz(m + 7), hz(m + 7), .14, .09, .07); }),
     aterriza: listo(() => { golpeRuido(ya(), .2, .3, 'bandpass', 1100); golpeRuido(ya(), .1, .3, 'lowpass', 500); }),
     chiste: listo(() => { golpeRuido(ya(), .06, .22, 'bandpass', 1700); golpeRuido(ya() + .13, .06, .22, 'bandpass', 1700); golpeRuido(ya() + .3, .5, .13, 'highpass', 6000); }),   // ba-dum-tss
-    despega: listo(() => { const t = ya(); golpeRuido(t, .9, .8, 'bandpass', 600); golpeRuido(t + .3, 1, .5, 'bandpass', 1200); vibrato(t, 1.5, 70, 330, 1, 22, 60, [500, 1100]); barrido('sawtooth', 160, 1400, 1.7, .12); }),
+    despega: listo(() => { const t = ya(); golpeRuido(t, .9, .8, 'bandpass', 600); golpeRuido(t + .3, 1, .5, 'bandpass', 1200); golpeRuido(t + .1, 1.4, .4, 'highpass', 2600); barrido('sawtooth', 160, 1400, 1.7, .16); }),
     // Los navegadores solo permiten el sonido después de tocar la pantalla.
     arranca() {
       if (!ctx) {
