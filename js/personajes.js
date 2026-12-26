@@ -99,7 +99,21 @@ CABEZAS.fran = (r, gesto) => {
   else { r(13, 22, 11, 1, '#b5574f'); r(14, 23, 9, 2, '#fff'); r(15, 25, 7, 1, '#b5574f'); if (gesto === 'feliz') { r(14, 25, 9, 1, '#fff'); r(15, 26, 7, 1, '#b5574f'); } }
 };
 
+// David: pelo corto hacia atrás, cejas marcadas, barba de pocos días, gafas de aviador y media sonrisa.
+CABEZAS.david = (r, gesto) => {
+  const piel = '#dda680', luz = '#f0c09b', sombra = '#b87f5e', pelo = '#211b1e', brillo = '#4b4042', barba = '#5c473c', barbaLuz = '#84695a', oro = '#ffcf5a', panico = gesto === 'panico';
+  r(7, 6, 19, 20, piel); r(8, 26, 17, 3, piel); r(11, 29, 12, 2, piel); r(26, 10, 1, 13, piel); r(12, 7, 12, 3, luz);
+  r(8, 1, 17, 4, pelo); r(10, 0, 14, 1, pelo); r(6, 3, 5, 6, pelo); r(5, 6, 3, 8, pelo); r(24, 3, 3, 5, pelo); r(26, 6, 1, 5, pelo); r(14, 5, 8, 1, pelo); r(11, 1, 10, 1, brillo); r(9, 3, 6, 1, brillo); r(17, 3, 6, 1, brillo); r(4, 13, 4, 7, piel); r(5, 15, 2, 3, sombra);
+  r(7, 20, 2, 6, barba); r(8, 25, 3, 4, barba); r(10, 28, 14, 3, barba); r(23, 25, 3, 4, barba); r(25, 21, 1, 5, barba); r(13, 21, 11, 1, barba); r(12, 22, 1, 4, barba); r(24, 22, 1, 4, barba); r(12, 28, 10, 1, barbaLuz); r(13, 30, 8, 1, barbaLuz);
+  r(18, 17, 4, 3, luz); r(17, 18, 1, 2, sombra); r(18, 20, 4, 1, sombra);
+  const gafas = y => { r(6, y, 5, 1, oro); r(18, y, 2, 1, oro); r(18, y + 2, 2, 1, oro); for (const x of [11, 20]) { r(x - 1, y - 1, 9, 5, oro); r(x, y + 4, 7, 1, oro); r(x + 1, y + 5, 5, 1, oro); r(x, y, 7, 4, '#1d2140'); r(x + 1, y + 4, 5, 1, '#3a2f66'); r(x, y + 3, 7, 1, '#4b3a7c'); r(x + 1, y, 3, 1, '#9fe0ff'); r(x + 1, y + 1, 1, 1, '#9fe0ff'); } };
+  if (panico) { ojos(r, gesto, 14, '#4b3426', pelo, 2); gafas(5); r(15, 23, 8, 4, TINTA); r(16, 23, 6, 1, '#fff'); return; }
+  r(11, 10, 6, 2, pelo); r(20, 10, 6, 2, pelo); gafas(13);
+  if (gesto === 'feliz') { r(14, 23, 10, 1, '#b5574f'); r(15, 24, 8, 2, '#fff'); r(16, 26, 6, 1, '#b5574f'); } else { r(15, 24, 7, 1, '#a8504a'); r(21, 23, 3, 1, '#a8504a'); r(18, 25, 4, 1, sombra); }
+};
+
 const ROPA = {
+  david: { abrigo: '#6e4427', luz: '#8d5c37', manga: '#5d3820', pantalon: '#39507f', bota: '#2b2024' },
   fran: { abrigo: '#d8232f', luz: '#f2505a', manga: '#bd1b28', pantalon: '#1f2f5c', bota: '#2b2433' },
   alberto: { abrigo: '#f4ede1', luz: '#ffffff', manga: '#e6dccd', pantalon: '#41608f', bota: '#8a5230' },
   sergio: { abrigo: '#efe5cf', luz: '#fffaf0', manga: '#ded1b6', pantalon: '#54507a', bota: '#33254d' },
@@ -119,6 +133,7 @@ function detalles(r, q, y) {
     r(12, y - 2, 19, 3, '#fffaf0'); r(13, y, 4, 1, '#3f3e4d'); r(22, y - 1, 4, 1, '#c8573c');
   } else if (q === 'fran') { r(14, y + 4, 15, 2, '#fff'); r(14, y + 6, 15, 2, '#1f2f5c'); r(14, y + 8, 15, 1, '#ffc23d'); r(12, y - 3, 19, 4, '#6f8fb4'); r(14, y - 3, 6, 1, '#a9c0da'); r(24, y, 4, 7, '#5d7da3'); }
   else if (q === 'sergio') { r(13, y - 2, 17, 2, '#7d426b'); r(23, y + 3, 1, 5, '#54406b'); r(24, y + 3, 3, 1, '#54406b'); r(21, y + 7, 3, 2, '#54406b'); }
+  else if (q === 'david') { r(20, y, 6, 9, '#fff8ea'); r(12, y - 3, 19, 4, '#ecdfc2'); r(13, y - 2, 6, 1, '#cdbb95'); r(19, y, 2, 6, '#ecdfc2'); r(26, y, 2, 6, '#ecdfc2'); r(14, y + 10, 15, 2, '#3f2616'); r(15, y + 4, 3, 2, '#ffcf5a'); }
   else { r(12, y - 2, 19, 3, '#5a576d'); r(21, y + 1, 1, 6, '#c9c6d8'); r(25, y + 1, 1, 5, '#c9c6d8'); r(23, y + 8, 5, 1, '#2a2834'); }
 }
 
@@ -163,7 +178,7 @@ const dibujaDormido = () => recorta(lienzo(ALTO, ANCHO, (r, g) => { g.translate(
 
 const PERSONAJES = { caballito: {}, dormido: dibujaDormido() };
 for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES.caballito[paso] = dibujaCaballito(paso);
-for (const q of ['alberto', 'manza', 'sergio', 'fran']) {
+for (const q of ['alberto', 'manza', 'sergio', 'fran', 'david']) {
   PERSONAJES[q] = {};
   for (const gesto of ['normal', 'panico', 'feliz']) for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
   if (q === 'alberto') for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q]['fumado' + paso] = dibujaPersonaje(q, paso, 'fumado');

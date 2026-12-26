@@ -35,6 +35,15 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
+## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
+- Se abre al superar las otras tres al menos una vez (`PREVIAS`, `finalAbierta()` en `nucleo.js`); hasta entonces, candado en el menú. Atajo para probar: 7 toques seguidos en el candado (no la desbloquea).
+- El jugador es David, el guaperas: gafas de aviador, cazadora de piloto, media sonrisa y obsesión con su pelo. Conduce un eléctrico negro visto por detrás (diseño propio, sin logotipos ni nombre de marca). Se arrastra para moverse y dispara solo.
+- Cinco sectores (`SECTORES`) de oleadas en formación: chips, aviones con estelas, gorros de papel de plata, antenas y Tierras planas. Los bulos se endurecen (`DUREZA`) a la vez que el coche mejora.
+- Al acabar cada sector un amigo monta su mejora (`MEJORAS`), ligada a su forma de ser: Manza, con prisa, dobla la cadencia; Alberto, tardón, pone misiles que llegan tarde pero llegan; Sergio, un cañón de ronquidos (tocar con la barra llena); Fran, un escudo intolerante.
+- La vida es la batería del coche. Caen pilas y dosis de refuerzo (disparo triple).
+- Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Es un personaje inventado: no darle nombre ni cara de nadie real.
+- Si se pierde, se puede seguir desde el mismo sector, sin opción a las medallas de batería y racha.
+
 ## Guías
 - Son demostraciones: la guía ejecuta la propia misión con escenas preparadas (`GUIAS.<id>.demos`) que se juegan solas, con un dedo que enseña el gesto y una frase corta. Nada de párrafos: máximo unas 12 palabras por escena.
 - Cada escena: `k` (qué explica), `t` (título), `x` (frase), `dur`, `prepara()` y `cada(T, D)`, que mueve el dedo `D`. `congela()` guarda y restaura la partida en pausa.
@@ -46,6 +55,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Manza: cascos negros, barba canosa, sudadera negra. Alberto: tupé negro, barba corta, sonrisa, forro polar blanco estampado.
 - Sergio: pelo muy corto con canas, barba cerrada oscura, camiseta crema de cuello morado (sin texto).
 - Fran: flequillo de lado, cara redonda, barba corta, sonrisa, bufanda azul y chaqueta de esquí roja de los setenta con franjas.
+- David: pelo corto oscuro hacia atrás, cejas marcadas, barba corta, gafas de aviador y cazadora marrón con cuello claro.
 - Los personajes son caricaturas de personas reales. NO subir sus fotos: el repositorio es público. Solo el dibujo final.
 - Habrá más misiones. No repetir la mecánica de una misión en otra.
 - La rama `primera-version` se publica sola en GitHub Pages: avisar a Sergio antes de subir.
@@ -55,7 +65,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/escenario.js`: obstáculos, autobús, cielo y ciudad.
 - `js/musica.js`: canción y efectos.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
-- `js/mision-bus.js`, `js/mision-hotel.js` y `js/mision-esqui.js`: las misiones. La dificultad está al principio de cada una.
+- `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
 - `js/guia.js`: reproductor de las guías.
 - `js/menu.js`: portada y selección de misiones; arranca el juego.
 - `sw.js`: juego sin conexión. Si se añade un archivo, incluirlo en `ARCHIVOS` y subir el número de `COPIA`.
