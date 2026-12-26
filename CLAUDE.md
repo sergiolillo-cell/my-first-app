@@ -24,11 +24,14 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Tres medallas (`MEDALLAS`): aguantar, no pasar de 3 vecinos y 15 aciertos seguidos.
 - El volumen de cada ronquido sube con su nivel. Todo sonido importante debe tener energía por encima de 400 Hz: los altavoces de móvil casi no reproducen los graves.
 
-## Misión 3: ¡Sin gluten! (eslalon)
+## Misión 3: ¡Sin gluten! (eslalon y jefe final)
 - El jugador es Fran, antes conocido como Paco, intolerante al gluten. Baja esquiando: se arrastra para girar y se toca (o se desliza hacia arriba) para saltar.
 - La comida con gluten (halo rojo) se esquiva o se salta y sube el medidor; la que no lleva (halo verde y marca) lo baja. A 100 pierde: corre a una cabina y la cabina despega. Humor de caca, sin escenas explícitas.
 - Turbo (`TURBO`): se carga con banderas, comida verde, rampas y saltos; con la barra llena, un toque en el aire lo gasta entero y arrasa con todo. Es una ventaja: con el gluten por encima de `APRETON` no carga y se vacía. NO hay pedos (descartados: ni gesto, ni sonido, ni chistes).
 - Hay puertas, rampas, barras gigantes que cruzan la pista, pinos y un camarero que suelta picos y luego va a por Fran (hay que saltarlo). El camarero gusta mucho: darle protagonismo.
+- Platos tapados (`DUDA`): se destapan al acercarse y hay que elegir. Piruetas (`TRUCO`): deslizar arriba volando desde una rampa; si se aterriza a medias, se cae. Alud de harina (`ALUD`): persigue unos segundos, cada frenazo lo acerca y cada bandera lo aleja.
+- Jefe final (`JEFE`): el camarero en moto de nieve con carrito de bollería. Reparte comida, avisa y embiste: saltarlo quita 1 y pillarlo con el turbo, 3. La meta espera a que caiga. Si se pierde contra él, se puede volver directo.
+- Tres medallas (`MEDALLAS`): llegar, no pasar nunca de `APRETON` y 3 piruetas.
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
