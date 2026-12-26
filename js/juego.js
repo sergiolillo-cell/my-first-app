@@ -11,23 +11,30 @@
   const margenDe = v => Math.max(-2, 9 - v * 1.8);       // segundos de sobra sin aplastar nada (cada aplastada suma 1)
   const PAUSA = { golpe: .75, tentacion: 1.15 };
   const DORMIDO = { dura: 5, suelo: .55, aire: .88, salto: .6 };   // segundos, velocidad en tierra y en el aire, y lo que le despierta cada salto
+  const FUMADO = { dura: 5.5, suelo: .5, aire: .85, separacion: 33 }; // Alberto va agarrado a la mochila; se le pasa antes si se aplasta otra cosa
   const CABALLITO = { dura: 3.6, velocidad: 1.6 };
   // Qué puede salir al aplastar cada tentación: [probabilidad, efecto]
   const SORTEO = {
     cafe: [[.45, 'caballito'], [.55, '+1']],
     cama: [[.55, 'dormido'], [.45, '+3']],
+    porro: [[.65, 'fumado'], [.35, '+3']],
     movil: [[.35, '-3'], [.65, '+2']],
     mando: [[.25, '-3'], [.25, 'caballito'], [.5, '+2']]
   };
   const CASTIGO = { movil: 'Un audio de siete minutos…', mando: '¡Que no había guardado!' };
   // Conversaciones: M = Manza, A = Alberto. Unos 13 caracteres por línea.
   const CHARLAS = [
+    // Alberto se mete con Manza
     ['M¡Venga, que se va!', 'ATranqui, cagaprisas'], ['M¡Corre, Alberto!', 'AYa está el agonías'], ['M¡No llegamos!', 'ALlevas así desde ayer'],
     ['M¡Siempre igual!', 'A¿Has dormido en la parada?'], ['M¡Que son menos cinco!', 'ASobra media hora'], ['ACagaprisas nivel experto'], ['ARespira, Manza, que te da algo'],
-    ['M¡Más rápido!', 'A¿Te persigue alguien?'], ['A¿Pusiste diez alarmas?', 'M¡Doce!'], ['ATú llegas pronto hasta tarde'], ['M¡El conductor nos mira!', 'ASalúdale, cagaprisas'], ['AEl bus no tiene alas, tío']
+    ['A¿Pusiste diez alarmas?', 'M¡Doce!'], ['M¡El conductor nos mira!', 'ASalúdale, cagaprisas'], ['AEl bus no tiene alas, tío'],
+    // Manza se mete con Alberto
+    ['MTu reloj es de adorno', 'AEs vintage'], ['M«Ya salgo», y estabas en la ducha', 'ASaliendo de la ducha'], ['MLlegas tarde hasta a tu cumple', 'AMe esperan siempre'],
+    ['M¿Cinco minutos de qué planeta?'], ['MTe cité una hora antes', 'APor eso vengo relajado'], ['MTortugas nos adelantan', 'ACagaprisas también'],
+    ['MNaciste con retraso', 'AY tú con el abrigo puesto'], ['M¡Tardón profesional!', 'A¡Agonías titulado!'], ['MEres la siesta con patas'], ['MContigo caduca hasta el forfait']
   ];
-  const AL_GANAR = ['«¿Ves? Sobraba tiempo, cagaprisas»', '«Tanto correr para esto»', '«Me daba tiempo a otro café»', '«Cagaprisas, que eres un cagaprisas»'];
-  const AL_PERDER = ['«Bueno, hay otro a las once»', '«Con tanta prisa me has liado»', '«Pues desayunamos, ¿no?»'];
+  const AL_GANAR = ['Alberto: «¿Ves? Sobraba tiempo, cagaprisas»', 'Alberto: «Tanto correr para esto»', 'Alberto: «Me daba tiempo a otro café»', 'Manza: «Un día te dejo en tierra, tardón»', 'Manza: «A la vuelta te cito ayer»'];
+  const AL_PERDER = ['Alberto: «Bueno, hay otro a las once»', 'Alberto: «Con tanta prisa me has liado»', 'Manza: «Te voy a regalar un reloj»', 'Manza: «La próxima vez voy con tu madre»'];
   const alAzar = l => l[Math.floor(Math.random() * l.length)];
 
   let W = 200, H = 400, suelo = 290, arriba = 0, escala = 1;
@@ -49,7 +56,7 @@
   // ---------- Partida ----------
   function nuevoViaje() {
     const v0 = velocidadDe(viaje), largo = v0 * 1.12 * TIEMPO_LIMPIO, lista = [];
-    const golpes = ['maleta', 'cono', 'valla', 'hielo'], tent = ['cama', 'cafe', 'movil', 'mando'];
+    const golpes = ['maleta', 'cono', 'valla', 'hielo'], tent = ['cama', 'cafe', 'movil', 'mando', 'porro'];
     const elige = l => l[Math.floor(Math.random() * l.length)];
     let d = v0 * 2.2, previo = '', n = 0;
     while (d < largo - v0 * 1.6) {
@@ -61,7 +68,7 @@
       d += v0 * (1 + .25 * d / largo) * (primero ? 2 : min + Math.random() * rango);
     }
     e = { d: 0, v0, v: v0, largo, lista, y: 0, vy: 0, ya: 0, vya: 0, rastro: [], tiempo: TIEMPO_LIMPIO + margenDe(viaje), parado: 0, inmune: 0,
-      racha: 0, mejorRacha: 0, aplastadas: 0, fallos: 0, trozos: [], textos: [], bocadillo: null, temblor: 0, tic: 99, picando: false, prox: viaje ? 2 : 3.5, cola: [], charlas: [], dormido: 0, caballito: 0 };
+      racha: 0, mejorRacha: 0, aplastadas: 0, fallos: 0, trozos: [], textos: [], bocadillo: null, temblor: 0, tic: 99, picando: false, prox: viaje ? 2 : 3.5, cola: [], charlas: [], dormido: 0, fumado: 0, caballito: 0 };
     e.total = e.tiempo;
   }
   function ve(s) { estado = s; tEstado = 0; $('pausa').hidden = s !== 'juego' && s !== 'pausa'; pintaBotones(); }
@@ -94,7 +101,7 @@
   }
   function aplasta(ob) {
     ob.vivo = false; e.racha++; e.mejorRacha = Math.max(e.mejorRacha, e.racha); e.aplastadas++;
-    e.vy = REBOTE; e.picando = false; e.temblor = .1; efecto(sortea(ob), ob.tipo);
+    e.vy = REBOTE; e.picando = false; e.temblor = .1; e.fumado = 0; efecto(sortea(ob), ob.tipo);
     polvo(ob.d - e.d + ob.o.w / 2, 14, '#ee8af0', ob.o.h / 2); Musica.aplasta(e.racha);
   }
 
@@ -107,6 +114,7 @@
   function dice(quien, texto) { e.cola = []; e.bocadillo = { quien, texto, t: .9 + texto.length * .05 }; }
   function efecto(ef, tipo) {
     if (ef === 'dormido' && e.dormido > 0) ef = '+1';
+    if (ef === 'fumado') { e.fumado = FUMADO.dura; e.dormido = 0; letrero('¡Va fumado!', '#ff9aa8'); dice('manza', '¡Tira eso, que no llegamos!'); e.cola = ['ANo corras tanto, cagaprisas']; Musica.castigo(); return; }
     if (ef === 'dormido') { e.dormido = DORMIDO.dura; letrero('¡Dormido!', '#ff9aa8'); dice('manza', '¡No me lo puedo creer!'); Musica.castigo(); return; }
     if (ef === '-3') { e.tiempo = Math.max(1, e.tiempo - 3); letrero('-3s', '#ff9aa8'); if (e.dormido <= 0) dice('alberto', CASTIGO[tipo]); Musica.castigo(); return; }
     puntos += 50 * Math.min(e.racha, 5);
@@ -132,16 +140,17 @@
     if (e.tiempo < 10) { Musica.modo('prisa'); const s = Math.ceil(e.tiempo); if (s !== e.tic && s > 0) { e.tic = s; Musica.tic(); } } else Musica.modo('juego');
     if (e.parado > 0) { e.parado -= dt; cae(dt); if (e.parado <= 0) e.inmune = .55; }
     else {
-      const lastre = e.caballito > 0 ? CABALLITO.velocidad : e.dormido > 0 ? (e.y > 0 ? DORMIDO.aire : DORMIDO.suelo) : 1;
+      const lastre = e.caballito > 0 ? CABALLITO.velocidad : e.dormido > 0 ? (e.y > 0 ? DORMIDO.aire : DORMIDO.suelo) : e.fumado > 0 ? (e.y > 0 ? FUMADO.aire : FUMADO.suelo) : 1, sep = e.fumado > 0 ? FUMADO.separacion : SEPARACION;
       const meta = e.v0 * (1 + .25 * e.d / e.largo) * lastre;
       if (e.dormido > 0) { if (e.y > 0) e.v = Math.max(e.v, meta); if ((e.dormido -= dt) <= 0) { letrero('¡Despierto!', '#7dffcf'); dice('alberto', '¿Ya hemos llegado?'); } }
+      if (e.fumado > 0) { if (e.y > 0) e.v = Math.max(e.v, meta); if ((e.fumado -= dt) <= 0) { letrero('¡Ya espabila!', '#7dffcf'); dice('alberto', 'Tengo un hambre…'); e.cola = ['M¡En el bus comes!']; } }
       if (e.caballito > 0 && (e.caballito -= dt) <= 0) { e.inmune = .9; e.rastro = []; e.ya = e.y; }
       e.v += (meta - e.v) * Math.min(1, dt * 7); e.d += e.v * dt;
-      e.rastro.push([e.d, e.y]); while (e.rastro.length > 1 && e.rastro[1][0] <= e.d - SEPARACION) e.rastro.shift();
-      const objetivo = e.caballito > 0 ? e.y : e.rastro[0][0] <= e.d - SEPARACION + 3 ? e.rastro[0][1] : 0;
+      e.rastro.push([e.d, e.y]); while (e.rastro.length > 1 && e.rastro[1][0] <= e.d - sep) e.rastro.shift();
+      const objetivo = e.caballito > 0 ? e.y : e.rastro[0][0] <= e.d - sep + 3 ? e.rastro[0][1] : 0;
       e.ya += (objetivo - e.ya) * Math.min(1, dt * 40); e.vya = 0;
       if (!e.bocadillo && e.cola.length) { const f = e.cola.shift(), cola = e.cola; dice(f[0] === 'M' ? 'manza' : 'alberto', f.slice(1)); e.cola = cola; }
-      if (!e.bocadillo && e.dormido <= 0 && e.caballito <= 0 && (e.prox -= dt) < 0) {
+      if (!e.bocadillo && e.dormido <= 0 && e.fumado <= 0 && e.caballito <= 0 && (e.prox -= dt) < 0) {
         if (!e.charlas.length) e.charlas = [...CHARLAS].sort(() => Math.random() - .5);
         e.prox = 2.5 + Math.random() * 2.5; e.cola = [...e.charlas.pop()];
       }
@@ -154,8 +163,8 @@
         break;
       }
     }
-    if (e.d >= e.largo) { ve('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; e.dormido = e.caballito = 0; }
-    else if (e.tiempo <= 0) { e.tiempo = 0; ve('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; e.dormido = e.caballito = 0; e.pulla = alAzar(AL_PERDER); }
+    if (e.d >= e.largo) { ve('subiendo'); Musica.claxon(); e.bocadillo = { quien: 'manza', texto: '¡LLEGAMOS!', t: 1.2 }; e.dormido = e.fumado = e.caballito = 0; }
+    else if (e.tiempo <= 0) { e.tiempo = 0; ve('derrota'); Musica.modo('menu'); Musica.claxon(); Musica.derrota(); marca(); e.bocadillo = { quien: 'manza', texto: '¡ALBERTOOO!', t: 99 }; e.dormido = e.fumado = e.caballito = 0; e.pulla = alAzar(AL_PERDER); }
   }
   function cae(dt) { if (e.ya > 0) { e.vya += GRAVEDAD * dt; e.ya = Math.max(0, e.ya - e.vya * dt); } }
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
@@ -198,6 +207,14 @@
     g.drawImage(PERSONAJES.dormido, Math.floor(x - 72), Math.floor(suelo - y - 37));
     g.fillStyle = TINTA; g.fillRect(Math.floor(x - 17), Math.floor(suelo - y - 17), 9, 5); g.fillStyle = '#4a4759'; g.fillRect(Math.floor(x - 17), Math.floor(suelo - y - 16), 9, 3);
     for (let i = 0; i < 3; i++) { const f = (t * .7 + i / 3) % 1; txt('z', x - 34 - f * 22, suelo - y - 40 - f * 26, '#d8fbff', 8); }
+  }
+  // Brazo de Alberto tirando de la mochila de Manza, y humo
+  function agarrado(ax, mx) {
+    const x0 = ax + 6, x1 = mx - 11, y0 = suelo - e.ya - 17, y1 = suelo - e.y - 15, n = x1 - x0;
+    for (const [c, m] of [[TINTA, 1], ['#e6dccd', 0]]) { g.fillStyle = c; for (let i = -m; i <= n + m; i++) g.fillRect(x0 + i, Math.round(y0 + (y1 - y0) * i / n) - m, 1, 4 + 2 * m); }
+    g.fillStyle = '#e3a37d'; g.fillRect(x1 - 2, Math.round(y1) - 1, 5, 5);
+    for (let i = 0; i < 7; i++) { const f = (t * .45 + i / 7) % 1, s = 2 + Math.floor(f * 5); g.globalAlpha = .75 * (1 - f); g.fillStyle = i % 2 ? '#e4ecdf' : '#b9cdb8'; g.fillRect(Math.floor(ax + 15 - f * 40 + Math.sin(f * 9 + i) * 4), Math.floor(suelo - e.ya - 30 - f * 44), s, s); }
+    g.globalAlpha = 1;
   }
   function aCaballito(x, y, paso) {
     g.fillStyle = 'rgba(23,11,43,.3)'; g.fillRect(Math.floor(x - 14), suelo + 1, 28, 3);
@@ -244,15 +261,16 @@
       g.drawImage(ob.o.dibujo, x - 1, suelo - ob.o.h - 1 + 1 - Math.max(0, sube));
       if (tent) { const fx = x + Math.floor(ob.o.w / 2), fy = suelo - ob.o.h - 15 + Math.round(Math.sin(t * 8) * 2); if (ob.o.riesgo) { txt('?', fx + 1, fy - 3, '#ffe06b'); continue; } g.fillStyle = TINTA; g.fillRect(fx - 5, fy - 1, 11, 5); g.fillRect(fx - 3, fy + 3, 7, 3); g.fillRect(fx - 1, fy + 5, 3, 3); g.fillStyle = '#ff8af0'; g.fillRect(fx - 4, fy, 9, 3); g.fillRect(fx - 2, fy + 3, 5, 2); g.fillRect(fx, fy + 5, 1, 2); }
     }
-    const mx = enX(), ax = mx - SEPARACION, fase = d => Math.floor(d / 13) % 4;
+    const mx = enX(), ax = mx - (e.fumado > 0 ? FUMADO.separacion : SEPARACION), fase = d => Math.floor(d / 13) % 4;
     // los bocadillos van detrás de los personajes, para no tapar el juego
     if (e.bocadillo && !llegada) { const m = e.bocadillo.quien === 'manza'; const alto = e.caballito > 0 ? 85 : !m && e.dormido > 0 ? 40 : 55; globo(e.bocadillo, m ? mx : e.caballito > 0 ? mx - 14 : ax, suelo - (m || e.caballito > 0 ? e.y : e.ya) - alto); }
     const panico = e.tiempo < 10 || e.parado > 0;
     if (estado === 'juego' || estado === 'pausa') {
       const pie = e.parado > 0 ? 'quieto' : null;
-      if (e.dormido > 0) dormilon(mx, e.ya); else if (e.caballito <= 0) persona('alberto', ax, e.ya, pie || (e.ya > 2 ? 'salto' : fase(e.d + 20)), 'normal');
-      if (e.caballito > 0) aCaballito(mx, e.y, e.y > 0 ? 'salto' : fase(e.d)); else if (!(e.inmune > 0 && t % .16 < .07)) persona('manza', mx, e.y, e.y > 0 ? 'salto' : pie || fase(e.d), panico || e.dormido > 0 ? 'panico' : 'normal');
-      if ((panico || e.dormido > 0) && e.caballito <= 0 && e.parado <= 0) { g.fillStyle = '#8df0ff'; const s = Math.floor(t * 12) % 4; g.fillRect(mx - 19 - s, Math.floor(suelo - e.y - 48 + s), 2, 3); g.fillRect(mx + 17 + s, Math.floor(suelo - e.y - 50 + s), 2, 3); }
+      if (e.dormido > 0) dormilon(mx, e.ya); else if (e.caballito <= 0) persona('alberto', ax, e.ya, pie || (e.ya > 2 ? 'salto' : fase(e.d + 20)), e.fumado > 0 ? 'fumado' : 'normal');
+      if (e.caballito > 0) aCaballito(mx, e.y, e.y > 0 ? 'salto' : fase(e.d)); else if (!(e.inmune > 0 && t % .16 < .07)) persona('manza', mx, e.y, e.y > 0 ? 'salto' : pie || fase(e.d), panico || e.dormido > 0 || e.fumado > 0 ? 'panico' : 'normal');
+      if (e.fumado > 0) agarrado(ax, mx);
+      if ((panico || e.dormido > 0 || e.fumado > 0) && e.caballito <= 0 && e.parado <= 0) { g.fillStyle = '#8df0ff'; const s = Math.floor(t * 12) % 4; g.fillRect(mx - 19 - s, Math.floor(suelo - e.y - 48 + s), 2, 3); g.fillRect(mx + 17 + s, Math.floor(suelo - e.y - 50 + s), 2, 3); }
     } else if (estado === 'subiendo') {
       // corren hasta la puerta y suben de uno en uno
       const puerta = busX + 80, xm = Math.min(puerta, mx + tEstado * 130), xa = Math.min(puerta, ax + tEstado * 130);
@@ -270,8 +288,8 @@
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && tEstado < 1.6 && !(viaje === 0 && ayuda)) { txt(`Viaje ${viaje + 1}`, W / 2, suelo - 150, '#ffe9a8', 16); }
     if (estado === 'pausa') { panel(suelo - 170, 66); txt('Pausa', W / 2, suelo - 152, '#e2364f', 16, 'center', null); txt('Toca para seguir', W / 2, suelo - 124, '#2a1b4d', 8, 'center', null); }
-    if (estado === 'victoria' && tEstado > .9) fin('¡A la nieve!', `Os sobran ${Math.ceil(e.tiempo)} segundos. Alberto: ${e.pulla}`, 'Siguiente viaje');
-    if (estado === 'derrota' && tEstado > 1.3) fin('Se ha ido', `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino. Alberto: ${e.pulla}`, 'Otra vez');
+    if (estado === 'victoria' && tEstado > .9) fin('¡A la nieve!', `Os sobran ${Math.ceil(e.tiempo)} segundos. ${e.pulla}`, 'Siguiente viaje');
+    if (estado === 'derrota' && tEstado > 1.3) fin('Se ha ido', `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino. ${e.pulla}`, 'Otra vez');
   }
   function consejo() {
     const s = e.lista.find(o => o.vivo && o.d > e.d - 10); if (!s || s.n > 3) return;

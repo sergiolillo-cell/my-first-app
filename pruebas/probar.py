@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.evaluate('JUEGO.toca(); JUEGO.avanza(1.6)'); foto('2-inicio')
     pg.evaluate("()=>{const J=JUEGO;J.viaje(0);const o=J.e.lista[1];J.e.lista[0].vivo=false;while(o.d-J.e.d>J.e.v*.2+10)J.avanza(1/120);J.toca();J.avanza(.3)}"); foto('3-salto')
     pg.evaluate("()=>{const J=JUEGO;J.viaje(1);J.e.lista.forEach((o,i)=>{if(o.o.tipo!=='tentacion'&&i<9)o.vivo=false});for(let i=0;i<2400&&!J.e.parado;i++)J.avanza(1/120);J.avanza(.5)}"); foto('4-distraido')
-    for n, ef in [('10-dormido', 'dormido'), ('11-caballito', 'caballito')]:
+    for n, ef in [('10-dormido', 'dormido'), ('11-caballito', 'caballito'), ('14-fumado', 'fumado')]:
         pg.evaluate("ef=>{const J=JUEGO;J.viaje(1);J.e.lista.splice(0,3);J.avanza(1);J.efecto(ef,'cama');J.avanza(1.3)}", ef); foto(n)
     pg.evaluate("()=>{const J=JUEGO;J.viaje(1);J.e.lista.length=0;J.e.prox=0;for(let i=0;i<2400;i++){J.avanza(1/120);if(J.e.bocadillo?.quien==='alberto')break}J.avanza(.1)}"); foto('12-pulla')
     print('partidas (viaje, error):')

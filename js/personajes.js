@@ -18,11 +18,12 @@ function contorno(c, color = TINTA) {
   });
 }
 
-// gesto: 'normal' | 'panico' | 'feliz' | 'dormido'. Caja de 30x32, tres cuartos mirando a la derecha.
+// gesto: 'normal' | 'panico' | 'feliz' | 'dormido' | 'fumado'. Caja de 30x32, tres cuartos mirando a la derecha.
 // Caricaturas hechas a mano a partir de los rasgos de cada uno (las fotos no se guardan en el proyecto).
 function ojos(r, gesto, y, iris, ceja, grosor) {
   const x1 = 12, x2 = 20;
   if (gesto === 'dormido') { r(x1, y + 2, 5, 1, TINTA); r(x2, y + 2, 5, 1, TINTA); r(x1, y - 3, 5, grosor, ceja); r(x2, y - 3, 5, grosor, ceja); return; }
+  if (gesto === 'fumado') { for (const x of [x1, x2]) { r(x, y - 1, 5, 2, '#c17f5e'); r(x, y + 1, 5, 2, '#ffd3cf'); r(x + 2, y + 1, 2, 1, iris); r(x, y + 3, 5, 1, '#c17f5e'); r(x, y - 4, 5, grosor, ceja); } return; }
   const panico = gesto === 'panico';
   for (const x of [x1, x2]) { r(x, y - (panico ? 1 : 0), 5, panico ? 5 : 3, '#fff'); r(x, y - (panico ? 1 : 0), 5, 1, '#5b3a35'); r(x + 2, y, 2, 3, iris); r(x + 2, y + 1, 2, 1, TINTA); r(x + 3, y, 1, 1, '#fff'); }
   if (panico) { r(x1, y - 4, 2, grosor, ceja); r(x1 + 2, y - 5, 4, grosor, ceja); r(x2, y - 5, 3, grosor, ceja); r(x2 + 3, y - 4, 2, grosor, ceja); }
@@ -43,6 +44,7 @@ const CABEZAS = {
     r(18, 14, 1, 4, sombra); r(18, 17, 4, 3, luz); r(17, 18, 1, 2, sombra); r(18, 20, 4, 1, sombra);
     r(10, 19, 3, 2, '#e8937a');
     if (gesto === 'dormido') { r(16, 24, 5, 2, '#8d3b35'); }
+    else if (gesto === 'fumado') { r(15, 23, 7, 1, '#b5574f'); r(14, 22, 1, 1, '#b5574f'); r(20, 23, 4, 2, '#e9d9b8'); r(24, 22, 5, 3, '#fff8ea'); r(29, 22, 2, 3, '#ff7a2f'); }
     else if (gesto === 'panico') { r(15, 23, 7, 4, TINTA); r(16, 23, 5, 1, '#fff'); }
     else { r(13, 22, 11, 1, '#b5574f'); r(14, 23, 9, 2, '#fff'); r(15, 25, 7, 1, '#b5574f'); if (gesto === 'feliz') { r(14, 25, 9, 1, '#fff'); r(15, 26, 7, 1, '#b5574f'); } }
   },
@@ -120,5 +122,6 @@ for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES.caballito[paso] =
 for (const q of ['alberto', 'manza']) {
   PERSONAJES[q] = {};
   for (const gesto of ['normal', 'panico', 'feliz']) for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q][gesto + paso] = dibujaPersonaje(q, paso, gesto);
+  if (q === 'alberto') for (const paso of [0, 1, 2, 3, 'salto', 'quieto']) PERSONAJES[q]['fumado' + paso] = dibujaPersonaje(q, paso, 'fumado');
   PERSONAJES[q].cara = contorno(lienzo(30, 32, r => CABEZAS[q](r, 'normal')));
 }

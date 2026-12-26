@@ -1,5 +1,5 @@
 // Permite jugar sin conexión. Primero busca en la red (así llegan las novedades) y, si falla, usa la copia guardada.
-const COPIA = 'bus-v2';
+const COPIA = 'bus-v3';
 const ARCHIVOS = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest', 'js/personajes.js', 'js/escenario.js',
   'js/musica.js', 'js/juego.js', 'fuentes/press-start-2p.woff2', 'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
