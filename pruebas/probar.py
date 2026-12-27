@@ -145,6 +145,15 @@ with sync_playwright() as p:
     toca(5); pg2.mouse.move(200, 500); pg2.mouse.down(); pg2.mouse.move(250, 500, steps=4); pg2.wait_for_timeout(500); pg2.mouse.up(); x = pg2.evaluate("ESQUI.e.x-(ESQUI.bordes[0]+ESQUI.bordes[1])/2"); pg2.touchscreen.tap(200, 500); pg2.wait_for_timeout(150); print('esquí: gira', x > 5, 'salta', pg2.evaluate("ESQUI.e.saltado")); pg2.evaluate("ve('menu')"); pg2.wait_for_timeout(200)
     toca(3); print('hotel:', pg2.evaluate("escena===ESCENAS.hotel")); c = pg2.evaluate("HOTEL.mano().map(v=>v*escala)"); m = pg2.evaluate("(()=>{const [x,y]=HOTEL.cabeza('manza'),[a,b]=HOTEL.mano();return [(a-x)/HOTEL.L.tiron*escala,(b-y)/HOTEL.L.tiron*escala]})()")
     pg2.mouse.move(*c); pg2.mouse.down(); pg2.mouse.move(c[0] + m[0], c[1] + m[1], steps=5); pg2.mouse.up(); pg2.wait_for_timeout(900); print('tiro real:', pg2.evaluate("[HOTEL.e.tirado,HOTEL.e.callados]"))
+    # Menú con la pantalla de un iPhone: arrastrar desplaza y no abre misiones; tocar sí las abre
+    pg3 = nav.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=3, has_touch=True).new_page(); pg3.on('pageerror', lambda x: errores.append(str(x))); pg3.goto(url); pg3.wait_for_function('window.LISTO'); pg3.wait_for_timeout(300); cdp = pg3.context.new_cdp_session(pg3)
+    def arrastra(y0, y1):
+        P = lambda y: [{'x': 195, 'y': y}]; cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': P(y0)})
+        for i in range(1, 9): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': P(y0 + (y1 - y0) * i / 8)}); pg3.wait_for_timeout(16)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg3.wait_for_timeout(1200)
+    for y0, y1, llega in [(560, 200, 'ESCENAS.menu.desplazado>30'), (300, 316, 'true'), (250, 640, 'ESCENAS.menu.desplazado<1')]:
+        arrastra(y0, y1); ok = pg3.evaluate(f'[escena===ESCENAS.menu,{llega}]'); print('menú, arrastrar', y0, y1, ok); assert all(ok)
+    z = pg3.evaluate('(()=>{const z=zonas[3];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]})()'); pg3.touchscreen.tap(*z); pg3.wait_for_timeout(300); ok = pg3.evaluate('escena===ESCENAS.hotel'); print('menú, tocar abre la misión:', ok); assert ok
     # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'

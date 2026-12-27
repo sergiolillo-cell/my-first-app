@@ -105,12 +105,23 @@ const punto = ev => [ev.clientX / escala, ev.clientY / escala];
 function pulsaEn(x, y, id) {
   if (!escena) return;
   Musica.arranca();
-  const z = zonas.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-  if (z) { Musica.tic(); z.accion(); } else if (!pausado && escena.pulsa) escena.pulsa(x, y, id);
+  // Los botones se activan al soltar, y solo si el dedo no se ha movido: así arrastrar para desplazarse no abre nada
+  const z = zonaEn(x, y);
+  if (z) presion = { x, y, id, escena };
+  if ((!z || escena.arrastra) && !pausado && escena.pulsa && escena.pulsa(x, y, id) === 'frena') presion = null;
+}
+let presion = null;
+const zonaEn = (x, y) => zonas.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h), HOLGURA = 9;     // holgura en píxeles reales de pantalla
+function sueltaEn(x, y, id, cancelado) {
+  const p = presion; if (p && p.id === id) presion = null;
+  if (escena && escena.suelta && (!p || p.id !== id || escena.arrastra)) escena.suelta(x, y, id);
+  if (!p || p.id !== id || cancelado || p.escena !== escena || Math.hypot(x - p.x, y - p.y) * escala > HOLGURA) return;
+  const z = zonaEn(p.x, p.y); if (z) { Musica.tic(); z.accion(); }
 }
 pantalla.addEventListener('pointerdown', ev => { ev.preventDefault(); try { pantalla.setPointerCapture(ev.pointerId); } catch {} pulsaEn(...punto(ev), ev.pointerId); });
-pantalla.addEventListener('pointermove', ev => { if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev), ev.pointerId); });
-for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => { if (escena && escena.suelta) escena.suelta(...punto(ev), ev.pointerId); });
+pantalla.addEventListener('pointermove', ev => { if (presion && presion.id === ev.pointerId) { const [x, y] = punto(ev); if (Math.hypot(x - presion.x, y - presion.y) * escala > HOLGURA) presion = { ...presion, x: -99, y: -99 }; } if (!pausado && escena && escena.mueve) escena.mueve(...punto(ev), ev.pointerId); });
+for (const n of ['pointerup', 'pointercancel']) pantalla.addEventListener(n, ev => sueltaEn(...punto(ev), ev.pointerId, n === 'pointercancel'));
+pantalla.addEventListener('wheel', ev => { ev.preventDefault(); if (escena && escena.rueda) escena.rueda(ev.deltaY / escala); }, { passive: false });
 for (const n of ['touchend', 'pointerup', 'click']) addEventListener(n, () => Musica.arranca(true), { passive: true });
 document.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 addEventListener('contextmenu', ev => ev.preventDefault());
@@ -134,6 +145,7 @@ let antes = 0, resto = 0;
 function paso(dt) { if (!pausado) { t += dt; escena.paso(dt); } }
 function pinta() {
   zonas = []; escena.pinta();
+  if (presion) { const z = zonaEn(presion.x, presion.y); if (z) { g.globalAlpha = .22; caja(z.x, z.y, z.w, z.h, '#fff'); g.globalAlpha = 1; } }
   if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
   pintaRotulo();
   $('pausa').hidden = !(escena.jugando && escena.jugando());

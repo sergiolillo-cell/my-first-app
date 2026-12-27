@@ -41,18 +41,33 @@
     caja(x + 4, y + h - 22, 46, 18, TINTA); caja(x + 5, y + h - 21, 44, 16, '#ffc23d'); caja(x + 5, y + h - 8, 44, 3, '#d9901f'); txt('Guía', x + 27, y + h - 17, '#2a1b4d', 8, 'center', null);
     zonas.push({ x: x - 2, y: y + h - 30, w: 58, h: 32, accion: () => abreGuia(m.id) }); zonas.push({ x, y, w, h, accion: () => ve(m.id), principal: m.id === 'bus' });
   }
+  // Desplazamiento: sigue al dedo, conserva la inercia y rebota en los extremos
+  const S = { y: 0, v: 0, max: 0, dedo: null };
   ESCENAS.menu = {
-    entra() { Musica.modo('menu'); }, paso() {},
+    arrastra: true, get desplazado() { return S.y; }, get maximo() { return S.max; },
+    entra() { Musica.modo('menu'); S.v = 0; S.dedo = null; },
+    pulsa(x, y, id) { if (S.dedo) return; const corria = Math.abs(S.v) > 40; S.dedo = { id, y, ult: y, de: S.y, vivo: false }; S.v = 0; if (corria) return 'frena'; },
+    mueve(x, y, id) { const d = S.dedo; if (!d || d.id !== id) return; if (!d.vivo && Math.abs(y - d.y) * escala < 6) return; if (!d.vivo) { d.vivo = true; d.y = y; } const q = d.de - (y - d.y), fuera = q < 0 ? q : q > S.max ? q - S.max : 0; S.y = q - fuera * .65; d.ult = y; },
+    suelta(x, y, id) { if (S.dedo && S.dedo.id === id) S.dedo = null; },
+    rueda(dy) { S.y = Math.max(0, Math.min(S.max, S.y + dy)); S.v = 0; },
+    paso(dt) {
+      if (S.dedo) { const v = (S.y - (S.dedo.antes ?? S.y)) / dt; S.dedo.antes = S.y; S.v += (v - S.v) * Math.min(1, dt * 14); return; }
+      S.y += S.v * dt; S.v *= Math.exp(-dt * 4.5); if (Math.abs(S.v) < 3) S.v = 0;
+      const tope = Math.max(0, Math.min(S.max, S.y)); if (tope !== S.y) { S.v *= Math.exp(-dt * 16); S.y += (tope - S.y) * Math.min(1, dt * 11); if (Math.abs(tope - S.y) < .3) S.y = tope; }
+    },
     pinta() {
       g.drawImage(cielo(W, H, .4 + Math.sin(t * .1) * .1), 0, 0);
       const ancha = W > H, k = -Math.floor(t * 6 % 400); for (let x = k; x < W; x += 400) g.drawImage(MONTES_LEJOS, x, H - 150);
-      caja(0, H - 32, W, 32, '#f4ecff'); caja(0, H - 32, W, 3, '#ffffff');
+      
       g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const s = i % 5 ? 1 : 2; g.fillRect(Math.floor((i * 53.7 + Math.sin(t + i) * 8 + W) % W), Math.floor((i * 91.3 + t * (14 + i % 4 * 8)) % H), s, s); }
-      const w = ancha ? Math.floor((W - 34) / 2) : Math.min(196, W - 20), amigos = !ancha && H - arriba > 372, ty = arriba + 12, cx = ancha ? W * .25 : W / 2;
+      const w = ancha ? Math.floor((W - 34) / 2) : Math.min(196, W - 20), amigos = !ancha && H - arriba > 372, sy = Math.round(S.y), ty = arriba + 12 - sy, cx = ancha ? W * .25 : W / 2;
       if (ancha) txt('¡A la nieve!', 12, ty - 2, '#ffe06b', 16, 'left'); else if (H - arriba > 420) { txt('¡A la', cx, ty + 4, '#fff4e0', 24); txt('nieve!', cx, ty + 32, '#ffe06b', 24); } else txt('¡A la nieve!', 10, ty, '#ffe06b', W > 230 ? 16 : 8, 'left');
-      const y0 = ancha ? arriba + 34 : ty + (H - arriba > 420 ? 68 : 30), libre = H - y0 - (ancha ? 8 : amigos ? 76 : 10), filas = ancha ? 2 : 4, h = Math.floor(Math.min(84, libre / filas - 7)), hueco = Math.min(14, Math.floor((libre - h * filas) / filas));
-      if (amigos) { const py = H - (ancha ? 24 : 16), px = ancha ? cx : W / 2; ['alberto', 'manza', 'david', 'sergio', 'fran'].map((q, i) => [q, (i - 2) * Math.min(44, (W - 24) / 5)]).forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = q === 'manza' ? Math.abs(Math.sin(t * 6)) * 4 : 0; caja(px + dx - 12, py, 24, 3, '#c5b5ea'); g.drawImage(s, Math.floor(px + dx - 24), Math.floor(py - 56 - b)); }); }
+      const y0 = ancha ? arriba + 34 - sy : ty + (H - arriba > 420 ? 68 : 30), filas = ancha ? 2 : 4, h = 88, hueco = 12, fin = y0 + sy + filas * (h + hueco) + (amigos ? 72 : 6); S.max = Math.max(0, fin - H);
+      const nieve = Math.max(H, fin) - 32 - sy; caja(0, nieve, W, Math.max(32, H - nieve), '#f4ecff'); caja(0, nieve, W, 3, '#ffffff');
+      if (amigos) { const py = Math.max(H, fin) - 16 - sy, px = ancha ? cx : W / 2; ['alberto', 'manza', 'david', 'sergio', 'fran'].map((q, i) => [q, (i - 2) * Math.min(44, (W - 24) / 5)]).forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = q === 'manza' ? Math.abs(Math.sin(t * 6)) * 4 : 0; caja(px + dx - 12, py, 24, 3, '#c5b5ea'); g.drawImage(s, Math.floor(px + dx - 24), Math.floor(py - 56 - b)); }); }
       MISIONES.forEach((m, i) => tarjeta(m, Math.floor(ancha ? 12 + (i % 2) * (w + 10) : (W - w) / 2), Math.floor(y0 + (ancha ? i >> 1 : i) * (h + hueco)), Math.floor(w), h));
+      // barra de posición, solo si hay más contenido del que cabe
+      if (S.max > 0) { const a = H - arriba - 24, b = Math.max(24, a * H / (H + S.max)), q = arriba + 12 + (a - b) * Math.max(0, Math.min(1, S.y / S.max)); caja(W - 5, arriba + 12, 2, a, 'rgba(255,244,224,.25)'); caja(W - 6, q, 4, b, '#ffe06b'); }
     }
   };
   arrancaJuego();

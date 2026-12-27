@@ -40,6 +40,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - El jugador es David, el guaperas: gafas de aviador, cazadora de piloto, media sonrisa y obsesión con su pelo. Conduce un eléctrico negro visto por detrás (diseño propio, sin logotipos ni nombre de marca). Se arrastra para moverse y dispara solo.
 - Cinco sectores (`SECTORES`) de oleadas en formación: chips, aviones con estelas, gorros de papel de plata, antenas y Tierras planas. Los bulos se endurecen (`DUREZA`) a la vez que el coche mejora.
 - Al acabar cada sector un amigo monta su mejora (`MEJORAS`), ligada a su forma de ser: Manza, con prisa, dobla la cadencia; Alberto, tardón, pone misiles que llegan tarde pero llegan; Sergio, un cañón de ronquidos (tocar con la barra llena); Fran, un escudo intolerante.
+- La zona de abajo es para el coche y el dedo: nada de bocadillos ni avisos ahí. David habla en un rótulo de una línea bajo el marcador (20 letras como mucho) y calla con el jefe.
 - La vida es la batería del coche. Caen pilas y dosis de refuerzo (disparo triple).
 - Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Es un personaje inventado: no darle nombre ni cara de nadie real.
 - Si se pierde, se puede seguir desde el mismo sector, sin opción a las medallas de batería y racha.
@@ -57,6 +58,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Fran: flequillo de lado, cara redonda, barba corta, sonrisa, bufanda azul y chaqueta de esquí roja de los setenta con franjas.
 - David: pelo corto oscuro hacia atrás, cejas marcadas, barba corta, gafas de aviador y cazadora marrón con cuello claro.
 - Los personajes son caricaturas de personas reales. NO subir sus fotos: el repositorio es público. Solo el dibujo final.
+- Los botones se activan al soltar el dedo y solo si no se ha movido (`presion`, `HOLGURA` en `nucleo.js`). El menú se desplaza arrastrando.
 - Habrá más misiones. No repetir la mecánica de una misión en otra.
 - La rama `primera-version` se publica sola en GitHub Pages: avisar a Sergio antes de subir.
 
