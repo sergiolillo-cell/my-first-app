@@ -37,7 +37,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 
 ## Misión 4: ¡Guerra de bolas! (batalla de cartas en tiempo real)
 - Los cinco amigos contra un grupo de pijos (Borja, Cayetana, Pelayo y Tristán, inventados) por la mesa del bar. Se arrastra una carta al campo (o se toca y luego se toca el sitio) y el personaje pelea solo.
-- El campo mide siempre 200 x 300 unidades y se adapta al dibujar: las reglas no dependen de la pantalla. Dos fuertes, un río y dos puentes. Tres minutos; en el último, chocolate doble; si empatan, prórroga en la que gana el siguiente golpe.
+- El campo mide siempre 200 x 300 unidades y se adapta al dibujar: las reglas no dependen de la pantalla. Dos fuertes pequeños, un río y dos puentes. El alcance de cada fuerte (`FUERTE.alcance`) se ve siempre como un círculo de su color, que se enciende al disparar. Tres minutos; en el último, chocolate doble; si empatan, prórroga en la que gana el siguiente golpe.
 - Ocho cartas propias (`CARTAS`, `MAZOS`) ligadas a cada carácter: Manza, rápido y frágil; Alberto, tarda en aparecer y pega fuerte; Sergio, aguanta y duerme a los de alrededor; Fran, directo al fuerte arrollando; David, de lejos y con sonrisa que atonta; muñeco de nieve, alud y camarero (frena a todos).
 - El rival (`piensa`) usa las mismas reglas y nunca más chocolate que el jugador. `LISTO` lo hace más rápido y certero en cada ronda.
 - El equilibrio se mide con `BOLAS.simula()`: al tocar una carta, repetir la simulación. No cuenta para cargar el coche de David.
