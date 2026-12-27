@@ -41,7 +41,7 @@ ROBOT_BULOS = """([vuelta, reac, error, sector]) => { const B = BULOSJ; B.vuelta
  for (let i = 0; i < 120*420; i++) { const e = B.e; if (B.estado === 'hito') { avanza(.6); B.monta(); continue; } if (B.estado !== 'juego') break; avanza(1/120); if (e.sector !== ult) { ult = e.sector; sect.push(Math.round(i / 120)); cae.push(Math.round(e.bat)); } if (e.jefe) tj += 1/120; if ((espera -= 1/120) > 0) continue; espera = reac;
   const L = B.L, cy = L.yo - 15; let mejor = 1e9, mx = e.x; for (let x = L.izq; x <= L.der; x += 6) { let k = Math.abs(x - e.x) * .006;
    for (const m of [...e.malas, ...e.nubes.map(n => ({ x: n.x, y: n.y, vx: 0, vy: n.v || 45, r: n.r }))]) { const s = (cy - m.y) / Math.max(20, m.vy); if (s < -.25 || s > 1.3) continue; const px = m.x + m.vx * Math.max(0, s); if (Math.abs(px - x) < 24 + (m.r || 3)) k += 6 * (1.4 - s); }
-   for (const b of e.enemigos) if (b.pica && b.y > L.techo && Math.abs(b.x - x) < 30) k += 4 * (b.y / cy); for (const r of e.rayos) if (r.k !== 'avion' && Math.abs(r.x - x) < r.w / 2 + 16) k += 9;
+   for (const b of e.enemigos) if (b.pica && b.y > L.techo && Math.abs(b.x - x) < 30) k += 4 * (b.y / cy); for (const r of e.rayos) if (r.k !== 'avion' && r.k !== 'repe' && Math.abs(r.x - x) < r.w / 2 + 16) k += 9;
    for (const c of e.cosas) k -= Math.abs(c.x - x) < 18 ? 1.6 * c.y / cy : 0;
    if (e.jefe) k += Math.abs(e.jefe.x - x) * .012; else { let d = 99; for (const b of e.enemigos) if (b.entra <= 0) d = Math.min(d, Math.abs(b.x - x)); k += Math.min(d, 60) * .02; } if (k < mejor) { mejor = k; mx = x; } }
   if (Math.random() < error) mx = L.izq + Math.random() * (L.der - L.izq); if (e.dedo) { e.dedo.x0 = 0; e.dedo.ex = mx; e.dedo.x = 0; } else e.dedo = { id: 9, x0: 0, ex: mx, x: 0, t: 9, mov: 99 }; if (e.carga >= 100 && (e.enemigos.length > 5 || e.jefe)) B.onda(); }
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     for nombre, datos, total, abierta in [('de cero', {}, 0, False), ('solo victorias', V2, 60, False), ('cinco victorias de una misión', {'bus.victorias': 5}, 20, False), ('solo extras', {'medallas': {'0': 6, '1': 6, '2': 6}}, 40, False),
         ('partida antigua', {'ayuda': 1, 'medallas': {'0': 7, '1': 1}, 'hotel.ayuda': 1}, 50, False), ('cuatro medallas', {**V2, 'medallas': {'0': 7}, 'esqui.medallas': {'0': 7}}, 100, True), ('medalla y puntos', {**V2, 'medallas': {'0': 3}, 'record': 6000, 'hotel.record': 15000, 'esqui.record': 12000}, 100, True), ('ya venció al jefe', {'bulos.ayuda': 1}, 0, True)]:
         r = pg.evaluate('o=>{pon(o);return [carga().total,finalAbierta()]}', datos); print('carga', nombre, r); assert r == [total, abierta]
-    pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':1,medallas:{0:7},record:4200,'hotel.record':16000});ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('90-menu-candado'); pg.evaluate("()=>{zonas[zonas.length-1].accion();avanza(.2)}"); assert pg.evaluate('escena===ESCENAS.carga'); foto('90b-carga')
+    pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':1,medallas:{0:7},record:4200,'hotel.record':16000});ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('90-menu-candado'); pg.evaluate("()=>{zonas.at(-3).accion();avanza(.2)}"); assert pg.evaluate('escena===ESCENAS.carga'); foto('90b-carga')
     # La última victoria que falta abre la misión final desde el propio cartel
     pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':2,'esqui.victorias':1,medallas:{0:7},'hotel.medallas':{0:7}});ESQUI.pista(0);ESQUI.revancha();avanza(2);const e=ESQUI.e,j=e.jefe;e.gluten=10;j.fase='lanza';j.t=0;j.dado=0;j.dist=30;j.x=e.x;j.vida=2;e.turbo=2;avanza(9)}"); foto('90c-desbloqueo'); ok = pg.evaluate('finalAbierta()&&carga().total===100'); print('la última victoria abre la final:', ok); assert ok
     pg.evaluate("()=>{ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('91-menu-abierto')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     for s in (2, 4): pg.evaluate("s=>{BULOSJ.vuelta(0,s);avanza(1.4);BULOSJ.e.inmune=9;avanza(4)}", s); foto(f'94-sector{s}')
     pg.evaluate("()=>{BULOSJ.onda();avanza(.35)}"); foto('94b-onda')
     pg.evaluate("()=>{BULOSJ.vuelta(0,5);avanza(1.8)}"); foto('95-entra'); pg.evaluate("()=>{BULOSJ.e.inmune=99;avanza(4.2)}"); foto('95b-fumigan')
-    for i, n in enumerate(['chips', 'calor', 'punos']): pg.evaluate("n=>{const B=BULOSJ;B.vuelta(0,5);avanza(2.7);B.e.inmune=99;B.e.jefe.n=n;B.grita(B.e.jefe);B.e.jefe.escudo=B.e.jefe.tope*.5+40;B.e.jefe.tope+=80;avanza(n===2?2:n===3?1.9:2.4)}", i + 1); foto(f'96-{n}')
+    for i, n in enumerate(['chips', 'calor', 'punos', 'gps', 'grial', 'astral']): pg.evaluate("n=>{const B=BULOSJ;B.vuelta(0,5);avanza(2.7);B.e.inmune=99;B.e.jefe.orden=B.BULOS;B.e.jefe.n=n;B.grita(B.e.jefe);B.e.jefe.escudo=B.e.jefe.tope*.5+40;B.e.jefe.tope+=80;avanza(n===2?2:n===3?1.9:2.4)}", i + 1); foto(f'96-{n}')
     pg.evaluate("()=>{const B=BULOSJ;B.vuelta(0,5);avanza(2.7);B.e.jefe.escudo=1;avanza(1.6)}"); foto('97-expuesto'); pg.evaluate("()=>{BULOSJ.e.bat=80;BULOSJ.e.jefe.vida=1;avanza(.6)}"); foto('97b-cae') ; pg.evaluate("avanza(1.2)"); foto('97c-amigos'); pg.evaluate("avanza(3.5)"); foto('98-victoria')
     pg.evaluate("()=>{BULOSJ.vuelta(0,3);avanza(2);BULOSJ.acaba('derrota');avanza(2)}"); foto('99-derrota')
     print('bulos (vuelta, reacción, error): estado, batería, sector, jefe, racha, medallas')

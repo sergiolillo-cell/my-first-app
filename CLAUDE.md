@@ -35,12 +35,13 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
-## Misión 4: ¡Guerra de bolas! (batalla de cartas en tiempo real)
+## Juego extra: ¡Guerra de bolas! (batalla de cartas en tiempo real)
+- NO es una misión: es un modo aparte. Va el último del menú con su etiqueta, no sigue a la pista y no cuenta para cargar el coche ni para abrir la misión final (decisión de Sergio).
 - Los cinco amigos contra un grupo de pijos (Borja, Cayetana, Pelayo y Tristán, inventados) por la mesa del bar. Se arrastra una carta al campo (o se toca y luego se toca el sitio) y el personaje pelea solo.
 - El campo mide siempre 200 x 300 unidades y se adapta al dibujar: las reglas no dependen de la pantalla. Dos fuertes pequeños, un río y dos puentes. El alcance de cada fuerte (`FUERTE.alcance`) se ve siempre como un círculo de su color, que se enciende al disparar. Tres minutos; en el último, chocolate doble; si empatan, prórroga en la que gana el siguiente golpe.
 - Ocho cartas propias (`CARTAS`, `MAZOS`) ligadas a cada carácter: Manza, rápido y frágil; Alberto, tarda en aparecer y pega fuerte; Sergio, aguanta y duerme a los de alrededor; Fran, directo al fuerte arrollando; David, de lejos y con sonrisa que atonta; muñeco de nieve, alud y camarero (frena a todos).
 - El rival (`piensa`) usa las mismas reglas y nunca más chocolate que el jugador. `LISTO` lo hace más rápido y certero en cada ronda.
-- El equilibrio se mide con `BOLAS.simula()`: al tocar una carta, repetir la simulación. No cuenta para cargar el coche de David.
+- El equilibrio se mide con `BOLAS.simula()`: al tocar una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
@@ -50,7 +51,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Al acabar cada sector un amigo monta su mejora (`MEJORAS`), ligada a su forma de ser: Manza, con prisa, dobla la cadencia; Alberto, tardón, pone misiles que llegan tarde pero llegan; Sergio, un cañón de ronquidos (tocar con la barra llena); Fran, un escudo intolerante.
 - La zona de abajo es para el coche y el dedo: nada de bocadillos ni avisos ahí. David habla en un rótulo de una línea bajo el marcador (20 letras como mucho) y calla con el jefe.
 - La vida es la batería del coche. Caen pilas y dosis de refuerzo (disparo triple).
-- Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Es un personaje inventado: no darle nombre ni cara de nadie real.
+- Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Tiene siete bulos, cada uno con su ataque, y el orden se baraja en cada combate (`orden()`). Es un personaje inventado: no darle nombre ni cara de nadie real.
 - Si se pierde, se puede seguir desde el mismo sector, sin opción a las medallas de batería y racha.
 
 ## Guías

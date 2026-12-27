@@ -1,4 +1,4 @@
-// Misión 4: guerra de bolas de nieve contra los pijos. Batalla de cartas en tiempo real: se arrastra una carta al campo y el personaje pelea solo.
+// Juego extra, aparte de las misiones: guerra de bolas de nieve contra los pijos. Batalla de cartas en tiempo real: se arrastra una carta al campo y el personaje pelea solo.
 (() => {
   // ---------- Ajustes ----------
   // El campo mide siempre 200 x 300 unidades, sea cual sea la pantalla. Bando 0 = nosotros (abajo), bando 1 = los pijos (arriba).
@@ -258,7 +258,7 @@
       else if (ayuda && !e.jugadas && !e.dedo) { const m = L.m[1], f = (t * .7) % 1.4, q = Math.min(1, f), x1 = px(60), y1 = py(205); txt('Arrastra una carta', cx, py(178), '#fff'); txt('al campo', cx, py(178) + 11, '#fff'); dedito(m.x + m.w / 2 + (x1 - m.x - m.w / 2) * q, m.y + 14 + (y1 - m.y) * q); }
     }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > 1.8) cartel('¡Mesa libre!', e.pulla, marcas, [['Otra ronda', () => { ronda++; empieza(true); }], ...(finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : []), ['Misiones', () => ve('menu')]], podio(['Ganar', `Fuerte ${MEDALLAS.fuerte}%`, 'Derribo'], e.medallas, tEstado - 1));
+    if (estado === 'victoria' && tEstado > 1.8) cartel('¡Mesa libre!', e.pulla, marcas, [['Otra ronda', () => { ronda++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Ganar', `Fuerte ${MEDALLAS.fuerte}%`, 'Derribo'], e.medallas, tEstado - 1));
     if (estado === 'derrota' && tEstado > 1.8) cartel('Sin mesa', e.pulla, marcas, [['Revancha', () => { puntos = 0; empieza(true); }], ['Misiones', () => ve('menu')]]);
   }
   ESCENAS.bolas = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, tecla, jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bolas.medallas'), mini: MINI, muneco: MUNECO, fuerte: FUERTES,

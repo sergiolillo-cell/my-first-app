@@ -4,8 +4,8 @@
     { id: 'bus', titulo: '¡Que perdemos', titulo2: 'el bus!', record: 'record', escena: bus },
     { id: 'hotel', titulo: '¡Que nos', titulo2: 'echan!', record: 'hotel.record', escena: hotel },
     { id: 'esqui', titulo: '¡Sin', titulo2: 'gluten!', record: 'esqui.record', escena: esqui },
-    { id: 'bolas', titulo: '¡Guerra de', titulo2: 'bolas!', record: 'bolas.record', escena: bolas },
-    { id: 'bulos', titulo: '¡Abajo los', titulo2: 'bulos!', record: 'bulos.record', escena: bulos, final: true }
+    { id: 'bulos', titulo: '¡Abajo los', titulo2: 'bulos!', record: 'bulos.record', escena: bulos, final: true },
+    { id: 'bolas', titulo: '¡Guerra de', titulo2: 'bolas!', record: 'bolas.record', escena: bolas, aparte: true }   // no es una misión: ni sigue a la pista ni carga el coche
   ];
   function bus(x, y, w, h) {
     g.drawImage(cielo(W, 300, .55), 0, 190, w, h, x, y, w, h); g.drawImage(MONTES_LEJOS, x - 10, y + h - 126); g.drawImage(CIUDAD_CERCA, 0, 40, w, 60, x, y + h - 52, w, 60);
@@ -47,6 +47,7 @@
     txt(m.titulo, x + 7, y + 7, '#fff4e0', 8, 'left'); txt(m.titulo2, x + 7, y + 19, '#ffe06b', 8, 'left');
     const r = +lee(m.record) || 0; if (r) txt(`${r}`, x + 58, y + h - 14, '#fff4e0', 8, 'left');
     const n = ESCENAS[m.id].medallas ? ESCENAS[m.id].medallas() : 0; if (n) { g.drawImage(MEDALLA[1], 0, 0, 22, 26, x + 57, y + h - 36, 18, 21); txt(`x${n}`, x + 78, y + h - 28, '#ffe06b', 8, 'left'); }
+    if (m.aparte) { caja(x + w - 85, y + 4, 80, 13, TINTA); caja(x + w - 84, y + 5, 78, 11, '#7de3f2'); txt('Juego extra'.slice(0, 11), x + w - 45, y + 7, '#2a1b4d', 7, 'center', null); }
     // botón de la guía, dentro de la tarjeta
     caja(x + 4, y + h - 22, 46, 18, TINTA); caja(x + 5, y + h - 21, 44, 16, '#ffc23d'); caja(x + 5, y + h - 8, 44, 3, '#d9901f'); txt('Guía', x + 27, y + h - 17, '#2a1b4d', 8, 'center', null);
     zonas.push({ x: x - 2, y: y + h - 30, w: 58, h: 32, accion: () => abreGuia(m.id) }); zonas.push({ x, y, w, h, accion: () => ve(m.id), principal: m.id === 'bus' });
