@@ -38,7 +38,7 @@
   function enchufado(cx, y) { const im = ESCENAS.bulos.coche(0); caja(cx + 24, y + 36, 14, 2, '#7de3f2'); caja(cx + 36, y + 20, 2, 18, '#7de3f2'); caja(cx + 32, y + 8, 12, 14, TINTA); caja(cx + 33, y + 9, 10, 12, '#dfe7f5'); caja(cx + 36, y + 11, 4, 4, t % 1 < .5 ? '#7dffcf' : '#2fa574'); g.drawImage(im, Math.floor(cx - im.width / 2), y); }
   function candado(m, x, y, w, h) {
     g.globalAlpha = .8; caja(x, y, w, h, '#150c2c'); g.globalAlpha = 1; enchufado(x + w - 50, y + 14);
-    txt('Misión final', x + 7, y + 7, '#ffe06b', 8, 'left'); txt('Carga el', x + 7, y + 22, '#fff4e0', 8, 'left'); txt('coche', x + 7, y + 33, '#fff4e0', 8, 'left'); txt(`${carga().total}%`, x + 7, y + 48, '#7dffcf', 8, 'left'); pila(x + 6, y + h - 20, w - 18, 14);
+    txt('Misión final', x + 7, y + 7, '#ffe06b', 8, 'left'); txt('Carga el', x + 7, y + 22, '#fff4e0', 8, 'left'); txt('coche', x + 7, y + 33, '#fff4e0', 8, 'left'); txt(`${carga().total}%`, x + 7, y + 48, '#7dffcf', 8, 'left'); if (t % 3 < 2) txt('Hay demo', x + 40, y + 48, '#ffe06b', 8, 'left'); pila(x + 6, y + h - 20, w - 18, 14);
     zonas.push({ x, y, w, h, accion: () => ve('carga') });
   }
   function tarjeta(m, x, y, w, h) {
@@ -98,7 +98,7 @@
         fy += 50;
       }
       if (!corta && !ancha) { txt('Cada medalla difícil o', cx, fy + 5, '#c9b5ff'); txt('puntos objetivo: +10%', cx, fy + 16, '#c9b5ff'); }
-      boton(finalAbierta() ? '¡Misión final!' : 'Volver', ancha ? cx - 60 : W / 2 - 60, H - 30 - Math.min(abajo, 14), 120, () => ve(finalAbierta() ? 'bulos' : 'menu'), true);
+      const bx = Math.floor((ancha ? cx : W / 2) - 91), by = H - 30 - Math.min(abajo, 14); boton(finalAbierta() ? '¡A jugar!' : 'Demo del jefe', bx, by, 118, () => ve('bulos'), true); boton('Volver', bx + 126, by, 56, () => ve('menu'));   // sin abrir, 'bulos' entra en la demo
     }
   };
   arrancaJuego();

@@ -77,9 +77,13 @@ with sync_playwright() as p:
         ('partida antigua', {'ayuda': 1, 'medallas': {'0': 7, '1': 1}, 'hotel.ayuda': 1}, 50, False), ('cuatro medallas', {**V2, 'medallas': {'0': 7}, 'esqui.medallas': {'0': 7}}, 100, True), ('medalla y puntos', {**V2, 'medallas': {'0': 3}, 'record': 6000, 'hotel.record': 15000, 'esqui.record': 12000}, 100, True), ('ya venció al jefe', {'bulos.ayuda': 1}, 0, True)]:
         r = pg.evaluate('o=>{pon(o);return [carga().total,finalAbierta()]}', datos); print('carga', nombre, r); assert r == [total, abierta]
     pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':1,medallas:{0:7},record:4200,'hotel.record':16000});ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('90-menu-candado'); pg.evaluate("()=>{zonas.at(-3).accion();avanza(.2)}"); assert pg.evaluate('escena===ESCENAS.carga'); foto('90b-carga')
+    # Demo del jefe con la misión cerrada: solo el jefe, y ganarla no abre nada ni guarda nada
+    pg.evaluate("()=>{zonas.find(z=>z.principal).accion();avanza(2)}"); foto('90d-demo'); a = pg.evaluate("[BULOSJ.demo,BULOSJ.e.sector,!!BULOSJ.e.jefe,BULOSJ.e.nivel]"); pg.evaluate("()=>{BULOSJ.acaba('derrota');avanza(2)}"); foto('90e-demo-pierde'); pg.evaluate("()=>{zonas.find(z=>z.principal).accion();avanza(3);BULOSJ.acaba('victoria');avanza(4)}"); foto('90f-demo-gana')
+    b = pg.evaluate("[finalAbierta(),lee('bulos.ayuda'),lee('bulos.record'),lee('bulos.medallas'),carga().total]"); print('demo del jefe:', a, b); assert a == [True, 5, True, 4] and b == [False, None, None, None, 60]
+    pg.evaluate("()=>{ve('guia','bulos',()=>ve('menu'));avanza(.2);pinta();zonas.find(z=>z.principal).accion()}"); assert pg.evaluate('escena===ESCENAS.bulos&&BULOSJ.demo&&!!BULOSJ.e.jefe'); print('la guía también lleva a la demo: True')
     # La última victoria que falta abre la misión final desde el propio cartel
     pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':2,'esqui.victorias':1,medallas:{0:7},'hotel.medallas':{0:7}});ESQUI.pista(0);ESQUI.revancha();avanza(2);const e=ESQUI.e,j=e.jefe;e.gluten=10;j.fase='lanza';j.t=0;j.dado=0;j.dist=30;j.x=e.x;j.vida=2;e.turbo=2;avanza(9)}"); foto('90c-desbloqueo'); ok = pg.evaluate('finalAbierta()&&carga().total===100'); print('la última victoria abre la final:', ok); assert ok
-    pg.evaluate("()=>{ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('91-menu-abierto')
+    pg.evaluate("()=>{ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('91-menu-abierto'); pg.evaluate("ve('bulos')"); assert pg.evaluate('!BULOSJ.demo&&!BULOSJ.e.jefe'); print('abierta, se juega entera: True')
     pg.evaluate("()=>{BULOSJ.vuelta(0);avanza(3.4)}"); foto('92-bulos')
     pg.evaluate("()=>{const B=BULOSJ;B.vuelta(0);B.e.sector=0;B.e.ola=1;B.e.viva=true;avanza(.1);avanza(.7)}"); foto('93-mejora')
     for s in (2, 4): pg.evaluate("s=>{BULOSJ.vuelta(0,s);avanza(1.4);BULOSJ.e.inmune=9;avanza(4)}", s); foto(f'94-sector{s}')

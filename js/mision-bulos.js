@@ -41,6 +41,8 @@
   const AL_GANAR = ['Manza: «¡Vamos, que hay atasco!». David: «Yo nunca espero».', 'Alberto: «¿Ya ha empezado?». Todos: «¡TARDÓN!»', 'Sergio: «¿Me he perdido algo? Zzz…»', 'Fran: «Cero bulos, cero gluten».'];
   const AL_PERDER = ['David: «Era para dar emoción».', 'Manza: «¡Te dije que corrieras!»', 'Alberto: «Yo llegaba ahora a ayudar».', 'David: «Al menos salgo guapo».'];
 
+  // Demo: con la misión sin abrir se juega solo el jefe, con todas las mejoras. No guarda récord ni medallas ni abre la misión
+  let demo = false;
   let e, estado = 'juego', tEstado = 0, vuelta = 0, puntos = 0, record = +lee('bulos.record') || 0, L = {};
   function mide() { const techo = arriba + 48, yo = H - abajo - (W > H ? 16 : H > 400 ? 64 : 36);                       // debajo del coche queda sitio para el dedo
     L = { techo, yo, hy: Math.floor(H * (W > H ? .58 : .64)), izq: 22, der: W - 22, tope: yo - 34 }; if (e) e.x = Math.max(L.izq, Math.min(L.der, e.x)); }
@@ -174,9 +176,9 @@
   }
   function acaba(s) {
     estado = s; tEstado = 0; e.dedo = null; limpia(); e.balas = []; e.misiles = []; e.ondas = [];
-    if (s === 'victoria') { puntos += JEFE.premio + Math.round(e.bat) * 10; e.medallas = [true, !e.reintento && e.bat >= MEDALLAS.bateria, !e.reintento && e.maxRacha >= MEDALLAS.racha]; anotaMedallas('bulos.medallas', vuelta, e.medallas); puntos += e.medallas.filter(Boolean).length * MEDALLAS.puntos; e.pulla = alAzar(AL_GANAR); e.temblor = 1.2; Musica.estrella(); Musica.victoria(); dice('Vale… igual sí hace calor.', 'jefe'); guarda('bulos.ayuda', '1'); }
+    if (s === 'victoria') { puntos += JEFE.premio + Math.round(e.bat) * 10; e.medallas = [true, !e.reintento && e.bat >= MEDALLAS.bateria, !e.reintento && e.maxRacha >= MEDALLAS.racha]; if (!demo) anotaMedallas('bulos.medallas', vuelta, e.medallas); puntos += e.medallas.filter(Boolean).length * MEDALLAS.puntos; e.pulla = alAzar(AL_GANAR); e.temblor = 1.2; Musica.estrella(); Musica.victoria(); dice('Vale… igual sí hace calor.', 'jefe'); if (!demo) guarda('bulos.ayuda', '1'); }
     else { e.pulla = alAzar(AL_PERDER); Musica.derrota ? Musica.derrota() : Musica.castigo(); chispas(40, e.x, L.yo - 16, ['#ffc23d', '#ff5f6e', '#fff']); }
-    Musica.modo('menu'); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('bulos.record', record); }
+    Musica.modo('menu'); e.nuevo = !demo && puntos > record; if (e.nuevo) { record = puntos; guarda('bulos.record', record); }
   }
 
   // ---------- Dibujos ----------
@@ -265,7 +267,7 @@
     const y = arriba + 8, w = Math.min(112, W - 96); caja(0, 0, W, arriba + 46, 'rgba(27,16,53,.86)'); caja(0, arriba + 46, W, 2, '#ff5fa8'); const barra = (yy, k, c, nombre, cn = '#fff4e0') => { caja(9, yy - 1, w + 2, 13, TINTA); caja(10, yy, w, 11, '#4a3a78'); caja(10, yy, w * k, 11, c); txt(nombre, 14, yy + 2, cn, 8, 'left'); }, luz = t % .5 < .25;
     barra(y - 3, e.bat / 100, e.bat > 50 ? '#2fa574' : e.bat > 25 ? '#d98a35' : luz ? '#ff5f6e' : '#d8353b', `Batería ${Math.ceil(e.bat)}%`.slice(0, 14));
     if (e.nivel >= 3) barra(y + 11, e.carga / 100, e.carga >= 100 ? (luz ? '#ffc23d' : '#e58a1f') : '#7a5ae0', e.carga >= 100 ? '¡Toca! Zzz' : 'Ronquido'); else txt(`Sector ${Math.min(5, e.sector + 1)}/5`, 10, y + 13, '#ffe06b', 8, 'left');
-    txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 4) txt(`Racha ${e.racha}`, 10, y + 27, '#7dffcf', 8, 'left'); else if (e.nivel >= 3) txt(e.jefe ? 'Jefe final' : `Sector ${Math.min(5, e.sector + 1)}/5`, 10, y + 27, '#ffe06b', 8, 'left');
+    txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 4) txt(`Racha ${e.racha}`, 10, y + 27, '#7dffcf', 8, 'left'); else if (e.nivel >= 3) txt(e.jefe ? demo ? 'Demo: jefe' : 'Jefe final' : `Sector ${Math.min(5, e.sector + 1)}/5`, 10, y + 27, '#ffe06b', 8, 'left');
     const j = e.jefe; if (j && estado === 'juego') { const a = W - 40; caja(19, arriba + 51, a + 2, 8, TINTA); caja(20, arriba + 52, a, 6, '#4a3a78'); caja(20, arriba + 52, a * j.vida / j.max, 6, j.golpe > 0 ? '#fff' : '#ff5fa8'); }
   }
   function pinta() {
@@ -282,13 +284,17 @@
     for (const x of e.textos) { const m = Math.min(W / 2 - 4, x.texto.length * 4 + 4); txt(x.texto, Math.max(m, Math.min(W - m, x.x)), x.y - x.t * 18, x.c); } g.restore();
     if (estado === 'juego') {
       const y = L.techo + (L.yo - L.techo) * .5; if (e.cartel > 0 && !e.enemigos.length) { txt(`Sector ${e.sector + 1}`, W / 2, y, '#ffe06b', 16); if (vuelta) txt(`Vuelta ${vuelta + 1}`, W / 2, y + 22); } if (!e.movido && !e.jefe && e.sector === 0 && e.enemigos.length) { txt('Arrastra para moverte', W / 2, y + 20, '#fff4e0'); txt('Dispara solo', W / 2, y + 32, '#ffe06b'); dedito(W / 2 - 6 + Math.sin(t * 3) * 34, y + 46); }
-      if (j && j.fase === 'entra') { txt('El Señor Bulo', W / 2, y + 26, '#ffe06b', W > 212 ? 16 : 8); txt('Desmonta lo que grita', W / 2, y + 48); } if (j && j.fase === 'expuesto' && j.t < 2.4) { txt('¡Desmontado!', W / 2, y + 40, '#7dffcf', W > 200 ? 16 : 8); txt(j.bulo.dato, W / 2, y + 62); }
+      if (j && j.fase === 'entra') { txt('El Señor Bulo', W / 2, y + 26, '#ffe06b', W > 212 ? 16 : 8); txt('Desmonta lo que grita', W / 2, y + 48); if (demo) txt('Arrastra para moverte', W / 2, y + 62, '#7dffcf'); } if (j && j.fase === 'expuesto' && j.t < 2.4) { txt('¡Desmontado!', W / 2, y + 40, '#7dffcf', W > 200 ? 16 : 8); txt(j.bulo.dato, W / 2, y + 62); }
     }
     if (estado === 'hito') tarjeta();
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
     if (estado === 'victoria' && tEstado > 1.6) { const s = Math.min(44, (W - 30) / 5), y = L.yo + 4; ['alberto', 'manza', 'sergio', 'fran', 'david'].forEach((q, i) => { const im = PERSONAJES[q].felizquieto, b = Math.abs(Math.sin(t * 7 + i)) * 5, sube = Math.max(0, 2.2 + i * .12 - tEstado) * 160; g.drawImage(im, Math.floor(W / 2 + (i - 2) * s - 24), Math.floor(y - 54 - b + sube)); }); }
-    if (estado === 'victoria' && tEstado > 3) cartel('¡A casa!', `Cielo despejado y viaje redondo. ${e.pulla}`, marcas, [['Otra vuelta', () => { vuelta++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Vencer', `Batería ${MEDALLAS.bateria}%`, `Racha ${e.maxRacha}/${MEDALLAS.racha}`], e.medallas, tEstado - 1.8));
-    if (estado === 'derrota' && tEstado > 1.5) { const s = e.sector; cartel('¡Sin batería!', e.pulla, marcas, [...(s ? [[s >= SECTORES.length ? 'Volver al jefe' : `Desde el sector ${s + 1}`, () => { puntos = 0; empieza(true, s); }]] : []), [s ? 'Desde el principio' : 'Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]); }
+    if (demo) { // carteles propios: invitan a cargar el coche en vez de seguir
+      const sigue = [['Otra vez', () => { puntos = 0; empieza(true, SECTORES.length); }], ['Ver la carga', () => ve('carga')], ['Misiones', () => ve('menu')]], mio = [marcas[0], [`Coche al ${carga().total}%`, '#1f7a55']];
+      if (estado === 'victoria' && tEstado > 3) cartel('¡Demo superada!', 'Has vencido al jefe. Carga el coche y juega la misión entera.', mio, sigue); if (estado === 'derrota' && tEstado > 1.5) cartel('¡Sin batería!', e.pulla, mio, sigue);
+    }
+    else if (estado === 'victoria' && tEstado > 3) cartel('¡A casa!', `Cielo despejado y viaje redondo. ${e.pulla}`, marcas, [['Otra vuelta', () => { vuelta++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Vencer', `Batería ${MEDALLAS.bateria}%`, `Racha ${e.maxRacha}/${MEDALLAS.racha}`], e.medallas, tEstado - 1.8));
+    else if (estado === 'derrota' && tEstado > 1.5) { const s = e.sector; cartel('¡Sin batería!', e.pulla, marcas, [...(s ? [[s >= SECTORES.length ? 'Volver al jefe' : `Desde el sector ${s + 1}`, () => { puntos = 0; empieza(true, s); }]] : []), [s ? 'Desde el principio' : 'Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]); }
   }
   // Un amigo se asoma y monta su mejora en el coche
   function tarjeta() {
@@ -296,9 +302,9 @@
     caja(x - 2, y, w + 4, alto, TINTA); caja(x, y - 2, w, alto + 4, TINTA); caja(x, y, w, alto, '#fff8ea'); caja(x, y, w, 18, '#c0288f'); txt('¡Mejora!', W / 2, y + 6, '#fff8ea', 8, 'center', null); const c = PERSONAJES[h.q].cara, b = Math.round(Math.abs(Math.sin(t * 5)) * 3); caja(x + 10, y + 26, 74, 66, '#6a4fb0'); caja(x + 10, y + 78, 74, 14, '#f4ecff'); g.drawImage(c, x + 15, y + 27 - b + 1, c.width * 2, c.height * 2);
     const im = COCHE[e.sector], cx = x + w - 46; caja(cx - 38, y + 26, 76, 66, '#241a4a'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + t; caja(cx + Math.cos(a) * 34 - 2, y + 58 + Math.sin(a) * 28 - 2, 4, 4, '#ffe06b'); } g.drawImage(im, Math.floor(cx - im.width / 2), y + 32); txt(h.titulo, W / 2, y + 100, '#c0288f', 8, 'center', null); l.forEach((s, i) => txt(s, W / 2, y + 115 + i * 12, '#2a1b4d', 8, 'center', null)); if (tEstado > .5 && parpadeo()) txt('Toca para montarla', W / 2, y + alto - 16, '#6d5a9e', 8, 'center', null);
   }
-  ESCENAS.bulos = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, tecla: () => estado === 'hito' ? monta() : onda(), jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bulos.medallas'), coche: n => COCHE[n], bicho: IMG, senor: SENOR,
-    congela: () => { const c = [e, estado, tEstado, vuelta, puntos]; return () => { [e, estado, tEstado, vuelta, puntos] = c; }; } };
-  window.BULOSJ = { get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get L() { return L; }, vuelta: (n, s = 0) => { ve('bulos'); vuelta = n; puntos = 0; empieza(true, s); }, onda, monta, sacaJefe, grita, acaba, golpe, ola, SECTORES, BULOS };
+  ESCENAS.bulos = { mide, entra: () => { demo = !finalAbierta(); if (!demo) return empieza(false); vuelta = 0; puntos = 0; empieza(true, SECTORES.length); }, paso, pinta, pulsa, mueve, suelta, tecla: () => estado === 'hito' ? monta() : onda(), jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bulos.medallas'), coche: n => COCHE[n], bicho: IMG, senor: SENOR,
+    congela: () => { const c = [e, estado, tEstado, vuelta, puntos, demo]; return () => { [e, estado, tEstado, vuelta, puntos, demo] = c; }; } };
+  window.BULOSJ = { get demo() { return demo; }, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get L() { return L; }, vuelta: (n, s = 0) => { ve('bulos'); demo = false; vuelta = n; puntos = 0; empieza(true, s); }, onda, monta, sacaJefe, grita, acaba, golpe, ola, SECTORES, BULOS };
 
   // ---------- Guía ----------
   function escenario(nivel, filas = [], y = 62) { vuelta = 0; empieza(true); puntos = 0; Object.assign(e, { nivel, movido: true, cartel: 0, espera: 999, prox: 999, viva: false, sector: Math.min(4, nivel), escudo: nivel >= 4 ? 1 : 0, bocadillo: null }); if (!filas.length) return; e.form = { x: 0, y: 0, dir: 1 }; filas.forEach((k, f) => { for (let i = 0; i < 5; i++) e.enemigos.push({ k, px: W / 2 + (i - 2) * 30, py: L.techo + y + f * 25, x: W / 2 + (i - 2) * 30, y: L.techo + y + f * 25, vida: VIDA[k], entra: 0, golpe: 0, fase: i, pica: null, avisa: 0 }); }); e.total = e.enemigos.length; e.ataca = .5; }
