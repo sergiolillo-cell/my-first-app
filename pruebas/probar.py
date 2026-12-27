@@ -92,6 +92,12 @@ with sync_playwright() as p:
     for v, re, er in [(0, .06, .02), (0, .14, .08), (0, .22, .2), (1, .1, .05), (3, .08, .03)]:
         for _ in range(3): print('B', v, re, er, pg.evaluate(ROBOT_BULOS, [v, re, er]))
     print('bulos sin tocar:', pg.evaluate("()=>{BULOSJ.vuelta(0);let s=0;while(BULOSJ.estado!=='derrota'&&s<200){avanza(.1);s+=.1;if(BULOSJ.estado==='hito'){avanza(.5);BULOSJ.monta()}}return [BULOSJ.estado,Math.round(s),BULOSJ.e.sector]}"))
+    # Guerra de bolas: partidas simuladas entre dos jugadores automáticos. Tiene que empezar fácil, apretar después y no depender de una sola carta
+    pg.evaluate("ve('bolas');avanza(3)"); foto('70b-bolas'); pct = lambda r, l, q=None, n=40: round(100 * pg.evaluate("([r,l,q,n])=>Array.from({length:n},()=>BOLAS.simula(r,l,1.2,q)).filter(x=>x.gana).length/n", [r, l, q, n]))
+    curva = [pct(r, .65) for r in (0, 2, 5)]; print('bolas, % de victorias en rondas 1, 3 y 6:', curva); assert curva[0] >= 85 and 35 <= curva[2] <= 92
+    sin = {k: pct(4, .9, k) for k in ['manza', 'alberto', 'sergio', 'fran', 'david', 'muneco', 'alud', 'camarero']}; print('bolas, % sin cada carta:', sin); assert min(sin.values()) >= 25
+    q = pg.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;avanza(200);const a=[BOLAS.estado,BOLAS.e.prorroga];avanza(40);return [...a,BOLAS.estado]}"); print('bolas sin tocar, sin rival:', q); assert q == ['juego', True, 'derrota']
+    q = pg.evaluate("()=>{BOLAS.ronda(0);let s=0;while(BOLAS.estado==='juego'&&s<260){avanza(.5);s+=.5}return [BOLAS.estado,s]}"); print('bolas sin tocar:', q); assert q[0] == 'derrota'
     # Misión del hotel
     pg.evaluate("HOTEL.noche(0);avanza(2.5)"); foto('30-hotel')
     pg.evaluate("()=>{HOTEL.noche(1);avanza(4);HOTEL.e.sergio.calma=0;HOTEL.e.sergio.nivel=.8;const [x,y]=HOTEL.cabeza('sergio'),[a,b]=HOTEL.mano();HOTEL.e.arma='zapatilla';HOTEL.pulsa(a,b-20);HOTEL.mueve(a+(a-x)/HOTEL.L.tiron,b-20+(b-y)/HOTEL.L.tiron)}"); foto('31-apunta')
@@ -120,7 +126,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ESQUI.revancha();ESQUI.e.gluten=101;avanza(.1);avanza(5.5)}"); foto('63-derrota-jefe'); pg.evaluate('zonas.find(z=>z.principal).accion()'); print('revancha esquí:', pg.evaluate("ESQUI.estado==='juego'&&!!ESQUI.e.jefe"))
     print('esquí sin tocar:', pg.evaluate("()=>{ESQUI.pista(0);let s=0;while(ESQUI.estado==='juego'&&s<120){avanza(.1);s+=.1}return [ESQUI.estado,Math.round(100*ESQUI.e.d/ESQUI.e.largo)]}"))
     # Guías: cada elemento del juego tiene que estar explicado
-    for m in ['bus', 'hotel', 'esqui', 'bulos']:
+    for m in ['bus', 'hotel', 'esqui', 'bolas', 'bulos']:
         faltan = pg.evaluate("m=>{const c=GUIAS[m].demos.flatMap(d=>d.k);return GUIAS[m].debe().filter(k=>!c.includes(k))}", m); print('guía', m, 'falta por explicar:', faltan); assert not faltan
         n = pg.evaluate("m=>{abreGuia(m);return GUIAS[m].demos.length}", m)
         for i in range(n):
@@ -137,7 +143,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)
     GANA = {'bus': "()=>{const J=PRUEBA_BUS;for(let k=0;k<20;k++){J.viaje(0);for(let i=0;i<13000&&J.estado==='juego';i++){const a=J.piloto();if(a==='salta')J.salta();else if(a==='agacha')J.agachate();else if(a==='atras')J.vuelve();avanza(1/120)}if(J.estado==='subiendo')break}avanza(4)}",
         'esqui': "()=>{ESQUI.pista(0);ESQUI.revancha();avanza(2);const e=ESQUI.e,j=e.jefe;e.gluten=10;j.fase='lanza';j.t=0;j.dado=0;j.dist=30;j.x=e.x;j.vida=2;e.turbo=2;avanza(9)}", 'bulos': "()=>{BULOSJ.vuelta(0,5);avanza(3);BULOSJ.acaba('victoria');avanza(5)}"}
-    for m, obj, fin in [('bus', 'PRUEBA_BUS', 'victoria'), ('esqui', 'ESQUI', 'meta'), ('bulos', 'BULOSJ', 'victoria')]:
+    GANA['bolas'] = "()=>{BOLAS.ronda(0);avanza(3);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);avanza(5)}"
+    for m, obj, fin in [('bus', 'PRUEBA_BUS', 'victoria'), ('esqui', 'ESQUI', 'meta'), ('bulos', 'BULOSJ', 'victoria'), ('bolas', 'BOLAS', 'victoria')]:
         pg.evaluate(GANA[m]); a = pg.evaluate(f'{obj}.puntos'); est = pg.evaluate(f'{obj}.estado'); pg.evaluate('avanza(5);pinta()'); b = pg.evaluate(f'{obj}.puntos'); n = pg.evaluate('zonas.length'); print('victoria', m, est, a, b, 'botones', n); assert est == fin and a == b and n >= 2
     r = pg.evaluate(ROBOT_HOTEL, [0, .3, 0, False]); a = pg.evaluate('HOTEL.puntos'); pg.evaluate('avanza(6);pinta()'); print('victoria hotel', r[0], a); assert r[0] == 'victoria' and a == pg.evaluate('HOTEL.puntos')
     # En horizontal y en pantallas pequeñas, los botones del cartel tienen que caber
@@ -166,6 +173,14 @@ with sync_playwright() as p:
     for y0, y1, llega in [(560, 200, 'ESCENAS.menu.desplazado>30'), (300, 316, 'true'), (250, 640, 'ESCENAS.menu.desplazado<1')]:
         arrastra(y0, y1); ok = pg3.evaluate(f'[escena===ESCENAS.menu,{llega}]'); print('menú, arrastrar', y0, y1, ok); assert all(ok)
     z = pg3.evaluate('(()=>{const z=zonas[3];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]})()'); pg3.touchscreen.tap(*z); pg3.wait_for_timeout(300); ok = pg3.evaluate('escena===ESCENAS.hotel'); print('menú, tocar abre la misión:', ok); assert ok
+    # Guerra de bolas con el dedo: arrastrar una carta la pone, soltarla en la mano la devuelve y en campo rival cae en la mitad propia
+    pg3.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;BOLAS.e.bandos[0].choco=10}"); pg3.wait_for_timeout(200)
+    def carta(i, x, y):
+        a, b = pg3.evaluate("([i,x,y])=>{const m=BOLAS.L.m[i];return [[(m.x+m.w/2)*escala,(m.y+m.h/2)*escala],[BOLAS.px(x)*escala,(BOLAS.py(y)+20)*escala]]}", [i, x, y]); P = lambda f: [{'x': a[0] + (b[0] - a[0]) * f, 'y': a[1] + (b[1] - a[1]) * f}]
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': P(0)}); [cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': P(k / 8)}) for k in range(1, 9)]; cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg3.wait_for_timeout(120)
+        return pg3.evaluate("[BOLAS.e.jugadas,BOLAS.e.tropas.length?Math.round(BOLAS.e.tropas.at(-1).y):0]")
+    pg3.evaluate("BOLAS.e.bandos[0].cola=['manza','fran','david','sergio','alberto','muneco','alud','camarero']"); r = [carta(0, 46, 220), carta(1, 154, 60)]; print('bolas, arrastrar cartas:', r); assert r[0][0] == 1 and abs(r[0][1] - 220) < 14 and r[1][0] == 2 and r[1][1] > 140
+    z = pg3.evaluate("(()=>{const m=BOLAS.L.m[2];return [(m.x+m.w/2)*escala,(m.y+m.h/2)*escala,BOLAS.px(100)*escala,BOLAS.py(230)*escala]})()"); pg3.touchscreen.tap(z[0], z[1]); pg3.wait_for_timeout(80); el = pg3.evaluate('BOLAS.e.elegida'); pg3.evaluate('BOLAS.e.bandos[0].choco=10'); pg3.touchscreen.tap(z[2], z[3]); pg3.wait_for_timeout(120); r = [el, pg3.evaluate('BOLAS.e.jugadas')]; print('bolas, tocar carta y tocar campo:', r); assert r == [2, 3]
     # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'

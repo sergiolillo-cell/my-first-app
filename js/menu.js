@@ -4,6 +4,7 @@
     { id: 'bus', titulo: '¡Que perdemos', titulo2: 'el bus!', record: 'record', escena: bus },
     { id: 'hotel', titulo: '¡Que nos', titulo2: 'echan!', record: 'hotel.record', escena: hotel },
     { id: 'esqui', titulo: '¡Sin', titulo2: 'gluten!', record: 'esqui.record', escena: esqui },
+    { id: 'bolas', titulo: '¡Guerra de', titulo2: 'bolas!', record: 'bolas.record', escena: bolas },
     { id: 'bulos', titulo: '¡Abajo los', titulo2: 'bulos!', record: 'bulos.record', escena: bulos, final: true }
   ];
   function bus(x, y, w, h) {
@@ -19,6 +20,10 @@
   function esqui(x, y, w, h) {
     caja(x, y, w, h, '#4a86d8'); for (let i = 0; i < h; i += 2) { const k = Math.floor(w * .16 + i * 1.5); caja(x + w - k, y + i, k, 2, '#edf2ff'); } for (const [a, b] of [[8, 34], [34, 22]]) g.drawImage(ARBOL, x + w - a - 22, y + h - b - 46 + 18);
     const s = ESCENAS.esqui.retrato(Math.round(Math.sin(t * 2.2) * 2), 'normal'), k = Math.sin(t * 2.2) * 8; g.drawImage(ESCENAS.esqui.cosas.pan, Math.floor(x + w - 42), y + h - 17); g.drawImage(s, Math.floor(x + w - 92 + k), Math.floor(y + h - 58));
+  }
+  function bolas(x, y, w, h) {
+    const B = ESCENAS.bolas; caja(x, y, w, h, '#4a86d8'); g.drawImage(MONTES_LEJOS, x - 60, y - 58); caja(x, y + h - 34, w, 34, '#e8efff'); caja(x, y + h - 34, w, 2, '#fff'); const s = y + h - 5, p = (q, dx, sube) => { const im = B.mini[q][sube ? 3 : 1]; g.drawImage(im, Math.floor(x + dx - im.width / 2), Math.floor(s - im.height)); };
+    g.drawImage(B.muneco[0], x + w - 66, s - 38); p('manza', w - 96, t % 1 < .3); p('borja', w - 16, t % 1 > .5 && t % 1 < .8); p('cayetana', w - 36, false); const k = t % 1; if (k < .5) { const u = k * 2, bx = x + w - 90 + u * 66, by = s - 26 - Math.sin(u * 3.14) * 22; caja(bx - 3, by - 3, 7, 7, TINTA); caja(bx - 2, by - 2, 5, 5, '#fff'); }
   }
   function bulos(x, y, w, h) {
     g.drawImage(cielo(W, 300, .3), 0, 110, w, h, x, y, w, h); const B = ESCENAS.bulos, cx = x + w - 46 + Math.sin(t * 1.4) * 14, k = Math.floor(t * 4) % 2; caja(x, y + h - 14, w, 14, '#1a1430'); caja(x, y + h - 14, w, 1, '#ff5fa8');
@@ -67,7 +72,7 @@
       g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const s = i % 5 ? 1 : 2; g.fillRect(Math.floor((i * 53.7 + Math.sin(t + i) * 8 + W) % W), Math.floor((i * 91.3 + t * (14 + i % 4 * 8)) % H), s, s); }
       const w = ancha ? Math.floor((W - 34) / 2) : Math.min(196, W - 20), amigos = !ancha && H - arriba > 372, sy = Math.round(S.y), ty = arriba + 12 - sy, cx = ancha ? W * .25 : W / 2;
       if (ancha) txt('¡A la nieve!', 12, ty - 2, '#ffe06b', 16, 'left'); else if (H - arriba > 420) { txt('¡A la', cx, ty + 4, '#fff4e0', 24); txt('nieve!', cx, ty + 32, '#ffe06b', 24); } else txt('¡A la nieve!', 10, ty, '#ffe06b', W > 230 ? 16 : 8, 'left');
-      const y0 = ancha ? arriba + 34 - sy : ty + (H - arriba > 420 ? 68 : 30), filas = ancha ? 2 : 4, h = 88, hueco = 12, fin = y0 + sy + filas * (h + hueco) + (amigos ? 72 : 6); S.max = Math.max(0, fin - H);
+      const y0 = ancha ? arriba + 34 - sy : ty + (H - arriba > 420 ? 68 : 30), filas = Math.ceil(MISIONES.length / (ancha ? 2 : 1)), h = 88, hueco = 12, fin = y0 + sy + filas * (h + hueco) + (amigos ? 72 : 6); S.max = Math.max(0, fin - H);
       const nieve = Math.max(H, fin) - 32 - sy; caja(0, nieve, W, Math.max(32, H - nieve), '#f4ecff'); caja(0, nieve, W, 3, '#ffffff');
       if (amigos) { const py = Math.max(H, fin) - 16 - sy, px = ancha ? cx : W / 2; ['alberto', 'manza', 'david', 'sergio', 'fran'].map((q, i) => [q, (i - 2) * Math.min(44, (W - 24) / 5)]).forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = q === 'manza' ? Math.abs(Math.sin(t * 6)) * 4 : 0; caja(px + dx - 12, py, 24, 3, '#c5b5ea'); g.drawImage(s, Math.floor(px + dx - 24), Math.floor(py - 56 - b)); }); }
       MISIONES.forEach((m, i) => tarjeta(m, Math.floor(ancha ? 12 + (i % 2) * (w + 10) : (W - w) / 2), Math.floor(y0 + (ancha ? i >> 1 : i) * (h + hueco)), Math.floor(w), h));

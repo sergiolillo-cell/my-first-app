@@ -35,6 +35,14 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
+## Misión 4: ¡Guerra de bolas! (batalla de cartas en tiempo real)
+- Los cinco amigos contra un grupo de pijos (Borja, Cayetana, Pelayo y Tristán, inventados) por la mesa del bar. Se arrastra una carta al campo (o se toca y luego se toca el sitio) y el personaje pelea solo.
+- El campo mide siempre 200 x 300 unidades y se adapta al dibujar: las reglas no dependen de la pantalla. Dos fuertes, un río y dos puentes. Tres minutos; en el último, chocolate doble; si empatan, prórroga en la que gana el siguiente golpe.
+- Ocho cartas propias (`CARTAS`, `MAZOS`) ligadas a cada carácter: Manza, rápido y frágil; Alberto, tarda en aparecer y pega fuerte; Sergio, aguanta y duerme a los de alrededor; Fran, directo al fuerte arrollando; David, de lejos y con sonrisa que atonta; muñeco de nieve, alud y camarero (frena a todos).
+- El rival (`piensa`) usa las mismas reglas y nunca más chocolate que el jugador. `LISTO` lo hace más rápido y certero en cada ronda.
+- El equilibrio se mide con `BOLAS.simula()`: al tocar una carta, repetir la simulación. No cuenta para cargar el coche de David.
+- Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
+
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
 - Se abre cargando el coche de David al 100 % (`CARGA`, `ETAPAS`, `carga()` en `nucleo.js`): 10 % por victoria, dos por misión como mucho (60 %), y 10 % por extra, cuatro como mucho (40 %). Extras: medallas que no sean la de llegar y superar los puntos objetivo de cada misión. Lo ganado antes cuenta; una vez abierta no se cierra. Tocar la tarjeta cerrada enseña el detalle (escena `carga`). Con `candadoFinal = false` queda abierta para todos.
 - El jugador es David, el guaperas: gafas de aviador, cazadora de piloto, media sonrisa y obsesión con su pelo. Conduce un eléctrico negro visto por detrás (diseño propio, sin logotipos ni nombre de marca). Se arrastra para moverse y dispara solo.
@@ -67,7 +75,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/escenario.js`: obstáculos, autobús, cielo y ciudad.
 - `js/musica.js`: canción y efectos. En iPhone el audio puede quedarse mudo al volver de segundo plano: por eso se cierra al salir y se crea otro con el primer toque.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
-- `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
+- `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js`, `js/mision-bolas.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
 - `js/guia.js`: reproductor de las guías.
 - `js/menu.js`: portada y selección de misiones; arranca el juego.
 - `sw.js`: juego sin conexión. Si se añade un archivo, incluirlo en `ARCHIVOS` y subir el número de `COPIA`.
