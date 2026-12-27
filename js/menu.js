@@ -24,12 +24,17 @@
     g.drawImage(cielo(W, 300, .3), 0, 110, w, h, x, y, w, h); const B = ESCENAS.bulos, cx = x + w - 46 + Math.sin(t * 1.4) * 14, k = Math.floor(t * 4) % 2; caja(x, y + h - 14, w, 14, '#1a1430'); caja(x, y + h - 14, w, 1, '#ff5fa8');
     for (const [q, dx] of [['tierra', 0], ['chip', 36], ['gorro', -30]]) { const im = B.bicho[q][k]; g.drawImage(im, Math.floor(x + w - 56 + dx - im.width / 2 + Math.sin(t * 1.2) * 6), y + 3); } const im = B.coche(4); g.drawImage(im, Math.floor(cx - im.width / 2), y + h - 48); if (t % .5 < .25) for (const d of [-7, 7]) caja(cx + d - 1, y + h - 58 + (t % .25) * -40, 2, 7, '#7de3f2');
   }
-  let aviso = 0;                                                                   // sacudida del candado al tocarlo
+  // Pila de diez tramos: seis verdes de victorias y cuatro dorados de extras
+  function pila(x, y, w, h) {
+    const c = carga(), a = Math.floor((w - 4) / 10), an = a * 10 + 3; caja(x, y, an, h, TINTA); caja(x + an, y + Math.floor(h * .3), 3, Math.ceil(h * .4), TINTA); caja(x + 1, y + 1, an - 2, h - 2, '#cfd6e6');
+    for (let i = 0; i < 10; i++) { const v = i < 6, si = v ? i < c.victorias / 10 : i - 6 < c.extras / 10; caja(x + 2 + i * a, y + 2, a - 1, h - 4, si ? v ? '#2fa574' : '#ffc23d' : v ? '#35305c' : '#4d3f52'); if (si) caja(x + 2 + i * a, y + 2, a - 1, 2, v ? '#7dffcf' : '#fff3b0'); }
+  }
+  // Coche a oscuras y enchufado
+  function enchufado(cx, y) { const im = ESCENAS.bulos.coche(0); caja(cx + 24, y + 36, 14, 2, '#7de3f2'); caja(cx + 36, y + 20, 2, 18, '#7de3f2'); caja(cx + 32, y + 8, 12, 14, TINTA); caja(cx + 33, y + 9, 10, 12, '#dfe7f5'); caja(cx + 36, y + 11, 4, 4, t % 1 < .5 ? '#7dffcf' : '#2fa574'); g.drawImage(im, Math.floor(cx - im.width / 2), y); }
   function candado(m, x, y, w, h) {
-    const n = superadas(), s = aviso > t ? Math.round(Math.sin(t * 60) * 2) : 0, cx = Math.floor(x + w - 32) + s, cy = Math.floor(y + h / 2) - 4; g.globalAlpha = .72; caja(x, y, w, h, '#150c2c'); g.globalAlpha = 1;
-    caja(cx - 9, cy - 13, 18, 14, TINTA); caja(cx - 7, cy - 11, 14, 12, '#cfd6e6'); caja(cx - 4, cy - 8, 8, 9, '#2a1b4d'); caja(cx - 13, cy - 1, 26, 19, TINTA); caja(cx - 12, cy, 24, 17, '#ffc23d'); caja(cx - 12, cy, 24, 3, '#fff3b0'); caja(cx - 2, cy + 5, 4, 7, TINTA);
-    txt('Misión final', x + 7, y + 7, '#ffe06b', 8, 'left'); txt('Supera las', x + 7, y + 22, '#fff4e0', 8, 'left'); txt('otras tres', x + 7, y + 33, '#fff4e0', 8, 'left'); for (let i = 0; i < 3; i++) { const v = !!lee(PREVIAS[i]); g.drawImage(MEDALLA[+v], 0, 0, 22, 26, x + 7 + i * 15, y + h - 17, 12, 14); } if (h > 58) txt(`${n}/3`, x + 56, y + h - 14, '#7dffcf', 8, 'left');
-    zonas.push({ x, y, w, h, accion: () => { aviso = t + .4; Musica.falla(); } });
+    g.globalAlpha = .8; caja(x, y, w, h, '#150c2c'); g.globalAlpha = 1; enchufado(x + w - 50, y + 14);
+    txt('Misión final', x + 7, y + 7, '#ffe06b', 8, 'left'); txt('Carga el', x + 7, y + 22, '#fff4e0', 8, 'left'); txt('coche', x + 7, y + 33, '#fff4e0', 8, 'left'); txt(`${carga().total}%`, x + 7, y + 48, '#7dffcf', 8, 'left'); pila(x + 6, y + h - 20, w - 18, 14);
+    zonas.push({ x, y, w, h, accion: () => ve('carga') });
   }
   function tarjeta(m, x, y, w, h) {
     caja(x - 2, y, w + 4, h, TINTA); caja(x, y - 2, w, h + 4, TINTA); caja(x - 1, y - 1, w + 2, h + 2, '#fff1dc');
@@ -68,6 +73,26 @@
       MISIONES.forEach((m, i) => tarjeta(m, Math.floor(ancha ? 12 + (i % 2) * (w + 10) : (W - w) / 2), Math.floor(y0 + (ancha ? i >> 1 : i) * (h + hueco)), Math.floor(w), h));
       // barra de posición, solo si hay más contenido del que cabe
       if (S.max > 0) { const a = H - arriba - 24, b = Math.max(24, a * H / (H + S.max)), q = arriba + 12 + (a - b) * Math.max(0, Math.min(1, S.y / S.max)); caja(W - 5, arriba + 12, 2, a, 'rgba(255,244,224,.25)'); caja(W - 6, q, 4, b, '#ffe06b'); }
+    }
+  };
+  // Detalle de la carga: qué lleva cada misión y qué falta
+  ESCENAS.carga = {
+    entra() {}, paso() {}, tecla() { ve('menu'); },
+    pinta() {
+      g.drawImage(cielo(W, H, .2), 0, 0); const ancha = W > H, c = carga(), corta = !ancha && H - arriba < 380, w = ancha ? Math.floor(W / 2 - 18) : Math.min(224, W - 16), x = ancha ? 12 : Math.floor((W - w) / 2), cx = x + w / 2; let y = arriba + (ancha ? 12 : corta ? 10 : 34);
+      txt('El coche de David', ancha || !corta ? cx : 10, y, '#ffe06b', 8, ancha || !corta ? 'center' : 'left'); y += corta ? 20 : 14; if (!corta) { enchufado(cx - 6, y - 8); y += 48; }
+      pila(x + 2, y, w - 8, 20); txt(`${c.total}%`, cx, y + 7, '#fff'); y += 28; txt(`Victorias ${c.victorias}`, x + 2, y, '#7dffcf', 8, 'left'); txt(`Extras ${c.extras}`, x + w - 2, y, '#ffe06b', 8, 'right'); y += 18;
+      const frase = c.total >= 100 ? '¡Cargado! A por los bulos.' : c.victorias < 60 && c.extras < 40 ? 'Gana dos veces cada misión y suma cuatro extras.' : c.victorias < 60 ? 'Extras listos. Gana dos veces cada misión.' : 'Victorias listas. Te faltan extras.';
+      renglones(frase, w).forEach(l => { txt(l, cx, y); y += 12; });
+      let fx = x, fy = y + (corta ? 2 : 6); if (ancha) { fx = Math.floor(W / 2 + 6); fy = arriba + 34; }
+      for (const m of ETAPAS) {
+        caja(fx - 1, fy, w + 2, 44, TINTA); caja(fx, fy - 1, w, 46, TINTA); caja(fx, fy, w, 44, '#fff8ea'); txt(m.nombre, fx + 7, fy + 6, '#c0288f', 8, 'left', null); const v = Math.min(CARGA.tope, victorias(m)), n = dificiles(m), si = objetivo(m);
+        for (let i = 0; i < CARGA.tope; i++) { const px = fx + w - 40 + i * 17; caja(px, fy + 4, 14, 12, TINTA); caja(px + 1, fy + 5, 12, 10, i < v ? '#2fa574' : '#d9ccee'); if (i < v) { caja(px + 3, fy + 9, 2, 3, '#fff'); caja(px + 5, fy + 11, 2, 2, '#fff'); caja(px + 7, fy + 9, 2, 3, '#fff'); caja(px + 9, fy + 7, 2, 3, '#fff'); } }
+        g.drawImage(MEDALLA[+(n > 0)], 0, 0, 22, 26, fx + 7, fy + 19, 18, 21); txt(`x${n}`, fx + 28, fy + 27, n ? '#a86a10' : '#a99cc4', 8, 'left', null); txt(`${Math.min(+lee(m.record) || 0, 99999)}/${m.puntos}`, fx + w - 7, fy + (si ? 21 : 27), si ? '#1f7a55' : '#6d5a9e', 8, 'right', null); if (si) txt('¡Hecho!', fx + w - 7, fy + 32, '#1f7a55', 8, 'right', null);
+        fy += 50;
+      }
+      if (!corta && !ancha) { txt('Cada medalla difícil o', cx, fy + 5, '#c9b5ff'); txt('puntos objetivo: +10%', cx, fy + 16, '#c9b5ff'); }
+      boton(finalAbierta() ? '¡Misión final!' : 'Volver', ancha ? cx - 60 : W / 2 - 60, H - 30 - Math.min(abajo, 14), 120, () => ve(finalAbierta() ? 'bulos' : 'menu'), true);
     }
   };
   arrancaJuego();

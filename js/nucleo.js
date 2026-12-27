@@ -55,14 +55,16 @@ function boton(texto, x, y, w, accion, principal) {
 }
 // Cartel de resultado o de pausa, con uno o dos botones: [[texto, acción], …]
 function cartel(titulo, texto, lineas, acciones, adorno) {   // adorno: { alto, pinta(x, y, ancho) } entre el texto y las marcas
-  const ancho = Math.min(W - 20, 230), x = (W - ancho) / 2, filas = texto ? renglones(texto, ancho - 18) : [];
-  const alto = (adorno ? adorno.alto : 0) + 40 + filas.length * 12 + lineas.length * 13 + acciones.length * 29 + 8, y = Math.max(arriba + 58, Math.floor((H - alto) * .34));
+  const tumbado = W > H, ancho = Math.min(W - 20, tumbado ? 440 : 230), x = (W - ancho) / 2,     // en horizontal: más ancho y botones en fila
+    filas = texto ? renglones(texto, ancho - 18) : [];
+  const alto = (adorno ? adorno.alto : 0) + 40 + filas.length * 12 + lineas.length * 13 + (tumbado ? 1 : acciones.length) * 29 + 8, y = Math.max(2, Math.min(H - alto - 6, Math.max(arriba + 58, Math.floor((H - alto) * .34))));
   caja(x - 2, y, ancho + 4, alto, TINTA); caja(x, y - 2, ancho, alto + 4, TINTA); caja(x, y, ancho, alto, '#fff8ea'); caja(x, y, ancho, 5, '#e2364f'); caja(x, y + 5, ancho, 2, '#ffc23d');
   txt(titulo, W / 2, y + 15, '#e2364f', titulo.length * 16 > ancho - 8 ? 8 : 16, 'center', null);
   let yy = y + 38; for (const l of filas) { txt(l, W / 2, yy, '#2a1b4d', 8, 'center', null); yy += 12; }
   if (adorno) { adorno.pinta(x, yy, ancho); yy += adorno.alto; }
   yy += 3; for (const [l, c] of lineas) { txt(l, W / 2, yy, c, 8, 'center', null); yy += 13; }
-  yy += 3; acciones.forEach(([l, f], i) => { boton(l, W / 2 - 78, yy, 156, f, i === 0); yy += 29; });
+  yy += 3; if (tumbado) { const n = acciones.length, b = Math.min(156, Math.floor((ancho - 12) / n - 8)); acciones.forEach(([l, f], i) => boton(l, W / 2 + (i - (n - 1) / 2) * (b + 8) - b / 2, yy, b, f, i === 0)); return; }
+  acciones.forEach(([l, f], i) => { boton(l, W / 2 - 78, yy, 156, f, i === 0); yy += 29; });
 }
 
 // ---------- Medallas: se guardan por misión y nivel en este móvil, { nivel: bits } ----------
@@ -72,10 +74,28 @@ const cuentaMedallas = clave => Object.values(vitrina(clave)).reduce((a, b) => a
 // Las tres medallas dentro de un cartel, que caen de una en una
 const podio = (nombres, ganadas, reloj) => ({ alto: 56, pinta(x, y, ancho) { nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = ganadas[i], b = si ? Math.max(0, 1 - Math.abs(reloj - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && reloj > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); n.split(' ').forEach((p, k) => txt(p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
 
-// Misión final: de momento abierta para todos. Con candadoFinal = true solo se abre al superar las otras tres al menos una vez
-// (cada misión guarda su marca al ganarla).
-let candadoFinal = false;
-const PREVIAS = ['ayuda', 'hotel.ayuda', 'esqui.ayuda'], superadas = () => PREVIAS.filter(k => lee(k)).length, finalAbierta = () => !candadoFinal || superadas() === PREVIAS.length;
+// Misión final: hay que cargar el coche de David al 100 %. Las victorias dan como mucho el 60 % (dos por misión) y los extras, el 40 %:
+// medallas que no sean la de llegar, y superar los puntos objetivo de cada misión. Con candadoFinal = false queda abierta para todos.
+let candadoFinal = true, avance = null;
+const CARGA = { porVictoria: 10, tope: 2, porExtra: 10, topeExtras: 4 };
+const ETAPAS = [
+  { id: 'bus', nombre: 'El bus', medallas: 'medallas', record: 'record', puntos: 6000 },
+  { id: 'hotel', nombre: 'El hotel', medallas: 'hotel.medallas', record: 'hotel.record', puntos: 15000 },
+  { id: 'esqui', nombre: 'La pista', medallas: 'esqui.medallas', record: 'esqui.record', puntos: 12000 }
+];
+// Lo ganado antes de que se contaran las victorias se deduce de las medallas de llegar y de la marca que deja cada misión
+const victorias = m => Math.max(+lee(`${m.id}.victorias`) || 0, Object.values(vitrina(m.medallas)).filter(b => b & 1).length, lee(m.id === 'bus' ? 'ayuda' : `${m.id}.ayuda`) ? 1 : 0);
+const dificiles = m => Object.values(vitrina(m.medallas)).reduce((a, b) => a + (b >> 1 & 1) + (b >> 2 & 1), 0), objetivo = m => (+lee(m.record) || 0) >= m.puntos;
+function carga() {
+  const v = ETAPAS.reduce((a, m) => a + Math.min(CARGA.tope, victorias(m)), 0) * CARGA.porVictoria, x = Math.min(CARGA.topeExtras, ETAPAS.reduce((a, m) => a + dificiles(m) + objetivo(m), 0)) * CARGA.porExtra;
+  return { victorias: v, extras: x, total: v + x };
+}
+// Una vez abierta no se vuelve a cerrar; tampoco para quien ya venció al jefe final
+const finalAbierta = () => { if (!candadoFinal || lee('final.abierta') || lee('bulos.ayuda')) return true; if (carga().total < 100) return false; guarda('final.abierta', 1); return true; };
+// Cada misión la llama al ganar, antes de apuntar medallas y récord, para poder decir cuánto ha subido la carga
+function sumaVictoria(id) { avance = { antes: carga().total, abierta: finalAbierta() }; guarda(`${id}.victorias`, victorias(ETAPAS.find(m => m.id === id)) + 1); }
+const lineaCarga = () => { if (!avance || avance.abierta) return []; const n = carga().total, d = n - avance.antes; return [n >= 100 ? ['¡Coche cargado!', '#1f9a62'] : [`Coche al ${n}%${d ? ` (+${d}%)` : ''}`, '#1f7a55']]; };
+const botonFinal = () => avance && !avance.abierta && finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : [];
 
 // ---------- Botones fijos de sonido y pausa ----------
 const svg = d => `<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;

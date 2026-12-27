@@ -214,7 +214,7 @@
   function revancha() { puntos = 0; empieza(true); e.d = e.largo - 400; e.v = 90; e.objetos = []; e.aludes = []; e.maxGluten = 100; e.trucos = 0; sacaJefe(); }
   function acaba(s) {
     estado = s; tEstado = 0; e.dedo = null; e.camarero = null; e.alud = null; e.truco = 0; if (e.jefe && !e.jefe.fuera) e.jefe = null; e.cola = []; Musica.esqui(0, 0);
-    if (s === 'meta') { const limpio = Math.round((100 - e.gluten) * 10); puntos += limpio; e.medallas = [true, e.maxGluten <= APRETON, e.trucos >= MEDALLAS.trucos]; anotaMedallas('esqui.medallas', pista, e.medallas); puntos += e.medallas.filter(Boolean).length * MEDALLAS.puntos; e.pulla = alAzar(AL_GANAR); ayuda = false; guarda('esqui.ayuda', '1'); dice('¡Fran campeón! ¡Ni una miga!'); Musica.victoria(); }
+    if (s === 'meta') { const limpio = Math.round((100 - e.gluten) * 10); puntos += limpio; e.medallas = [true, e.maxGluten <= APRETON, e.trucos >= MEDALLAS.trucos]; sumaVictoria('esqui'); anotaMedallas('esqui.medallas', pista, e.medallas); puntos += e.medallas.filter(Boolean).length * MEDALLAS.puntos; e.pulla = alAzar(AL_GANAR); ayuda = false; guarda('esqui.ayuda', '1'); dice('¡Fran campeón! ¡Ni una miga!'); Musica.victoria(); }
     else { e.pulla = alAzar(AL_PERDER); dice('¡PACO HA VUELTO!'); Musica.tripas(); }
     Musica.modo('menu'); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('esqui.record', record); }
   }
@@ -379,7 +379,7 @@
     if (estado === 'juego' && e.alud && e.alud.t < 2.2 && !e.alud.va) { txt('¡Alud!', W / 2, fy + 96, '#ffe06b', 16); txt('No te caigas ni comas', W / 2, fy + 118); }
     if (estado === 'juego' && e.jefe && e.jefe.fase === 'entra') txt('¡El camarero!', W / 2, fy + 40, '#ffe06b', W > 215 ? 16 : 8);
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'meta' && tEstado > 2.2) cartel('¡Meta!', `${PISTAS[Math.min(3, pista)]} superada con ${Math.round(e.gluten)}% de gluten. ${e.pulla}`, marcas, [...(finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : []), ['Siguiente pista', () => { pista++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Llegar', 'Sin apretón', `Trucos ${e.trucos}/${MEDALLAS.trucos}`], e.medallas, tEstado - 1.2));
+    if (estado === 'meta' && tEstado > 2.2) cartel('¡Meta!', `${PISTAS[Math.min(3, pista)]} superada con ${Math.round(e.gluten)}% de gluten. ${e.pulla}`, [...marcas, ...lineaCarga()], [...(finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : []), ['Siguiente pista', () => { pista++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Llegar', 'Sin apretón', `Trucos ${e.trucos}/${MEDALLAS.trucos}`], e.medallas, tEstado - 1.2));
     if (estado === 'derrota' && tEstado > 4.7) cartel('¡Apretón!', `${enJefe ? 'El camarero te ha cebado.' : `La cabina ha despegado a ${Math.max(1, Math.round((e.largo - e.d) / 10))} m de la meta.`} ${e.pulla}`, marcas, [...(enJefe ? [['Volver al jefe', revancha], ['Toda la bajada', () => empieza(false)]] : [['Otra vez', () => empieza(false)]]), ['Misiones', () => ve('menu')]]);
   }
   ESCENAS.esqui = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('esqui.medallas'), tecla: () => e.rampa && e.z > 0 && e.carga < 100 ? truco() : salta(), jugando: () => estado === 'juego', retrato: (giro, gesto) => fran(giro, gesto, false), cosas: COSA,

@@ -70,8 +70,16 @@ with sync_playwright() as p:
     pg.evaluate("ve('menu');avanza(.5)"); foto('20-menu-horizontal'); pg.evaluate("BULOSJ.vuelta(0,3);avanza(4)"); foto('25-bulos-horizontal'); pg.evaluate("BULOSJ.vuelta(0,5);avanza(5)"); foto('26-senor-horizontal'); pg.evaluate('HOTEL.noche(0);avanza(4)'); foto('21-hotel-horizontal'); pg.evaluate("HOTEL.noche(1);HOTEL.despierta();HOTEL.e.bocadillo=null;HOTEL.aFase('aguanta');avanza(1.2)"); foto('79-jefe-horizontal'); pg.evaluate('ESQUI.pista(1);avanza(2.6)'); foto('22-esqui-horizontal'); pg.evaluate('ESQUI.revancha();avanza(3)'); foto('23-jefe-horizontal'); pg.evaluate("()=>{ESQUI.pista(0);const e=ESQUI.e;e.objetos=[];e.visitas=[];e.aludes=[0];e.v=95;avanza(4)}"); foto('24-alud-horizontal')
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(100)
     # Misión final
-    print('final abierta de serie:', pg.evaluate('finalAbierta()')); pg.evaluate("candadoFinal=true;ve('menu');avanza(.3)"); foto('90-menu-candado'); print('candado cerrado:', pg.evaluate("!finalAbierta()"))
-    pg.evaluate("()=>{for(const k of PREVIAS)guarda(k,'1');ve('menu');avanza(.3)}"); foto('91-menu-abierto'); print('candado abierto:', pg.evaluate("finalAbierta()"))
+    # Carga del coche: cada combinación tiene que dar el porcentaje que toca
+    pg.evaluate("()=>{window.pon=(o)=>{localStorage.clear();for(const k in o)guarda(k,typeof o[k]==='object'?JSON.stringify(o[k]):o[k])}}")
+    V2 = {'bus.victorias': 2, 'hotel.victorias': 2, 'esqui.victorias': 2}
+    for nombre, datos, total, abierta in [('de cero', {}, 0, False), ('solo victorias', V2, 60, False), ('cinco victorias de una misión', {'bus.victorias': 5}, 20, False), ('solo extras', {'medallas': {'0': 6, '1': 6, '2': 6}}, 40, False),
+        ('partida antigua', {'ayuda': 1, 'medallas': {'0': 7, '1': 1}, 'hotel.ayuda': 1}, 50, False), ('cuatro medallas', {**V2, 'medallas': {'0': 7}, 'esqui.medallas': {'0': 7}}, 100, True), ('medalla y puntos', {**V2, 'medallas': {'0': 3}, 'record': 6000, 'hotel.record': 15000, 'esqui.record': 12000}, 100, True), ('ya venció al jefe', {'bulos.ayuda': 1}, 0, True)]:
+        r = pg.evaluate('o=>{pon(o);return [carga().total,finalAbierta()]}', datos); print('carga', nombre, r); assert r == [total, abierta]
+    pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':1,medallas:{0:7},record:4200,'hotel.record':16000});ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('90-menu-candado'); pg.evaluate("()=>{zonas[zonas.length-1].accion();avanza(.2)}"); assert pg.evaluate('escena===ESCENAS.carga'); foto('90b-carga')
+    # La última victoria que falta abre la misión final desde el propio cartel
+    pg.evaluate("()=>{pon({'bus.victorias':2,'hotel.victorias':2,'esqui.victorias':1,medallas:{0:7},'hotel.medallas':{0:7}});ESQUI.pista(0);ESQUI.revancha();avanza(2);const e=ESQUI.e,j=e.jefe;e.gluten=10;j.fase='lanza';j.t=0;j.dado=0;j.dist=30;j.x=e.x;j.vida=2;e.turbo=2;avanza(9)}"); foto('90c-desbloqueo'); ok = pg.evaluate('finalAbierta()&&carga().total===100'); print('la última victoria abre la final:', ok); assert ok
+    pg.evaluate("()=>{ve('menu');ESCENAS.menu.rueda(999);avanza(.3)}"); foto('91-menu-abierto')
     pg.evaluate("()=>{BULOSJ.vuelta(0);avanza(3.4)}"); foto('92-bulos')
     pg.evaluate("()=>{const B=BULOSJ;B.vuelta(0);B.e.sector=0;B.e.ola=1;B.e.viva=true;avanza(.1);avanza(.7)}"); foto('93-mejora')
     for s in (2, 4): pg.evaluate("s=>{BULOSJ.vuelta(0,s);avanza(1.4);BULOSJ.e.inmune=9;avanza(4)}", s); foto(f'94-sector{s}')
@@ -132,6 +140,10 @@ with sync_playwright() as p:
     for m, obj, fin in [('bus', 'PRUEBA_BUS', 'victoria'), ('esqui', 'ESQUI', 'meta'), ('bulos', 'BULOSJ', 'victoria')]:
         pg.evaluate(GANA[m]); a = pg.evaluate(f'{obj}.puntos'); est = pg.evaluate(f'{obj}.estado'); pg.evaluate('avanza(5);pinta()'); b = pg.evaluate(f'{obj}.puntos'); n = pg.evaluate('zonas.length'); print('victoria', m, est, a, b, 'botones', n); assert est == fin and a == b and n >= 2
     r = pg.evaluate(ROBOT_HOTEL, [0, .3, 0, False]); a = pg.evaluate('HOTEL.puntos'); pg.evaluate('avanza(6);pinta()'); print('victoria hotel', r[0], a); assert r[0] == 'victoria' and a == pg.evaluate('HOTEL.puntos')
+    # En horizontal y en pantallas pequeñas, los botones del cartel tienen que caber
+    for w, h in [(844, 390), (667, 375), (375, 553), (320, 568)]:
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(100); pg.evaluate(GANA['esqui']); pg.evaluate('pinta()'); fuera = pg.evaluate('zonas.filter(z=>z.y+z.h>H+4||z.x<-4||z.x+z.w>W+4).length'); print('botones fuera de la pantalla', w, h, fuera, pg.evaluate('zonas.length')); assert not fuera and pg.evaluate('zonas.length') > 1
+    pg.set_viewport_size({'width': 390, 'height': 844})
     # Partida real con toques: arranque, sonido, pausa y cambio de misión
     pg2 = nav.new_page(viewport={'width': 390, 'height': 700}, has_touch=True); pg2.on('pageerror', lambda x: errores.append(str(x)))
     pg2.goto(url); pg2.wait_for_function('window.LISTO'); pg2.wait_for_timeout(400)

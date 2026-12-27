@@ -282,7 +282,7 @@
   }
   function termina(bien) {
     e.dedo = null; e.evento = null; e.bocadillo = null; e.vuelan = []; e.regalos = []; e.parpado = 0; e.frito = false;
-    if (bien) { e.medallas = [true, e.maxVecinos <= MEDALLAS.vecinos, e.maxRacha >= MEDALLAS.racha]; anotaMedallas('hotel.medallas', noche, e.medallas); puntos += Math.round((100 - e.ruido) * 10) + e.medallas.filter(Boolean).length * MEDALLAS.puntos; ayuda = false; guarda('hotel.ayuda', '1'); Musica.victoria(); } else { e.vecinos = VECINOS; Musica.derrota(); }
+    if (bien) { e.medallas = [true, e.maxVecinos <= MEDALLAS.vecinos, e.maxRacha >= MEDALLAS.racha]; sumaVictoria('hotel'); anotaMedallas('hotel.medallas', noche, e.medallas); puntos += Math.round((100 - e.ruido) * 10) + e.medallas.filter(Boolean).length * MEDALLAS.puntos; ayuda = false; guarda('hotel.ayuda', '1'); Musica.victoria(); } else { e.vecinos = VECINOS; Musica.derrota(); }
     e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('hotel.record', record); }
     e.pulla = alAzar(bien ? AL_GANAR : AL_PERDER); pasaA(bien ? 'victoria' : 'derrota'); Musica.modo('menu');
   }
@@ -470,7 +470,7 @@
     g.restore(); marcador();
     if (estado === 'juego' && e.tFase < 2 && e.fase >= 0 && e.fase < 3 && e.prox < 900 && !e.evento) { const F = FASES[e.fase], y = L.manza.y + (ayuda && !noche && !e.tirado ? 122 : 98); txt(F[2], cx, y, '#ffe9a8', 16); txt(noche > 1 && e.fase < 2 ? `Noche ${noche + 1}` : F[3], cx, y + 20, '#ffd9f0'); }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', e.pulla, marcas, [['Seguir a la pista', () => ve('esqui')], ['Otra noche', () => { noche++; empieza(true); }]], podio(['Aguantar', `Vecinos ${e.maxVecinos}/${MEDALLAS.vecinos}`, `Racha ${e.maxRacha}/${MEDALLAS.racha}`], e.medallas, tEstado));
+    if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', e.pulla, [...marcas, ...lineaCarga()], [...botonFinal(), ['Seguir a la pista', () => ve('esqui')], ['Otra noche', () => { noche++; empieza(true); }]], podio(['Aguantar', `Vecinos ${e.maxVecinos}/${MEDALLAS.vecinos}`, `Racha ${e.maxRacha}/${MEDALLAS.racha}`], e.medallas, tEstado));
     if (estado === 'derrota' && tEstado > 1.2) cartel('¡A la calle!', `Todo el hotel despierto. ${e.pulla}`, marcas, e.enJefe ? [['Volver al monstruo', revancha], ['Toda la noche', () => empieza(false)], ['Misiones', () => ve('menu')]] : [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
   ESCENAS.hotel = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('hotel.medallas'), jugando: () => estado === 'juego',

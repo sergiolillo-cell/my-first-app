@@ -221,7 +221,7 @@
   function marca() { puntos = Math.round(puntos); e.nuevo = puntos > record; if (e.nuevo) { record = puntos; guarda('record', record); } }
   function gana() {
     e.medallas = [true, e.fallos === 0, e.cogidos >= e.total * MEDALLAS.forfaits]; puntos += Math.ceil(e.tiempo) * 100 + e.medallas.filter(Boolean).length * MEDALLAS.puntos; marca();
-    anotaMedallas('medallas', viaje, e.medallas); e.pulla = alAzar(AL_GANAR); pasaA('victoria'); Musica.modo('menu'); Musica.victoria();
+    sumaVictoria('bus'); anotaMedallas('medallas', viaje, e.medallas); e.pulla = alAzar(AL_GANAR); pasaA('victoria'); Musica.modo('menu'); Musica.victoria();
     ayuda = false; guarda('ayuda', '1');
   }
 
@@ -351,7 +351,7 @@
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && e.tZona < 1.7 && e.prox < 900) { txt(ZONAS[e.zona] || ZONAS[0], W / 2, suelo - 190, '#ffe9a8', 16); txt(e.zona ? '¡Más deprisa!' : `Viaje ${viaje + 1}`, W / 2, suelo - 168, '#ffd9f0'); }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > .9) cartel('¡Conseguido!', e.pulla, marcas, [['Seguir al hotel', () => ve('hotel')], ['Otro viaje', () => { viaje++; empieza(true); }]], podio(['Llegar', 'Sin chocar', `${e.cogidos}/${Math.ceil(e.total * MEDALLAS.forfaits)}`], e.medallas, tEstado));
+    if (estado === 'victoria' && tEstado > .9) cartel('¡Conseguido!', e.pulla, [...marcas, ...lineaCarga()], [...botonFinal(), ['Seguir al hotel', () => ve('hotel')], ['Otro viaje', () => { viaje++; empieza(true); }]], podio(['Llegar', 'Sin chocar', `${e.cogidos}/${Math.ceil(e.total * MEDALLAS.forfaits)}`], e.medallas, tEstado));
     if (estado === 'derrota' && tEstado > 1.3) cartel('Se ha ido', `${e.caza ? '¡Lo teníais a tiro!' : `Os faltaba el ${Math.max(1, Math.round(100 - 100 * e.d / e.largo))}% del camino.`} ${e.pulla}`, marcas, [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
   function consejo() {
