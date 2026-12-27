@@ -165,6 +165,10 @@ const Musica = (() => {
     tirito: listo(() => barrido('triangle', 1100, 700, .07, .05)),
     bolazo: listo((n = 0) => { golpeRuido(ya(), .07 + n * .07, .2 + n * .12, 'bandpass', 1700 - n * 350); golpeRuido(ya(), .05, .1 + n * .06, 'highpass', 4500); }),
     sonrisa: listo(() => [84, 88, 91, 96].forEach((m, i) => barrido('sine', hz(m), hz(m), .14, .1, i * .05))),
+    veneno: listo(() => { barrido('sine', 520, 760, .09, .07); barrido('sine', 640, 980, .08, .05, .07); }),
+    bla: listo(() => { const f = 230 + Math.random() * 120; vibrato(ya(), .1, f, f * 1.2, .22, 40, 50, [620, 1200, 2100]); vibrato(ya() + .13, .09, f * 1.1, f * .9, .2, 45, 40, [700, 1350, 2200]); }),
+    campana: listo(() => { barrido('sine', 1320, 1310, .35, .09); barrido('sine', 1980, 1970, .25, .05); }),
+    salud: listo(() => { barrido('sine', 2300, 2260, .22, .12); barrido('sine', 3100, 3050, .18, .07, .03); [67, 72, 76].forEach((m, i) => barrido('square', hz(m), hz(m), .09, .08, .12 + i * .07)); }),
     // misión final
     disparo: listo((n = 0) => barrido('square', 1250 + n * 130, 520, .06, .028)),
     revienta: listo((g = 1) => { golpeRuido(ya(), .1 + g * .06, .26, 'bandpass', 1500 - g * 160); barrido('square', 640 - g * 60, 180, .12, .06); }),

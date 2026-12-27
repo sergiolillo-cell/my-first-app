@@ -39,9 +39,9 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - NO es una misión: es un modo aparte. Va el último del menú con su etiqueta, no sigue a la pista y no cuenta para cargar el coche ni para abrir la misión final (decisión de Sergio).
 - Los cinco amigos contra un grupo de pijos (Borja, Cayetana, Pelayo y Tristán, inventados) por la mesa del bar. Se arrastra una carta al campo (o se toca y luego se toca el sitio) y el personaje pelea solo.
 - El campo mide siempre 200 x 300 unidades y se adapta al dibujar: las reglas no dependen de la pantalla. Dos fuertes pequeños, un río y dos puentes. El alcance de cada fuerte (`FUERTE.alcance`) se ve siempre como un círculo de su color, que se enciende al disparar. Tres minutos; en el último, chocolate doble; si empatan, prórroga en la que gana el siguiente golpe.
-- Ocho cartas propias (`CARTAS`, `MAZOS`) ligadas a cada carácter: Manza, rápido y frágil; Alberto, tarda en aparecer y pega fuerte; Sergio, aguanta y duerme a los de alrededor; Fran, directo al fuerte arrollando; David, de lejos y con sonrisa que atonta; muñeco de nieve, alud y camarero (frena a todos).
+- Trece cartas propias (`CARTAS`, `CUENTA`); se juega con ocho, que se eligen antes de empezar (estado `mazo`, guardado en `bolas.mazo`). Van ligadas a cada carácter: Manza, rápido y frágil; Alberto, tarda en aparecer y pega fuerte; Sergio, aguanta y duerme a los de alrededor; Fran, directo al fuerte arrollando; David, de lejos y con sonrisa que atonta; la monja, crucifijos que atraviesan la fila; el Tarugo, bajito y fortachón, embiste al que tiene enfrente; los Charlas, pareja que habla sin parar, frena al rival y le hace daño; el tío Paco, con dos carajillos: uno anima al grupo y otro lo cura; muñeco de nieve, alud, camarero (frena a todos) y botas venenosas (nube de olor).
 - El rival (`piensa`) usa las mismas reglas y nunca más chocolate que el jugador. `LISTO` lo hace más rápido y certero en cada ronda.
-- El equilibrio se mide con `BOLAS.simula()`: al tocar una carta, repetir la simulación.
+- El equilibrio se mide con `BOLAS.simula()` y mazos al azar: al tocar o añadir una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)

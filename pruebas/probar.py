@@ -99,7 +99,8 @@ with sync_playwright() as p:
     # Guerra de bolas: partidas simuladas entre dos jugadores automáticos. Tiene que empezar fácil, apretar después y no depender de una sola carta
     pg.evaluate("ve('bolas');avanza(3)"); foto('70b-bolas'); pct = lambda r, l, q=None, n=40: round(100 * pg.evaluate("([r,l,q,n])=>Array.from({length:n},()=>BOLAS.simula(r,l,1.2,q)).filter(x=>x.gana).length/n", [r, l, q, n]))
     curva = [pct(r, .65) for r in (0, 2, 5)]; print('bolas, % de victorias en rondas 1, 3 y 6:', curva); assert curva[0] >= 85 and 35 <= curva[2] <= 92
-    sin = {k: pct(4, .9, k) for k in ['manza', 'alberto', 'sergio', 'fran', 'david', 'muneco', 'alud', 'camarero']}; print('bolas, % sin cada carta:', sin); assert min(sin.values()) >= 25
+    # Mazos al azar: ninguna carta puede ganar siempre ni sobrar
+    con = pg.evaluate("""()=>{const T=BOLAS.TODAS,g={},n={};for(let i=0;i<260;i++){const m=[...T].sort(()=>Math.random()-.5).slice(0,8),x=BOLAS.simula(5,.9,1.2,null,m);for(const k of m){n[k]=(n[k]||0)+1;g[k]=(g[k]||0)+x.gana}}return Object.fromEntries(T.map(k=>[k,Math.round(100*g[k]/n[k])]))}"""); print('bolas, % de victorias con cada carta:', con); assert min(con.values()) >= 45 and max(con.values()) <= 90
     q = pg.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;avanza(200);const a=[BOLAS.estado,BOLAS.e.prorroga];avanza(40);return [...a,BOLAS.estado]}"); print('bolas sin tocar, sin rival:', q); assert q == ['juego', True, 'derrota']
     q = pg.evaluate("()=>{BOLAS.ronda(0);let s=0;while(BOLAS.estado==='juego'&&s<260){avanza(.5);s+=.5}return [BOLAS.estado,s]}"); print('bolas sin tocar:', q); assert q[0] == 'derrota'
     # Misión del hotel
@@ -185,6 +186,11 @@ with sync_playwright() as p:
         return pg3.evaluate("[BOLAS.e.jugadas,BOLAS.e.tropas.length?Math.round(BOLAS.e.tropas.at(-1).y):0]")
     pg3.evaluate("BOLAS.e.bandos[0].cola=['manza','fran','david','sergio','alberto','muneco','alud','camarero']"); r = [carta(0, 46, 220), carta(1, 154, 60)]; print('bolas, arrastrar cartas:', r); assert r[0][0] == 1 and abs(r[0][1] - 220) < 14 and r[1][0] == 2 and r[1][1] > 140
     z = pg3.evaluate("(()=>{const m=BOLAS.L.m[2];return [(m.x+m.w/2)*escala,(m.y+m.h/2)*escala,BOLAS.px(100)*escala,BOLAS.py(230)*escala]})()"); pg3.touchscreen.tap(z[0], z[1]); pg3.wait_for_timeout(80); el = pg3.evaluate('BOLAS.e.elegida'); pg3.evaluate('BOLAS.e.bandos[0].choco=10'); pg3.touchscreen.tap(z[2], z[3]); pg3.wait_for_timeout(120); r = [el, pg3.evaluate('BOLAS.e.jugadas')]; print('bolas, tocar carta y tocar campo:', r); assert r == [2, 3]
+    # Elegir mazo: se quita una carta, no deja jugar con siete, se pone otra, se guarda y se juega con ella
+    pg3.evaluate("()=>{ve('bolas')}"); pg3.wait_for_timeout(150); m0 = pg3.evaluate('[BOLAS.estado,BOLAS.mazo.length]')
+    def toca3(expr): q = pg3.evaluate(f"(()=>{{const z={expr};return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]}})()"); pg3.touchscreen.tap(*q); pg3.wait_for_timeout(120)
+    toca3("zonas[BOLAS.TODAS.indexOf('manza')]"); toca3("zonas[BOLAS.TODAS.length]"); m1 = pg3.evaluate('[BOLAS.estado,BOLAS.mazo.length]'); toca3("zonas[BOLAS.TODAS.indexOf('tiopaco')]"); toca3("zonas[BOLAS.TODAS.indexOf('alud')]"); m2 = pg3.evaluate("[BOLAS.mazo.length,BOLAS.mazo.includes('tiopaco'),lee('bolas.mazo').split(',').length]"); toca3("zonas.find(z=>z.principal)"); m3 = pg3.evaluate("[BOLAS.estado,BOLAS.e.bandos[0].cola.includes('tiopaco'),BOLAS.e.bandos[0].cola.includes('manza')]")
+    print('bolas, elegir mazo:', m0, m1, m2, m3); assert m0 == ['mazo', 8] and m1 == ['mazo', 7] and m2 == [8, True, 8] and m3 == ['juego', True, False]
     # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'
