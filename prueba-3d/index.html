@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Prueba 3D: Alberto y Manza</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:Redonda;src:url(lilita-one.woff2) format("woff2")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#a9dcff;color:#fff;font:17px Redonda,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#vista canvas{position:fixed;inset:0;display:block;touch-action:none}
+#fps,#pista{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#2a1a33cc;border-radius:99px;padding:6px 14px;font-size:14px;pointer-events:none}
+#fps{top:calc(env(safe-area-inset-top) + 10px);font-variant-numeric:tabular-nums}#pista{top:calc(env(safe-area-inset-top) + 48px);transition:opacity .4s}#pista.fuera{opacity:0}
+#mandos{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);padding:0 12px;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;pointer-events:none}
+button{pointer-events:auto;font:inherit;color:#fff;min-height:46px;padding:6px 16px 9px;border:2.5px solid #2a1a33;border-radius:13px;background:linear-gradient(#8fd0ff,#3f9fe6 55%,#2f86d0);box-shadow:inset 0 -4px 0 #2466a8,inset 0 2px 0 #ffffff80;text-shadow:0 2px 0 #2a1a33,1px 0 #2a1a33,-1px 0 #2a1a33,0 -1px #2a1a33;cursor:pointer}
+button[aria-pressed=true]{background:linear-gradient(#ffe08a,#ffb21e 55%,#f09a10);box-shadow:inset 0 -4px 0 #b86a08,inset 0 2px 0 #ffffff80}button:active{transform:translateY(2px)}button:disabled{opacity:.45}button[hidden]{display:none}button:focus-visible{outline:3px solid #fff}
+</style></head><body><div id="vista"></div><div id="fps">…</div><div id="pista">Arrastra para girar</div>
+<div id="mandos"><button id="andar" type="button">Andar</button><button id="lanzar" type="button">Lanzar</button><button id="saltar" type="button">Saltar</button><button id="dos" type="button">Ver en 2D</button><button id="juego" type="button">Como en el juego</button><button id="lleno" type="button" hidden>Llenar el campo</button></div>
+<script src="prueba3d.js"></script></body></html>
