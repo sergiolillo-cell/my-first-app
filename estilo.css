@@ -9,6 +9,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1035;overscroll-beh
 #botones button[hidden]{display:none}
 #botones button:focus-visible{outline:2px solid #ffe9a8}
 #botones svg{display:block;width:28px;height:28px;fill:#fff4e0;filter:drop-shadow(2px 2px 0 #1b1035)}
+#campo3d{position:fixed;display:none}
+body.dibujo #campo3d{display:block}
 body.dibujo #pantalla{image-rendering:auto}
 body.dibujo #botones{gap:5px}
 body.dibujo #botones button{width:42px;height:42px;padding:0;border:2.5px solid #2a1a33;border-radius:12px;background:linear-gradient(#9ad4ff,#4aa8ee 50%,#2f86d0);box-shadow:inset 0 -4px 0 #2466a8,inset 0 2px 0 #ffffff80}

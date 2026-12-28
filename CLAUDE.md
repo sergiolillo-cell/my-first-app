@@ -44,11 +44,14 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - El equilibrio se mide con `BOLAS.simula()` y mazos al azar: al tocar o añadir una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
 
-### Estilo dibujo (en prueba, rama `estilo-nuevo`)
-- El mismo juego con otro aspecto, solo en la guerra de bolas y su guía. Botón «Pixel / Dibujo» en la pantalla del mazo; se guarda en `bus.estilo`. Las reglas son las mismas: el estilo solo pinta y suena.
+### Estilo 3D (en prueba, rama `estilo-nuevo`)
+- Decisión de Sergio: la guerra de bolas va en 3D; las misiones siguen en 2D. Botón «Pixel / 3D» en la pantalla del mazo; se guarda en `bus.estilo` (`pixel` o `dibujo`). Las reglas son las mismas: el estilo solo pinta y suena.
+- `js/bolas-3d.js` (`BOLAS3D`): campo, fuertes y personajes (`QUIEN`, `PELO`, `CABEZA`, `CUERPO`, `COSA`) hechos con código, en un lienzo propio debajo del de siempre. La cámara no tiene perspectiva, para que `px()` y `py()` sigan valiendo tal cual. Los nuestros nunca dan la espalda del todo: van de lado y giran la cabeza, para que se les reconozca.
+- `js/three-juego.js` es la librería three.js (MIT) recortada a lo que se usa; es el único archivo ajeno y solo se carga al entrar en este juego. Fuente en `prueba-3d/lib2.js`.
+- El dibujo en 2D (`js/bolas-dibujo.js`) pinta barras, textos y efectos encima, y es el plan B completo mientras carga el 3D, si no hay WebGL o si el móvil va lento (`lento()` baja sombras y nitidez y, al final, quita el 3D).
 - Personajes cabezones con volumen y contorno, colores vivos, luz de día, botones gordos y marcha de aventura. Inspirado en el género: NO copiar personajes, iconos, marcos, logotipos ni melodías de otros juegos.
 - `bonito()` dice si toca. El lienzo pasa a alta resolución con las mismas coordenadas (`ajustaLienzo`), y baja la nitidez si el móvil va lento.
-- `js/estilo-dibujo.js` (`DIBUJO`): letra, botones, carteles, medallas y guía. `js/bolas-dibujo.js` (`PINTOR_BOLAS`): campo, fuertes, personajes (`GENTE`, `persona()`), cosas (`COSA`) y cartas. Una carta nueva necesita dibujo en los dos estilos.
+- `js/estilo-dibujo.js` (`DIBUJO`): letra, botones, carteles, medallas y guía. `js/bolas-dibujo.js` (`PINTOR_BOLAS`): campo, fuertes, personajes (`GENTE`, `persona()`), cosas (`COSA`) y cartas. Una carta nueva necesita dibujo en pixel, en 2D y en 3D.
 - Sonido: `tocaMarcha` y los sonidos definidos con `dos(pixel, dibujo)` en `musica.js`. Letra Lilita One (OFL) en `fuentes/`.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
@@ -68,7 +71,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - **Al añadir o cambiar una mecánica, actualizar su escena**: `debe()` lista lo que tiene que estar explicado y `pruebas/probar.py` falla si falta algo.
 
 ## Decisiones
-- HTML, CSS y JavaScript sin dependencias ni compilación. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
+- HTML, CSS y JavaScript sin compilación y sin dependencias, salvo la librería 3D de la guerra de bolas. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
 - Gráficos y música originales, hechos con código. Estilo pixel art; música synthwave.
 - Manza: cascos negros, barba canosa, sudadera negra. Alberto: tupé negro, barba corta, sonrisa, forro polar blanco estampado.
 - Sergio: pelo muy corto con canas, barba cerrada oscura, camiseta crema de cuello morado (sin texto).

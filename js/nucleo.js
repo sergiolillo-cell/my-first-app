@@ -193,7 +193,7 @@ function pinta() {
 }
 function bucle(ahora) {
   // Si a un móvil le cuesta el estilo dibujo, se baja la nitidez para que siga yendo fluido
-  if (bonito() && nitidez > 2) { const d = ahora - antes; if (d < 200) media += (d - media) * .02; if (media > 26) { nitidez--; media = 16; } }
+  if (bonito() && escena.jugando && escena.jugando() && !pausado) { const d = ahora - antes; if (d < 200) media += (d - media) * .015; if (media > 38) { nitidez = Math.max(2, nitidez - 1); media = 16; if (escena.lento) escena.lento(); } }   // 38 ms: el modo de bajo consumo del iPhone va a 30 imágenes por segundo y no cuenta como lento
   resto = Math.min(.1, resto + (ahora - antes) / 1000); antes = ahora;
   while (resto >= DT) { paso(DT); resto -= DT; }
   pinta(); requestAnimationFrame(bucle);

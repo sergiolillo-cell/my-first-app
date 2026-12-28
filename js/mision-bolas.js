@@ -46,7 +46,7 @@
   const pintor = PINTOR_BOLAS({ get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get ronda() { return ronda; }, get puntos() { return puntos; }, get record() { return record; }, get ayuda() { return ayuda; }, get L() { return L; }, get mazo() { return mazo; }, get mira() { return mira; }, get avisoMazo() { return avisoMazo; },
     CARTAS, CUENTA, TODAS, POR_MAZO, MAZOS, FUERTE, RIO, PUENTES, CHOCO, MEDALLAS, alza: 20, px: x => px(x), py: y => py(y), aX: x => aX(x), aY: y => aY(y), sitio: (...a) => sitio(...a), enCampo: (...a) => enCampo(...a), cambia: k => cambia(k), jugar: () => jugar(), alGanar: () => alGanar(), alPerder: () => alPerder(), botonEstilo: y => botonEstilo(y) });
   const calma = () => bonito() ? 'marcha' : 'menu';                               // lo que suena fuera de la batalla
-  const botonEstilo = y => boton(bonito() ? 'Pixel' : 'Dibujo', W - 98, y - 5, 58, () => { cambiaEstilo(); Musica.modo(calma()); });
+  const botonEstilo = y => boton(bonito() ? 'Pixel' : '3D', W - 98, y - 5, 58, () => { cambiaEstilo(); Musica.modo(calma()); });
   function mide() {
     const techo = arriba + 34, ancha = W > H, m = []; let c;
     if (ancha) { const an = 124, x0 = W - an; c = { x: 0, y: techo, w: x0, h: H - techo }; const w = 54, h = Math.min(62, Math.floor((H - techo - 40) / 2)); for (let i = 0; i < 4; i++) m.push({ x: x0 + 6 + (i % 2) * (w + 5), y: techo + 8 + (i >> 1) * (h + 5), w, h }); L = { techo, ancha, c, m, bx: x0 + 6, by: techo + 14 + 2 * (h + 5), bw: an - 12, py: techo, px: x0 }; }
@@ -327,7 +327,7 @@
     if (estado === 'victoria' && tEstado > 1.8) cartel('¡Mesa libre!', e.pulla, marcas, alGanar(), podio(['Ganar', `Fuerte ${MEDALLAS.fuerte}%`, 'Derribo'], e.medallas, tEstado - 1));
     if (estado === 'derrota' && tEstado > 1.8) cartel('Sin mesa', e.pulla, marcas, alPerder());
   }
-  ESCENAS.bolas = { bonito: () => true, mide, entra: () => { empieza(false); aMazo(); }, paso, pinta, pulsa, mueve, suelta, tecla, jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bolas.medallas'), mini: MINI, muneco: MUNECO, fuerte: FUERTES,
+  ESCENAS.bolas = { bonito: () => true, lento: () => pintor.lento(), mide, entra: () => { empieza(false); aMazo(); }, paso, pinta, pulsa, mueve, suelta, tecla, jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bolas.medallas'), mini: MINI, muneco: MUNECO, fuerte: FUERTES,
     congela: () => { const c = [e, estado, tEstado, ronda, puntos, ayuda]; return () => { [e, estado, tEstado, ronda, puntos, ayuda] = c; }; } };
   // Para las pruebas: dos jugadores automáticos frente a frente, sin dibujar nada
   function simula(r, listo, cada = 1.2, quita, lista) {

@@ -201,4 +201,11 @@ with sync_playwright() as p:
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'
     pg2.locator('#sonido').tap(); pg2.wait_for_timeout(200); pg2.locator('#sonido').tap(); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('apagar y encender:', est); assert est == 'running'
+    # 3D de la guerra de bolas: se carga aparte, hace todos los modelos, pinta batalla, final y guía, y si se le pide bajar tres veces vuelve al dibujo en 2D
+    nav3 = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg4 = nav3.new_page(viewport={'width': 390, 'height': 700}); pg4.on('pageerror', lambda x: errores.append('3D: ' + str(x)))
+    pg4.goto(pg.url.split('?')[0] + '?prueba&tres'); pg4.wait_for_function('window.LISTO'); assert pg4.evaluate("document.querySelectorAll('script[src*=three]').length") == 0
+    pg4.evaluate("()=>{estilo='dibujo';ve('bolas');pinta()}"); pg4.wait_for_function('BOLAS.pintor.tres', timeout=60000)
+    r = pg4.evaluate("""()=>{const T=BOLAS.pintor.tres;for(let i=0;i<20;i++)T.prepara();const a=[Object.keys(T.retratos).length];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
+      for(let i=0;i<14;i++){avanza(.35);pinta()}a.push(T.info.render.triangles>1e5);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);for(let i=0;i<4;i++){avanza(.6);pinta()}ve('guia','bolas',()=>ve('menu'));GUIA.pon(9);avanza(1.5);pinta();
+      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [17, True, False]; nav3.close()
     print('errores:', errores); assert not errores; nav.close()
