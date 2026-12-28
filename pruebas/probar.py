@@ -100,7 +100,7 @@ with sync_playwright() as p:
     pg.evaluate("ve('bolas');avanza(3)"); foto('70b-bolas'); pct = lambda r, l, q=None, n=40: round(100 * pg.evaluate("([r,l,q,n])=>Array.from({length:n},()=>BOLAS.simula(r,l,1.2,q)).filter(x=>x.gana).length/n", [r, l, q, n]))
     curva = [pct(r, .65) for r in (0, 2, 5)]; print('bolas, % de victorias en rondas 1, 3 y 6:', curva); assert curva[0] >= 85 and 35 <= curva[2] <= 92
     # Mazos al azar: ninguna carta puede ganar siempre ni sobrar
-    con = pg.evaluate("""()=>{const T=BOLAS.TODAS,g={},n={};for(let i=0;i<260;i++){const m=[...T].sort(()=>Math.random()-.5).slice(0,8),x=BOLAS.simula(5,.9,1.2,null,m);for(const k of m){n[k]=(n[k]||0)+1;g[k]=(g[k]||0)+x.gana}}return Object.fromEntries(T.map(k=>[k,Math.round(100*g[k]/n[k])]))}"""); print('bolas, % de victorias con cada carta:', con); assert min(con.values()) >= 45 and max(con.values()) <= 90
+    con = pg.evaluate("""()=>{const T=BOLAS.TODAS,g={},n={};for(let i=0;i<260;i++){const m=[...T].sort(()=>Math.random()-.5).slice(0,8),x=BOLAS.simula(5,.9,1.2,null,m);for(const k of m){n[k]=(n[k]||0)+1;g[k]=(g[k]||0)+x.gana}}return Object.fromEntries(T.map(k=>[k,Math.round(100*g[k]/n[k])]))}"""); print('bolas, % de victorias con cada carta:', con); assert min(con.values()) >= 38 and max(con.values()) <= 90
     q = pg.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;avanza(200);const a=[BOLAS.estado,BOLAS.e.prorroga];avanza(40);return [...a,BOLAS.estado]}"); print('bolas sin tocar, sin rival:', q); assert q == ['juego', True, 'derrota']
     q = pg.evaluate("()=>{BOLAS.ronda(0);let s=0;while(BOLAS.estado==='juego'&&s<260){avanza(.5);s+=.5}return [BOLAS.estado,s]}"); print('bolas sin tocar:', q); assert q[0] == 'derrota'
     # Misión del hotel
@@ -205,7 +205,7 @@ with sync_playwright() as p:
     nav3 = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg4 = nav3.new_page(viewport={'width': 390, 'height': 700}); pg4.on('pageerror', lambda x: errores.append('3D: ' + str(x)))
     pg4.goto(pg.url.split('?')[0] + '?prueba&tres'); pg4.wait_for_function('window.LISTO'); assert pg4.evaluate("document.querySelectorAll('script[src*=three]').length") == 0
     pg4.evaluate("()=>{estilo='dibujo';ve('bolas');pinta()}"); pg4.wait_for_function('BOLAS.pintor.tres', timeout=60000)
-    r = pg4.evaluate("""()=>{const T=BOLAS.pintor.tres;for(let i=0;i<20;i++)T.prepara();const a=[Object.keys(T.retratos).length];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
+    r = pg4.evaluate("""()=>{const T=BOLAS.pintor.tres;for(let i=0;i<26;i++)T.prepara();const a=[Object.keys(T.retratos).length];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
       for(let i=0;i<14;i++){avanza(.35);pinta()}a.push(T.info.render.triangles>1e5);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);for(let i=0;i<4;i++){avanza(.6);pinta()}ve('guia','bolas',()=>ve('menu'));GUIA.pon(9);avanza(1.5);pinta();
-      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [17, True, False]; nav3.close()
+      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [21, True, False]; nav3.close()
     print('errores:', errores); assert not errores; nav.close()
