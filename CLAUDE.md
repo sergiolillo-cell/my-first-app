@@ -44,6 +44,13 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - El equilibrio se mide con `BOLAS.simula()` y mazos al azar: al tocar o añadir una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
 
+### Estilo dibujo (en prueba, rama `estilo-nuevo`)
+- El mismo juego con otro aspecto, solo en la guerra de bolas y su guía. Botón «Pixel / Dibujo» en la pantalla del mazo; se guarda en `bus.estilo`. Las reglas son las mismas: el estilo solo pinta y suena.
+- Personajes cabezones con volumen y contorno, colores vivos, luz de día, botones gordos y marcha de aventura. Inspirado en el género: NO copiar personajes, iconos, marcos, logotipos ni melodías de otros juegos.
+- `bonito()` dice si toca. El lienzo pasa a alta resolución con las mismas coordenadas (`ajustaLienzo`), y baja la nitidez si el móvil va lento.
+- `js/estilo-dibujo.js` (`DIBUJO`): letra, botones, carteles, medallas y guía. `js/bolas-dibujo.js` (`PINTOR_BOLAS`): campo, fuertes, personajes (`GENTE`, `persona()`), cosas (`COSA`) y cartas. Una carta nueva necesita dibujo en los dos estilos.
+- Sonido: `tocaMarcha` y los sonidos definidos con `dos(pixel, dibujo)` en `musica.js`. Letra Lilita One (OFL) en `fuentes/`.
+
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
 - Se abre cargando el coche de David al 100 % (`CARGA`, `ETAPAS`, `carga()` en `nucleo.js`): 10 % por victoria, dos por misión como mucho (60 %), y 10 % por extra, cuatro como mucho (40 %). Extras: medallas que no sean la de llegar y superar los puntos objetivo de cada misión. Lo ganado antes cuenta; una vez abierta no se cierra. Tocar la tarjeta cerrada enseña el detalle (escena `carga`). Con `candadoFinal = false` queda abierta para todos.
 - Con la misión cerrada hay una demo jugable del jefe final, desde la pantalla de la carga (`demo` en `mision-bulos.js`): todas las mejoras puestas, sin guardar récord ni medallas y sin abrir la misión. Toda entrada a `bulos` sin abrir (también «Jugar» en la guía) lleva a la demo.

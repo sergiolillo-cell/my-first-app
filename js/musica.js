@@ -83,7 +83,34 @@ const Musica = (() => {
     if (s % 4 === 2) for (const m of ac) voz('square', hz(m + 12), t, d * 1.1, .026, 2600); if (s % 8 === 0) bombo(t); if (s % 8 === 4 || (compas % 4 === 3 && s > 11)) golpeRuido(t, .1, .2, 'bandpass', 2100); if (s % 2 === 0 || prisa) golpeRuido(t, .025, .05, 'highpass', 8500);
     const m = G_MEL[compas][s]; if (vuelta === 2) { if (s % 2 === 0) voz('triangle', hz(ac[(s / 2) % 3] + 24), t, d * 1.4, .07, 4000, eco); } else if (m) { voz('square', hz(m), t, d * 2.4, .06, 3600, eco, -5); voz('sawtooth', hz(m), t, d * 2.4, .05, 4200, eco, 5); }
   }
+  // ---------- Estilo dibujo: marcha de aventura en re mayor, con metales, caja, timbales, coro y campanitas. Melodía propia ----------
+  const metal = (m, t, dur, vol, destino = salida) => {
+    const g = ctx.createGain(), l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.Q.value = .8; l.frequency.setValueAtTime(700, t); l.frequency.linearRampToValueAtTime(3600, t + .05); l.frequency.linearRampToValueAtTime(2000, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .035); g.gain.linearRampToValueAtTime(vol * .7, t + dur * .7); g.gain.linearRampToValueAtTime(.0001, t + dur); l.connect(g).connect(destino);
+    for (const c of [-7, 0, 7]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; o.connect(l); o.start(t); o.stop(t + dur + .02); }
+  };
+  const caja = (t, vol) => { golpeRuido(t, .11, vol, 'bandpass', 2300); golpeRuido(t, .06, vol * .7, 'highpass', 5200); voz('triangle', 230, t, .06, vol * .6, 3000); };
+  const timbal = (m, t, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(hz(m) * 1.25, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + .05); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .42); o.connect(g).connect(salida); o.start(t); o.stop(t + .44); golpeRuido(t, .05, vol * .5, 'bandpass', 900); };
+  const coro = (m, t, dur, vol) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .12); g.gain.linearRampToValueAtTime(.0001, t + dur); g.connect(eco); for (const [f, q] of [[720, 1], [1150, .7], [2700, .22]]) { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 5; a.gain.value = q; b.connect(a).connect(g); for (const c of [-11, 9]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; o.connect(b); o.start(t); o.stop(t + dur + .02); } } };
+  const campanita = (m, t, vol, dur = .5) => { for (const [k, v] of [[1, 1], [2.76, .35], [5.4, .12]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz(m) * k; g.gain.setValueAtTime(vol * v, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur / Math.sqrt(k)); o.connect(g).connect(eco); o.start(t); o.stop(t + dur); } };
+  const M_BAJO = [50, 43, 50, 45, 47, 43, 52, 45, 46, 48, 50, 50, 43, 46, 48, 45], M_AC = [[62, 66, 69], [62, 67, 71], [62, 66, 69], [61, 64, 69], [62, 66, 71], [62, 67, 71], [59, 64, 67], [61, 64, 69], [62, 65, 70], [60, 64, 67], [62, 66, 69], [62, 66, 69], [62, 67, 71], [62, 65, 70], [60, 64, 67], [61, 64, 69]];
+  const M_MEL = [
+    [74, _, _, 74, 78, _, 81, _, _, _, _, _, 79, _, 78, _], [79, _, _, _, 74, _, _, _, 71, _, _, _, 74, _, 76, _], [78, _, _, 76, 74, _, _, _, 69, _, _, _, 74, _, _, _], [76, _, _, _, _, _, 73, _, 76, _, _, _, _, _, _, _],
+    [78, _, _, 78, 83, _, _, _, 81, _, _, _, 78, _, _, _], [79, _, _, 78, 76, _, 74, _, 71, _, _, _, _, _, 74, _], [76, _, _, _, 79, _, _, _, 78, _, 76, _, 74, _, 73, _], [76, _, _, _, 73, _, _, _, 69, _, _, _, _, _, _, _],
+    [77, _, _, _, _, _, 74, _, 70, _, _, _, 74, _, 77, _], [76, _, _, _, _, _, 79, _, _, _, _, _, 76, _, _, _], [81, _, _, _, _, _, 78, _, 74, _, _, _, 78, _, 81, _], [81, _, _, _, _, _, _, _, _, _, _, _, 74, _, 76, _],
+    [79, _, _, _, 83, _, _, _, 86, _, _, _, 83, _, _, _], [82, _, _, _, 81, _, _, _, 77, _, _, _, 74, _, _, _], [84, _, _, 82, 79, _, _, _, 76, _, _, _, 79, _, _, _], [85, _, _, _, 81, _, _, _, 76, _, 78, _, 79, _, _, _]
+  ];
+  function tocaMarcha(n, t, d) {
+    const compas = (n >> 4) % 16, s = n % 16, calma = modo === 'marcha', prisa = modo === 'bolasprisa', vuelta = (n >> 8) % 2, ac = M_AC[compas], b = M_BAJO[compas], m = M_MEL[compas][s], alto = compas > 7;
+    if (s % 8 === 0 || (s === 6 && !calma)) voz('sawtooth', hz(b), t, d * 3, calma ? .09 : .15, 1100); if (!calma && s % 4 === 2) voz('sawtooth', hz(b + 12), t, d * 1.2, .08, 1600);
+    if (calma) { if (s % 2 === 0) voz('triangle', hz(ac[(s / 2) % 3] + 12), t, d * 1.8, .06, 3200, eco); if (m) campanita(m + 12, t, .075, .7); if (s === 0 && alto) for (const a of ac) coro(a, t, d * 15, .05); if (s % 8 === 4) golpeRuido(t, .05, .05, 'highpass', 6500); return; }
+    if (s === 0 || s === 10 || (prisa && s === 6)) timbal(b, t, .34); if (s === 4 || s === 12) caja(t, .3); else if (s % 2 === 0 || prisa) caja(t, .055 + (compas % 4 === 3 && s > 8 ? .02 * (s - 7) : 0)); if (compas % 4 === 3 && s > 11) caja(t + d / 2, .1);
+    if (s === 0 || s === 3 || s === 6 || (alto && s === 12)) for (const a of ac) metal(a, t, d * 1.6, .03);
+    if (alto && s === 0) for (const a of ac) coro(a + (vuelta ? 12 : 0), t, d * 15.5, .085);
+    if (m) { let k = 1; while (s + k < 16 && !M_MEL[compas][s + k]) k++; metal(m, t, d * Math.min(k, 6) * .95, .07, eco); if (vuelta || prisa) campanita(m + 12, t, .05); }
+  }
   function toca(n, t, d) {
+    if (modo === 'marcha' || (modo.startsWith('bolas') && bonito())) return tocaMarcha(n, t, d);
     if (modo.startsWith('bolas')) return tocaBolas(n, t, d);
     if (modo.startsWith('bulos')) return tocaBulos(n, t, d);
     if (modo.startsWith('esqui')) return tocaEsqui(n, t, d);
@@ -102,7 +129,7 @@ const Musica = (() => {
     if (!ctx || ctx.state !== 'running') return;
     if (!visto || visto.c !== ctx.currentTime) visto = { c: ctx.currentTime, r: performance.now() };
     if (sig < ctx.currentTime - .3) sig = ctx.currentTime + .05;
-    while (sig < ctx.currentTime + .15) { const d = 60 / ({ prisa: 132, menu: 96, hotel: 92, hotelprisa: 112, hoteljefe: 126, esqui: 126, esquiprisa: 142, esquijefe: 152, bulos: 124, bulosjefe: 146, bolas: 112, bolasprisa: 134 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
+    while (sig < ctx.currentTime + .15) { const d = 60 / ({ prisa: 132, menu: 96, hotel: 92, hotelprisa: 112, hoteljefe: 126, esqui: 126, esquiprisa: 142, esquijefe: 152, bulos: 124, bulosjefe: 146, bolas: 112, bolasprisa: 134, marcha: 92 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
   }
   const ya = () => ctx.currentTime;
   const listo = f => (...a) => { if (ctx && ctx.state === 'running') f(...a); };
@@ -111,6 +138,10 @@ const Musica = (() => {
     o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(salida); o.start(t); o.stop(t + dur);
   };
+  // Cada sonido de la guerra de bolas tiene dos versiones: la del estilo pixel y la del estilo dibujo (madera, nieve, monedas y metales)
+  const dos = (pixel, dibujo) => listo((...a) => bonito() ? dibujo(...a) : pixel(...a));
+  const toc = (f, t, vol, dur = .09) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + .02); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(salida); o.start(t); o.stop(t + dur); golpeRuido(t, .02, vol * .7, 'bandpass', f * 2.6); };   // golpe en madera
+  const plof = (t, vol, f = 900) => { golpeRuido(t, .13, vol, 'bandpass', f); golpeRuido(t, .05, vol * .6, 'highpass', 3800); toc(f * .5, t, vol * .6, .12); };                                    // bola de nieve
   // Roce continuo de los esquís: siseo que sube con la velocidad y raspa al girar
   let nieve = null;
   function esqui(v, giro) {
@@ -161,9 +192,9 @@ const Musica = (() => {
     moto: listo(v => { barrido('sawtooth', 330 + v * 160, 420 + v * 420, .28, .05 + v * .06); golpeRuido(ya(), .2, .08 + v * .1, 'bandpass', 1300); }),
     estrella: listo(() => { golpeRuido(ya(), .5, .8, 'bandpass', 900); for (let i = 0; i < 7; i++) golpeRuido(ya() + .1 + i * .07, .05, .4, 'bandpass', 2000 + Math.random() * 2500); [72, 76, 79, 84, 88, 91].forEach((m, i) => barrido('square', hz(m), hz(m), .16, .1, .25 + i * .08)); }),
     // guerra de bolas
-    carta: listo(() => { golpeRuido(ya(), .08, .25, 'bandpass', 2600); barrido('triangle', 500, 900, .12, .16); }),
-    tirito: listo(() => barrido('triangle', 1100, 700, .07, .05)),
-    bolazo: listo((n = 0) => { golpeRuido(ya(), .07 + n * .07, .2 + n * .12, 'bandpass', 1700 - n * 350); golpeRuido(ya(), .05, .1 + n * .06, 'highpass', 4500); }),
+    carta: dos(() => { golpeRuido(ya(), .08, .25, 'bandpass', 2600); barrido('triangle', 500, 900, .12, .16); }, () => { const t = ya(); golpeRuido(t, .12, .22, 'bandpass', 1700); toc(520, t + .07, .4, .12); toc(780, t + .1, .25); }),
+    tirito: dos(() => barrido('triangle', 1100, 700, .07, .05), () => { golpeRuido(ya(), .07, .07, 'bandpass', 1500); toc(620, ya(), .07, .06); }),
+    bolazo: dos((n = 0) => { golpeRuido(ya(), .07 + n * .07, .2 + n * .12, 'bandpass', 1700 - n * 350); golpeRuido(ya(), .05, .1 + n * .06, 'highpass', 4500); }, (n = 0) => { plof(ya(), .2 + n * .14, 1150 - n * 220); if (n > 1) timbal(45, ya(), .3); }),
     sonrisa: listo(() => [84, 88, 91, 96].forEach((m, i) => barrido('sine', hz(m), hz(m), .14, .1, i * .05))),
     veneno: listo(() => { barrido('sine', 520, 760, .09, .07); barrido('sine', 640, 980, .08, .05, .07); }),
     bla: listo(() => { const f = 230 + Math.random() * 120; vibrato(ya(), .1, f, f * 1.2, .22, 40, 50, [620, 1200, 2100]); vibrato(ya() + .13, .09, f * 1.1, f * .9, .2, 45, 40, [700, 1350, 2200]); }),
@@ -186,7 +217,7 @@ const Musica = (() => {
     crujido: listo(() => { for (let i = 0; i < 4; i++) golpeRuido(ya() + i * .045, .04, .5, 'bandpass', 1800 + Math.random() * 1600); barrido('sawtooth', 240, 120, .2, .12); }),
     rico: listo(() => [79, 84].forEach((m, i) => barrido('square', hz(m), hz(m), .1, .1, i * .07))),
     puertaBien: listo(n => { const m = 72 + [0, 2, 4, 5, 7, 9, 11, 12, 14][n]; barrido('square', hz(m), hz(m), .09, .1); barrido('square', hz(m + 7), hz(m + 7), .14, .09, .07); }),
-    aterriza: listo(() => { golpeRuido(ya(), .2, .3, 'bandpass', 1100); golpeRuido(ya(), .1, .3, 'lowpass', 500); }),
+    aterriza: dos(() => { golpeRuido(ya(), .2, .3, 'bandpass', 1100); golpeRuido(ya(), .1, .3, 'lowpass', 500); }, () => { const t = ya(); plof(t, .3, 760); toc(440, t, .3, .14); }),
     chiste: listo(() => { golpeRuido(ya(), .06, .22, 'bandpass', 1700); golpeRuido(ya() + .13, .06, .22, 'bandpass', 1700); golpeRuido(ya() + .3, .5, .13, 'highpass', 6000); }),   // ba-dum-tss
     despega: listo(() => { const t = ya(); golpeRuido(t, .9, .8, 'bandpass', 600); golpeRuido(t + .3, 1, .5, 'bandpass', 1200); golpeRuido(t + .1, 1.4, .4, 'highpass', 2600); barrido('sawtooth', 160, 1400, 1.7, .16); }),
     // Los navegadores solo permiten el sonido después de tocar la pantalla. gesto = toque terminado: el único que iOS acepta para encenderlo.
@@ -203,7 +234,7 @@ const Musica = (() => {
     duerme: cierra,
     get estado() { return ctx ? ctx.state : 'cerrado'; },
     // 'juego' y 'prisa' son la misma canción a distinta velocidad; 'hotel' y 'hotelprisa', también
-    modo(m) { if (m === modo) return; const tema = x => x === 'menu' ? 0 : x.startsWith('hotel') ? 1 : x.startsWith('esqui') ? 3 : x.startsWith('bulos') ? 4 : x.startsWith('bolas') ? 5 : 2; if (tema(m) !== tema(modo)) paso = 0; modo = m; },
+    modo(m) { if (m === modo) return; const tema = x => x === 'menu' ? 0 : x.startsWith('hotel') ? 1 : x.startsWith('esqui') ? 3 : x.startsWith('bulos') ? 4 : x.startsWith('bolas') || x === 'marcha' ? 5 : 2; if (tema(m) !== tema(modo)) paso = 0; modo = m; },
     silencia(s) { const vuelve = silencio && !s; silencio = s; sesion(); if (s && blanco) blanco.pause(); if (vuelve) cierra(); else if (ctx) salida.gain.setTargetAtTime(s ? 0 : .8, ya(), .02); },   // al reactivarlo se estrena audio: sirve de arreglo manual
     salto: listo(() => barrido('square', 260, 620, .13, .09)),
     picado: listo(() => barrido('sawtooth', 700, 180, .14, .08)),
@@ -237,16 +268,16 @@ const Musica = (() => {
     almohada: listo(() => { golpeRuido(ya(), .13, .6, 'bandpass', 700); barrido('triangle', 300, 110, .12, .3); }),
     zapatilla: listo(() => { golpeRuido(ya(), .06, .7, 'bandpass', 1900); barrido('square', 620, 180, .09, .16); }),
     calcetin: listo(() => { barrido('sawtooth', 300, 700, .1, .12); barrido('sawtooth', 640, 230, .16, .12, .1); }),
-    falla: listo(() => { barrido('triangle', 330, 200, .16, .16); }),
+    falla: dos(() => { barrido('triangle', 330, 200, .16, .16); }, () => { toc(430, ya(), .3); toc(340, ya() + .09, .3, .12); }),
     puerta: listo(() => { for (const e of [0, .17, .34]) { const t = ya() + e; golpeRuido(t, .07, .55, 'bandpass', 520); barrido('triangle', 240, 120, .08, .35, e); } }),
     pillado: listo(() => { barrido('square', 880, 440, .4, .16); barrido('square', 932, 466, .4, .16); }),
     pinza: listo(() => { barrido('square', 1500, 2400, .05, .14); barrido('square', 500, 900, .2, .1, .06); }),
     alarma: listo(() => { for (const e of [0, .12, .24]) barrido('square', 1760, 1760, .08, .11, e); golpeRuido(ya(), .3, .1, 'bandpass', 420); }),
     vecino: listo(() => barrido('triangle', 420, 640, .12, .16)),
     sorbo: listo(() => [60, 67, 72].forEach((m, i) => barrido('triangle', hz(m), hz(m + 2), .12, .16, i * .1))),
-    tic: listo(() => barrido('square', 1200, 1100, .04, .07)),
+    tic: dos(() => barrido('square', 1200, 1100, .04, .07), () => { toc(900, ya(), .26, .06); toc(1300, ya() + .035, .14, .05); }),
     claxon: listo(() => { for (const e of [0, .22]) { barrido('sawtooth', 311, 308, .17, .14, e); barrido('sawtooth', 392, 389, .17, .14, e); } }),
-    victoria: listo(() => [64, 67, 71, 76, 79, 83].forEach((m, i) => barrido('square', hz(m), hz(m), .28, .1, i * .09))),
-    derrota: listo(() => [64, 62, 59, 52].forEach((m, i) => barrido('sawtooth', hz(m), hz(m) * .97, .34, .12, i * .22)))
+    victoria: dos(() => [64, 67, 71, 76, 79, 83].forEach((m, i) => barrido('square', hz(m), hz(m), .28, .1, i * .09)), () => { const t = ya(); [[69, 0, .13], [69, .15, .13], [74, .3, .2], [78, .52, .2], [81, .74, .9]].forEach(([m, e, d]) => { metal(m, t + e, d, .12, eco); metal(m - 12, t + e, d, .08); timbal(m > 78 ? 50 : 45, t + e, .22); }); for (const m of [62, 66, 69]) { metal(m, t + .74, 1, .05); coro(m + 12, t + .74, 1.5, .08); } for (let i = 0; i < 10; i++) campanita(86 + [0, 4, 7, 12, 16][i % 5], t + 1.05 + i * .06, .05, .4); }),
+    derrota: dos(() => [64, 62, 59, 52].forEach((m, i) => barrido('sawtooth', hz(m), hz(m) * .97, .34, .12, i * .22)), () => { const t = ya(); [[65, 0, .28], [64, .3, .28], [62, .6, .28], [57, .9, .9]].forEach(([m, e, d]) => { metal(m, t + e, d, .075, eco); metal(m - 5, t + e, d, .04); }); timbal(45, t + .9, .3); })
   };
 })();

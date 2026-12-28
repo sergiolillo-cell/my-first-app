@@ -19,6 +19,7 @@
   };
   function pon(i) { const l = GUIAS[id].demos.length; if (dedo && dedo.abajo && m.suelta) m.suelta(-99, -99, 77); n = (i + l) % l; T = 0; dedo = null; hechos = {}; ultimo = -9; ondas = []; baja = null; demo().prepara(); }
   ESCENAS.guia = {
+    bonito: () => !!m && !!m.bonito && m.bonito(),
     entra(cual, alCerrar) { id = cual; cerrar = alCerrar; m = ESCENAS[id]; suelta = m.congela(); n = 0; pon(0); },
     paso(dt) {
       T += dt; if (dedo) dedo.t += dt; ondas.forEach(o => o.t += dt); ondas = ondas.filter(o => o.t < .5);
@@ -28,11 +29,12 @@
     pulsa() { pon(n + 1); }, tecla() { pon(n + 1); },
     pinta() {
       m.pinta(); zonas = []; if (demo().sobre) demo().sobre(); const G = GUIAS[id], d = demo();
-      for (const o of ondas) { const r = 8 + o.t * 34; g.globalAlpha = 1 - o.t * 2; for (let a = 0; a < 16; a++) caja(o.x + Math.cos(a * .393) * r - 1, o.y + Math.sin(a * .393) * r - 1, 3, 3, '#ffc23d'); g.globalAlpha = 1; }
-      if (dedo && (dedo.abajo || dedo.t < .3)) { const k = dedo.abajo ? 0 : 3; if (dedo.abajo) { caja(dedo.x - 9, dedo.y - 7, 18, 14, 'rgba(255,194,61,.55)'); caja(dedo.x - 7, dedo.y - 9, 14, 18, 'rgba(255,194,61,.55)'); } dedito(dedo.x - 5, dedo.y - 3 + k); }
+      for (const o of ondas) { const r = 8 + o.t * 34; if (bonito()) { g.globalAlpha = 1 - o.t * 2; DIBUJO.elipse(g, o.x, o.y, r, r); g.strokeStyle = '#ffd23e'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; continue; } g.globalAlpha = 1 - o.t * 2; for (let a = 0; a < 16; a++) caja(o.x + Math.cos(a * .393) * r - 1, o.y + Math.sin(a * .393) * r - 1, 3, 3, '#ffc23d'); g.globalAlpha = 1; }
+      if (dedo && (dedo.abajo || dedo.t < .3)) { const k = dedo.abajo ? 0 : 3; if (dedo.abajo && bonito()) { DIBUJO.elipse(g, dedo.x, dedo.y, 10, 10); g.fillStyle = 'rgba(255,210,62,.5)'; g.fill(); } else if (dedo.abajo) { caja(dedo.x - 9, dedo.y - 7, 18, 14, 'rgba(255,194,61,.55)'); caja(dedo.x - 7, dedo.y - 9, 14, 18, 'rgba(255,194,61,.55)'); } dedito(dedo.x - 5, dedo.y - 3 + k); }
       // cartel: título, frase y botones
       const w = Math.min(W - 8, 250), x = Math.floor((W - w) / 2), l = renglones(d.x().replace(/(\d)\.(\d)/g, '$1,$2'), w - 14), h = 21 + l.length * 11 + 34, s = d.sitio || G.sitio;
       const y = Math.floor(s === 'arriba' ? arriba + 5 : s === 'abajo' ? H - h - 5 - abajo * .6 : s === 'centro' ? H * .56 : arriba + 62);
+      if (bonito()) return DIBUJO.guia(d, G, id, n, T, w, x, y + (s === 'abajo' ? -6 : 8), h + 10, l, { volver: () => { suelta(); cerrar(); }, jugar: () => ve(id), pasa: s => pon(n + s) });
       caja(x - 2, y, w + 4, h, TINTA); caja(x, y - 2, w, h + 4, TINTA); caja(x, y, w, h, '#fff8ea'); caja(x, y, w, 17, G.color); txt(d.t, s === 'arriba' ? W / 2 - 14 : W / 2, y + 5, '#fff8ea', 8, 'center', null); caja(x, y + 17, w * Math.min(1, T / d.dur), 2, '#ffc23d');
       l.forEach((r, i) => txt(r, W / 2, y + 25 + i * 11, '#2a1b4d', 8, 'center', null));
       const by = y + h - 27; boton('Volver', x + 5, by, 54, () => { suelta(); cerrar(); }); boton('Jugar', x + w - 59, by, 54, () => ve(id), true);

@@ -191,6 +191,12 @@ with sync_playwright() as p:
     def toca3(expr): q = pg3.evaluate(f"(()=>{{const z={expr};return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]}})()"); pg3.touchscreen.tap(*q); pg3.wait_for_timeout(120)
     toca3("zonas[BOLAS.TODAS.indexOf('manza')]"); toca3("zonas[BOLAS.TODAS.length]"); m1 = pg3.evaluate('[BOLAS.estado,BOLAS.mazo.length]'); toca3("zonas[BOLAS.TODAS.indexOf('tiopaco')]"); toca3("zonas[BOLAS.TODAS.indexOf('alud')]"); m2 = pg3.evaluate("[BOLAS.mazo.length,BOLAS.mazo.includes('tiopaco'),lee('bolas.mazo').split(',').length]"); toca3("zonas.find(z=>z.principal)"); m3 = pg3.evaluate("[BOLAS.estado,BOLAS.e.bandos[0].cola.includes('tiopaco'),BOLAS.e.bandos[0].cola.includes('manza')]")
     print('bolas, elegir mazo:', m0, m1, m2, m3); assert m0 == ['mazo', 8] and m1 == ['mazo', 7] and m2 == [8, True, 8] and m3 == ['juego', True, False]
+    # Estilo dibujo: se cambia con su botón, se guarda, pinta todas las cartas, estados y guías, y no toca las misiones, que siguen en pixel
+    r = pg.evaluate("""()=>{estilo='pixel';ve('bolas');pinta();const a=[bonito(),pantalla.width===W];zonas.at(-1).accion();pinta();a.push(bonito(),pantalla.width>=W*2,lee('estilo'));
+      BOLAS.ronda(2);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);for(let i=0;i<90;i++){avanza(.1);pinta()}
+      for(const q of [true,false]){BOLAS.ronda(1);BOLAS.acaba(q);for(let i=0;i<20;i++){avanza(.2);pinta()}}
+      ve('guia','bolas',()=>ve('menu'));for(let i=0;i<GUIAS.bolas.demos.length;i++){GUIA.pon(i);for(let j=0;j<8;j++){avanza(.5);pinta()}}
+      ve('menu');pinta();a.push(bonito(),pantalla.width===W);estilo='pixel';guarda('estilo','pixel');return a}"""); print('estilo dibujo:', r); assert r == [False, True, True, True, 'dibujo', False, True]
     # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'

@@ -5,24 +5,36 @@ const guarda = (k, v) => { try { localStorage.setItem('bus.' + k, v); } catch {}
 const lee = k => { try { return localStorage.getItem('bus.' + k); } catch { return null; } };
 const alAzar = l => l[Math.floor(Math.random() * l.length)];
 let W = 200, H = 400, arriba = 0, abajo = 0, escala = 1, t = 0;
+// Dos estilos: 'pixel' y 'dibujo'. El segundo solo existe en las escenas que saben pintarse así (de momento, la guerra de bolas y su guía)
+const ESTILO_INICIAL = /[?&]prueba/.test(location.search) ? 'pixel' : 'dibujo';
+let estilo = lee('estilo') || ESTILO_INICIAL;
+const bonito = () => estilo === 'dibujo' && !!escena && !!escena.bonito && escena.bonito();
+function cambiaEstilo() { estilo = estilo === 'dibujo' ? 'pixel' : 'dibujo'; guarda('estilo', estilo); ajustaLienzo(); pintaBotones(); }
 let escena = null, pausado = false, silencio = lee('silencio') === '1', zonas = [];
 const ESCENAS = {}, GUIAS = {}, teclas = new Set();   // GUIAS: cada misión escribe la suya junto a sus ajustes
 
 function mide() {
-  const dpr = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight, estilo = getComputedStyle($('margen'));
+  const dpr = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight, margen = getComputedStyle($('margen'));
   escala = Math.max(1, Math.floor((h > w ? w / 196 : h / 230) * dpr)) / dpr;
   W = Math.ceil(w / escala); H = Math.ceil(h / escala);
-  pantalla.width = W; pantalla.height = H; pantalla.style.width = W * escala + 'px'; pantalla.style.height = H * escala + 'px';
-  arriba = Math.ceil((parseFloat(estilo.paddingTop) || 0) / escala); abajo = Math.ceil((parseFloat(estilo.paddingBottom) || 0) / escala);
-  g.imageSmoothingEnabled = false;
+  lienzoHecho = ''; pantalla.style.width = W * escala + 'px'; pantalla.style.height = H * escala + 'px';
+  arriba = Math.ceil((parseFloat(margen.paddingTop) || 0) / escala); abajo = Math.ceil((parseFloat(margen.paddingBottom) || 0) / escala);
+  ajustaLienzo();
   for (const e of Object.values(ESCENAS)) if (e.mide) e.mide();
 }
 addEventListener('resize', mide);
+// En pixel, un punto del lienzo por cada punto del juego. En dibujo, la resolución de la pantalla (hasta 4 por punto), con las mismas coordenadas
+let lienzoHecho = '', nitidez = 4, media = 16;
+function ajustaLienzo() {
+  const si = bonito(), k = si ? Math.min(nitidez, Math.max(2, escala * (window.devicePixelRatio || 1))) : 1, clave = `${W} ${H} ${k} ${si}`; if (clave === lienzoHecho) return; lienzoHecho = clave;
+  pantalla.width = Math.round(W * k); pantalla.height = Math.round(H * k); g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = si; if (si) { g.imageSmoothingQuality = 'high'; DIBUJO.detalle = k; } document.body.classList.toggle('dibujo', si);
+}
 
-function ve(nombre, ...datos) { Musica.esqui(0, 0); pausado = false; zonas = []; escena = ESCENAS[nombre]; escena.entra(...datos); pintaBotones(); }
+function ve(nombre, ...datos) { Musica.esqui(0, 0); pausado = false; zonas = []; escena = ESCENAS[nombre]; escena.entra(...datos); ajustaLienzo(); pintaBotones(); }
 
 // ---------- Dibujo común ----------
 function txt(s, x, y, c = '#fff4e0', tam = 8, al = 'center', sombra = TINTA) {
+  if (bonito()) return DIBUJO.txt(s, x, y, c, tam, al, sombra);
   g.font = tam + 'px Pixel'; g.textBaseline = 'top'; g.textAlign = 'left'; s = String(s);
   const w = g.measureText(s).width; x = Math.round(al === 'center' ? x - w / 2 : al === 'right' ? x - w : x); y = Math.round(y);
   const k = Math.max(1, tam / 8);
@@ -30,9 +42,11 @@ function txt(s, x, y, c = '#fff4e0', tam = 8, al = 'center', sombra = TINTA) {
   g.fillStyle = c; g.fillText(s, x, y);
 }
 function renglones(s, ancho, tam = 8) {
+  if (bonito()) return DIBUJO.renglones(s, ancho, tam);
   const max = Math.floor(ancho / tam), l = ['']; for (const p of s.split(' ')) { const u = l[l.length - 1]; if ((u + ' ' + p).trim().length > max && u) l.push(p); else l[l.length - 1] = (u + ' ' + p).trim(); } return l;
 }
 function globo(b, x, y) {
+  if (bonito()) return DIBUJO.globo(b, x, y);
   const l = renglones(b.texto, b.ancho || 104), w = Math.max(...l.map(s => s.length)) * 8 + 10, h = l.length * 11 + 7;
   const bx = Math.round(Math.max(4, Math.min(W - w - 4, x - w / 2))), by = Math.round(y - h - 7);
   g.fillStyle = TINTA; g.fillRect(bx - 1, by + 1, w + 2, h - 2); g.fillRect(bx + 1, by - 1, w - 2, h + 2); g.fillStyle = '#fff8ea'; g.fillRect(bx, by + 1, w, h - 2); g.fillRect(bx + 1, by, w - 2, h);
@@ -44,10 +58,11 @@ const parpadeo = () => t % 1 < .68;
 const caja = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); };
 
 // Yema de un dedo, para enseñar los gestos.
-function dedito(x, y, c = '#ecb497') { caja(x + 1, y - 1, 9, 19, TINTA); caja(x, y + 1, 11, 16, TINTA); caja(x + 2, y, 7, 17, c); caja(x + 1, y + 2, 9, 14, c); caja(x + 3, y + 1, 5, 5, '#fff1dc'); caja(x + 2, y + 10, 7, 1, '#c98a6c'); }
+function dedito(x, y, c = '#ecb497') { if (bonito()) return DIBUJO.dedito(x, y); caja(x + 1, y - 1, 9, 19, TINTA); caja(x, y + 1, 11, 16, TINTA); caja(x + 2, y, 7, 17, c); caja(x + 1, y + 2, 9, 14, c); caja(x + 3, y + 1, 5, 5, '#fff1dc'); caja(x + 2, y + 10, 7, 1, '#c98a6c'); }
 
 // Botón dibujado en el juego. El principal también responde a la barra espaciadora.
 function boton(texto, x, y, w, accion, principal) {
+  if (bonito()) return DIBUJO.boton(texto, x, y, w, accion, principal);
   x = Math.floor(x); y = Math.floor(y);
   caja(x - 1, y, w + 2, 22, TINTA); caja(x, y - 1, w, 24, TINTA); caja(x, y, w, 22, principal ? '#e2364f' : '#fff8ea'); caja(x, y, w, 2, principal ? '#ff7f86' : '#ffffff'); caja(x, y + 19, w, 3, principal ? '#a81f45' : '#d9ccee');
   txt(texto, x + w / 2, y + 7, principal ? '#fff8ea' : '#2a1b4d', 8, 'center', principal ? '#a81f45' : null);
@@ -55,6 +70,7 @@ function boton(texto, x, y, w, accion, principal) {
 }
 // Cartel de resultado o de pausa, con uno o dos botones: [[texto, acción], …]
 function cartel(titulo, texto, lineas, acciones, adorno) {   // adorno: { alto, pinta(x, y, ancho) } entre el texto y las marcas
+  if (bonito()) return DIBUJO.cartel(titulo, texto, lineas, acciones, adorno);
   const tumbado = W > H, ancho = Math.min(W - 20, tumbado ? 440 : 230), x = (W - ancho) / 2,     // en horizontal: más ancho y botones en fila
     filas = texto ? renglones(texto, ancho - 18) : [];
   const alto = (adorno ? adorno.alto : 0) + 40 + filas.length * 12 + lineas.length * 13 + (tumbado ? 1 : acciones.length) * 29 + 8, y = Math.max(2, Math.min(H - alto - 6, Math.max(arriba + 58, Math.floor((H - alto) * .34))));
@@ -72,7 +88,7 @@ function vitrina(clave) { try { return JSON.parse(lee(clave)) || {}; } catch { r
 function anotaMedallas(clave, nivel, lista) { const v = vitrina(clave); v[nivel] = (v[nivel] || 0) | lista.reduce((a, m, i) => a | (m ? 1 << i : 0), 0); guarda(clave, JSON.stringify(v)); }
 const cuentaMedallas = clave => Object.values(vitrina(clave)).reduce((a, b) => a + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), 0);
 // Las tres medallas dentro de un cartel, que caen de una en una
-const podio = (nombres, ganadas, reloj) => ({ alto: 56, pinta(x, y, ancho) { nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = ganadas[i], b = si ? Math.max(0, 1 - Math.abs(reloj - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && reloj > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); n.split(' ').forEach((p, k) => txt(p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
+const podio = (nombres, ganadas, reloj) => bonito() ? DIBUJO.podio(nombres, ganadas, reloj) : ({ alto: 56, pinta(x, y, ancho) { nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = ganadas[i], b = si ? Math.max(0, 1 - Math.abs(reloj - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && reloj > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); n.split(' ').forEach((p, k) => txt(p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
 
 // Misión final: hay que cargar el coche de David al 100 %. Las victorias dan como mucho el 60 % (dos por misión) y los extras, el 40 %:
 // medallas que no sean la de llegar, y superar los puntos objetivo de cada misión. Con candadoFinal = false queda abierta para todos.
@@ -98,8 +114,13 @@ const lineaCarga = () => { if (!avance || avance.abierta) return []; const n = c
 const botonFinal = () => avance && !avance.abierta && finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : [];
 
 // ---------- Botones fijos de sonido y pausa ----------
+const suave = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;   // iconos del estilo dibujo
 const svg = d => `<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
 function pintaBotones() {
+  if (bonito()) {
+    $('sonido').innerHTML = suave('M4 9.2h3.4L12 5v14l-4.6-4.2H4z' + (silencio ? 'M15 9l5 6M20 9l-5 6' : 'M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4')); $('pausa').innerHTML = suave(pausado ? 'M8 5.5l10 6.5-10 6.5z' : 'M8.2 6v12M15.8 6v12');
+    $('sonido').setAttribute('aria-label', silencio ? 'Activar sonido' : 'Silenciar'); $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa'); return;
+  }
   $('sonido').innerHTML = svg('M1 5h3v-1h1v-1h1v-1h1v10h-1v-1h-1v-1h-1v-1h-3z' + (silencio ? 'M9 5h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h1v1h1v1h-1v-1h-1v-1h-1v1h-1v1h-1v-1h1v-1h1v-1h-1v-1h-1z' : 'M9 5h1v4h-1zM11 3h1v8h-1z'));
   $('sonido').setAttribute('aria-label', silencio ? 'Activar sonido' : 'Silenciar');
   $('pausa').innerHTML = svg(pausado ? 'M4 2h2v1h2v1h2v1h1v4h-1v1h-2v1h-2v1h-2z' : 'M3 2h3v10h-3zM8 2h3v10h-3z');
@@ -114,7 +135,7 @@ function avisaSonido() {
   pon('Probando sonido…', '', 2); setTimeout(() => { if (silencio) return; const ok = Musica.estado === 'running'; if (ok) Musica.premio(); pon(ok ? 'Sonido encendido' : 'El móvil lo bloquea', ok ? '¿No? Sube el volumen' : `Estado: ${Musica.estado}`, 3.5); }, 450);
 }
 function pintaRotulo() {
-  if (!rotulo || performance.now() > rotulo.hasta) return; const w = Math.min(W - 8, Math.max(rotulo.a.length, rotulo.b.length) * 8 + 16), h = rotulo.b ? 32 : 20, x = Math.floor((W - w) / 2), y = arriba + 50;
+  if (!rotulo || performance.now() > rotulo.hasta) return; if (bonito()) return DIBUJO.aviso(rotulo.a, rotulo.b); const w = Math.min(W - 8, Math.max(rotulo.a.length, rotulo.b.length) * 8 + 16), h = rotulo.b ? 32 : 20, x = Math.floor((W - w) / 2), y = arriba + 50;
   caja(x - 1, y - 1, w + 2, h + 2, TINTA); caja(x, y, w, h, '#fff8ea'); txt(rotulo.a, W / 2, y + 6, '#c0288f', 8, 'center', null); if (rotulo.b) txt(rotulo.b, W / 2, y + 18, '#2a1b4d', 8, 'center', null);
 }
 $('sonido').onclick = () => { silencio = !silencio; guarda('silencio', silencio ? 1 : 0); Musica.silencia(silencio); Musica.arranca(true); pintaBotones(); avisaSonido(); $('sonido').blur(); };
@@ -157,20 +178,22 @@ addEventListener('keydown', ev => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(true); Musica.duerme(); } });   // el sonido vuelve con el primer toque
 
 // Abre la guía de una misión. Si se viene de una partida en pausa, al cerrar se vuelve a ella tal como estaba.
-function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { Musica.esqui(0, 0); escena = antes; pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }
+function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? () => { Musica.esqui(0, 0); escena = antes; ajustaLienzo(); pausado = true; zonas = []; pintaBotones(); } : () => ve('menu')); }
 
 // ---------- Bucle: física a paso fijo, para que vaya igual en todos los móviles ----------
 const DT = 1 / 120;
 let antes = 0, resto = 0;
 function paso(dt) { if (!pausado) { t += dt; escena.paso(dt); } }
 function pinta() {
-  zonas = []; escena.pinta();
-  if (presion) { const z = zonaEn(presion.x, presion.y); if (z) { g.globalAlpha = .22; caja(z.x, z.y, z.w, z.h, '#fff'); g.globalAlpha = 1; } }
+  ajustaLienzo(); zonas = []; escena.pinta();
+  if (presion && !bonito()) { const z = zonaEn(presion.x, presion.y); if (z) { g.globalAlpha = .22; caja(z.x, z.y, z.w, z.h, '#fff'); g.globalAlpha = 1; } }
   if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
   pintaRotulo();
   $('pausa').hidden = !(escena.jugando && escena.jugando());
 }
 function bucle(ahora) {
+  // Si a un móvil le cuesta el estilo dibujo, se baja la nitidez para que siga yendo fluido
+  if (bonito() && nitidez > 2) { const d = ahora - antes; if (d < 200) media += (d - media) * .02; if (media > 26) { nitidez--; media = 16; } }
   resto = Math.min(.1, resto + (ahora - antes) / 1000); antes = ahora;
   while (resto >= DT) { paso(DT); resto -= DT; }
   pinta(); requestAnimationFrame(bucle);
@@ -178,7 +201,7 @@ function bucle(ahora) {
 function arrancaJuego() {
   const va = () => { mide(); ve('menu'); if (/[?&]prueba/.test(location.search)) pinta(); else requestAnimationFrame(a => { antes = a; bucle(a); }); window.LISTO = true; };
   Musica.silencia(silencio);
-  document.fonts.load('8px Pixel', '¡Áñ').then(va, va);
+  Promise.all([document.fonts.load('8px Pixel', '¡Áñ'), document.fonts.load('8px Redonda', '¡Áñ')]).then(va, va);
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} }
 }
 const avanza = s => { for (let i = 0; i < Math.round(s / DT); i++) paso(DT); };   // para las pruebas automáticas

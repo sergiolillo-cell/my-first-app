@@ -42,11 +42,16 @@
 
   let e, estado = 'juego', tEstado = 0, ronda = 0, puntos = 0, record = +lee('bolas.record') || 0, ayuda = !lee('bolas.ayuda'), L = {}, tapiz = null, mira = null, avisoMazo = 0;
   let mazo = (lee('bolas.mazo') || '').split(',').filter((k, i, a) => TODAS.includes(k) && a.indexOf(k) === i); if (mazo.length !== POR_MAZO) mazo = [...MAZOS[0]];
+  // El estilo dibujo lo pinta PINTOR_BOLAS, que lee de aquí el estado en directo
+  const pintor = PINTOR_BOLAS({ get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get ronda() { return ronda; }, get puntos() { return puntos; }, get record() { return record; }, get ayuda() { return ayuda; }, get L() { return L; }, get mazo() { return mazo; }, get mira() { return mira; }, get avisoMazo() { return avisoMazo; },
+    CARTAS, CUENTA, TODAS, POR_MAZO, MAZOS, FUERTE, RIO, PUENTES, CHOCO, MEDALLAS, alza: 20, px: x => px(x), py: y => py(y), aX: x => aX(x), aY: y => aY(y), sitio: (...a) => sitio(...a), enCampo: (...a) => enCampo(...a), cambia: k => cambia(k), jugar: () => jugar(), alGanar: () => alGanar(), alPerder: () => alPerder(), botonEstilo: y => botonEstilo(y) });
+  const calma = () => bonito() ? 'marcha' : 'menu';                               // lo que suena fuera de la batalla
+  const botonEstilo = y => boton(bonito() ? 'Pixel' : 'Dibujo', W - 98, y - 5, 58, () => { cambiaEstilo(); Musica.modo(calma()); });
   function mide() {
     const techo = arriba + 34, ancha = W > H, m = []; let c;
     if (ancha) { const an = 124, x0 = W - an; c = { x: 0, y: techo, w: x0, h: H - techo }; const w = 54, h = Math.min(62, Math.floor((H - techo - 40) / 2)); for (let i = 0; i < 4; i++) m.push({ x: x0 + 6 + (i % 2) * (w + 5), y: techo + 8 + (i >> 1) * (h + 5), w, h }); L = { techo, ancha, c, m, bx: x0 + 6, by: techo + 14 + 2 * (h + 5), bw: an - 12, py: techo, px: x0 }; }
     else { const alto = 76 + Math.floor(abajo * .7), y = H - alto, w = Math.floor((W - 8 - 9) / 4); c = { x: 0, y: techo, w: W, h: y - techo }; for (let i = 0; i < 4; i++) m.push({ x: 4 + i * (w + 3), y: y + 5, w, h: 50 }); L = { techo, ancha, c, m, bx: 4, by: y + 59, bw: W - 8, py: y, px: 0 }; }
-    tapiz = null;
+    tapiz = null; pintor.mide();
   }
   const px = x => L.c.x + x / 200 * L.c.w, py = y => L.c.y + y / 300 * L.c.h, aX = x => (x - L.c.x) / L.c.w * 200, aY = y => (y - L.c.y) / L.c.h * 300;
 
@@ -170,7 +175,7 @@
     if (estado !== 'juego') return; estado = gana ? 'victoria' : 'derrota'; tEstado = 0; e.dedo = null; e.elegida = -1; e.bolas = []; const vida = Math.round(100 * e.bandos[0].vida / FUERTE.vida); e.temblor = .6;
     if (gana) { const derribo = e.bandos[1].vida <= 0; e.medallas = [true, vida >= MEDALLAS.fuerte, derribo]; puntos += vida * 10 + (derribo ? Math.round(Math.max(0, e.tiempo)) * 10 : 0) + e.medallas.filter(Boolean).length * MEDALLAS.puntos; if (escena !== ESCENAS.guia) { anotaMedallas('bolas.medallas', ronda, e.medallas); guarda('bolas.ayuda', 1); } ayuda = false; e.pulla = alAzar(AL_GANAR); Musica.estrella(); Musica.victoria(); }
     else { e.pulla = alAzar(AL_PERDER); Musica.derrota(); }
-    e.vida = vida; Musica.modo('menu'); e.nuevo = puntos > record && escena !== ESCENAS.guia; if (e.nuevo) { record = puntos; guarda('bolas.record', record); }
+    e.vida = vida; Musica.modo(calma()); e.nuevo = puntos > record && escena !== ESCENAS.guia; if (e.nuevo) { record = puntos; guarda('bolas.record', record); }
   }
 
   // ---------- Controles: arrastrar la carta al campo, o tocarla y luego tocar el sitio ----------
@@ -292,17 +297,20 @@
     const f = e.frase; if (f) { const im = figura(f.q); g.drawImage(im, 0, 0, im.width, 17, 6, y + 9, im.width, 17); txt(f.texto, 8 + im.width, y + 14, TIPO[f.q] && MAZOS[1].includes(f.q) ? '#ff9ad0' : '#9fe0ff', 8, 'left'); } else txt(`${puntos} puntos`, 8, y + 14, '#fff4e0', 8, 'left');
   }
   // ---------- Elegir mazo ----------
-  function aMazo() { estado = 'mazo'; tEstado = 0; mira = mira || mazo[0]; avisoMazo = 0; Musica.modo('menu'); }
+  function aMazo() { estado = 'mazo'; tEstado = 0; mira = mira || mazo[0]; avisoMazo = 0; Musica.modo(calma()); }
+  const jugar = () => { if (mazo.length === POR_MAZO) empieza(true); else Musica.falla(); };
+  const alGanar = () => [['Otra ronda', () => { ronda++; empieza(true); }], ['Cambiar mazo', () => { ronda++; aMazo(); }], ['Misiones', () => ve('menu')]], alPerder = () => [['Revancha', () => { puntos = 0; empieza(true); }], ['Cambiar mazo', () => { puntos = 0; aMazo(); }], ['Misiones', () => ve('menu')]];
   function cambia(k) { mira = k; if (mazo.includes(k)) mazo = mazo.filter(q => q !== k); else if (mazo.length < POR_MAZO) mazo = [...mazo, k]; else { avisoMazo = t + 1.6; Musica.falla(); return; } if (mazo.length === POR_MAZO) guarda('bolas.mazo', mazo.join(',')); }
   function pintaMazo() {
     const guia = zonas.length, ancha = W > H, col = ancha ? 7 : 5, filas = Math.ceil(TODAS.length / col), w = Math.min(46, Math.floor((W - 8 - (col - 1) * 4) / col)), h = ancha ? 42 : 46, x0 = Math.floor((W - col * w - (col - 1) * 4) / 2), lleno = mazo.length === POR_MAZO; g.drawImage(cielo(W, H, .2), 0, 0);
-    let y = arriba + (ancha ? 8 : H > 400 ? 34 : 10); txt('Tu mazo', x0 + 2, y, '#ffe06b', ancha ? 8 : 16, 'left'); y += ancha ? 14 : 22; const media = mazo.length ? (mazo.reduce((a, k) => a + CARTAS[k].c, 0) / mazo.length).toFixed(1).replace('.', ',') : '0'; txt(`${mazo.length} de ${POR_MAZO} cartas`, x0 + 2, y, lleno ? '#7dffcf' : t % .6 < .35 ? '#ff8d96' : '#fff', 8, 'left'); txt(`Media ${media}`, W - x0 - 2, y, '#fff4e0', 8, 'right'); y += 16;
+    let y = arriba + (ancha ? 8 : H > 400 ? 34 : 10); txt('Tu mazo', x0 + 2, y, '#ffe06b', ancha ? 8 : 16, 'left'); const y0 = y; y += ancha ? 14 : 22; const media = mazo.length ? (mazo.reduce((a, k) => a + CARTAS[k].c, 0) / mazo.length).toFixed(1).replace('.', ',') : '0'; txt(`${mazo.length} de ${POR_MAZO} cartas`, x0 + 2, y, lleno ? '#7dffcf' : t % .6 < .35 ? '#ff8d96' : '#fff', 8, 'left'); txt(`Media ${media}`, W - x0 - 2, y, '#fff4e0', 8, 'right'); y += 16;
     TODAS.forEach((k, i) => { const x = x0 + (i % col) * (w + 4), yy = y + Math.floor(i / col) * (h + 6), c = CARTAS[k], si = mazo.includes(k); caja(x - 1, yy, w + 2, h, TINTA); caja(x, yy - 1, w, h + 2, TINTA); caja(x, yy, w, h, k === mira ? '#ffe06b' : si ? '#7dffcf' : '#8a7fb0'); caja(x + 2, yy + 2, w - 4, h - 4, c.hechizo ? '#7a5ae0' : c.muro ? '#4a86d8' : '#3f97c4'); icono(k, x + 2, yy + 2, w - 4, h - 4);
       if (!si) { g.globalAlpha = .6; caja(x + 2, yy + 2, w - 4, h - 4, '#1b1035'); g.globalAlpha = 1; } caja(x - 1, yy - 3, 13, 13, TINTA); caja(x, yy - 2, 11, 11, si ? '#8a4b22' : '#6b5a78'); txt(c.c, x + 6, yy, '#fff'); if (si) { caja(x + w - 11, yy + h - 11, 12, 12, TINTA); caja(x + w - 10, yy + h - 10, 10, 10, '#1f9a62'); caja(x + w - 8, yy + h - 6, 2, 3, '#fff'); caja(x + w - 6, yy + h - 4, 2, 2, '#fff'); caja(x + w - 4, yy + h - 8, 2, 4, '#fff'); } zonas.push({ x: x - 2, y: yy - 3, w: w + 4, h: h + 6, accion: () => cambia(k) }); });
     y += filas * (h + 6) + 2; const c = CARTAS[mira], l = renglones(avisoMazo > t ? 'Ya tienes ocho. Quita una antes de poner otra.' : CUENTA[mira], W - x0 * 2 - 14), alto = 20 + l.length * 11; caja(x0 - 1, y, W - x0 * 2 + 2, alto, TINTA); caja(x0, y - 1, W - x0 * 2, alto + 2, TINTA); caja(x0, y, W - x0 * 2, alto, '#fff8ea'); txt(mira === 'camarero' ? 'Camarero' : c.nombre, x0 + 7, y + 6, '#c0288f', 8, 'left', null); txt(`${c.c} tazas`, W - x0 - 7, y + 6, '#8a4b22', 8, 'right', null); l.forEach((q, i) => txt(q, x0 + 7, y + 18 + i * 11, '#2a1b4d', 8, 'left', null));
-    const by = Math.max(y + alto + 6, Math.min(H - 30 - Math.min(abajo, 14), y + alto + 24)), bx = Math.floor(W / 2) - 91; boton(lleno ? '¡A jugar!' : `Faltan ${POR_MAZO - mazo.length}`, bx, by, 118, () => { if (lleno) empieza(true); else Musica.falla(); }, lleno); boton('Volver', bx + 126, by, 56, () => ve('menu')); if (escena === ESCENAS.guia) zonas.length = guia;
+    const by = Math.max(y + alto + 6, Math.min(H - 30 - Math.min(abajo, 14), y + alto + 24)), bx = Math.floor(W / 2) - 91; boton(lleno ? '¡A jugar!' : `Faltan ${POR_MAZO - mazo.length}`, bx, by, 118, jugar, lleno); boton('Volver', bx + 126, by, 56, () => ve('menu')); if (escena === ESCENAS.guia) zonas.length = guia; else botonEstilo(y0);
   }
   function pinta() {
+    if (bonito()) return pintor.pinta();
     if (estado === 'mazo') return pintaMazo(); if (!tapiz) campo(); g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); caja(0, 0, W, H, '#1b1035'); g.save(); g.beginPath(); g.rect(L.c.x, L.c.y, L.c.w, L.c.h); g.clip(); g.drawImage(tapiz, L.c.x, L.c.y);
     const d = e.dedo, k = d && (d.mov > 7 || !d.deMano) ? e.bandos[0].cola[d.i] : e.elegida >= 0 ? e.bandos[0].cola[e.elegida] : null, c = k && CARTAS[k]; if (c && !c.hechizo) { g.globalAlpha = .26 + Math.sin(t * 6) * .05; caja(L.c.x, L.c.y, L.c.w, py(RIO) - L.c.y, '#c01f3a'); g.globalAlpha = 1; }
     alcance(1); alcance(0); const suelo = f => f.k === 'camarero' || (f.k === 'botas' && f.ya); for (const f of e.efectos) if (suelo(f)) dibujaEfecto(f); dibujaFuerte(1); for (const u of [...e.tropas].sort((a, b) => a.y - b.y)) dibujaTropa(u); dibujaFuerte(0); for (const u of e.tropas) if (u.y > 262 && u.l) dibujaTropa(u);
@@ -316,16 +324,16 @@
       else if (ayuda && !e.jugadas && !e.dedo) { const m = L.m[1], f = (t * .7) % 1.4, q = Math.min(1, f), x1 = px(60), y1 = py(205); txt('Arrastra una carta', cx, py(178), '#fff'); txt('al campo', cx, py(178) + 11, '#fff'); dedito(m.x + m.w / 2 + (x1 - m.x - m.w / 2) * q, m.y + 14 + (y1 - m.y) * q); }
     }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
-    if (estado === 'victoria' && tEstado > 1.8) cartel('¡Mesa libre!', e.pulla, marcas, [['Otra ronda', () => { ronda++; empieza(true); }], ['Cambiar mazo', () => { ronda++; aMazo(); }], ['Misiones', () => ve('menu')]], podio(['Ganar', `Fuerte ${MEDALLAS.fuerte}%`, 'Derribo'], e.medallas, tEstado - 1));
-    if (estado === 'derrota' && tEstado > 1.8) cartel('Sin mesa', e.pulla, marcas, [['Revancha', () => { puntos = 0; empieza(true); }], ['Cambiar mazo', () => { puntos = 0; aMazo(); }], ['Misiones', () => ve('menu')]]);
+    if (estado === 'victoria' && tEstado > 1.8) cartel('¡Mesa libre!', e.pulla, marcas, alGanar(), podio(['Ganar', `Fuerte ${MEDALLAS.fuerte}%`, 'Derribo'], e.medallas, tEstado - 1));
+    if (estado === 'derrota' && tEstado > 1.8) cartel('Sin mesa', e.pulla, marcas, alPerder());
   }
-  ESCENAS.bolas = { mide, entra: () => { empieza(false); aMazo(); }, paso, pinta, pulsa, mueve, suelta, tecla, jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bolas.medallas'), mini: MINI, muneco: MUNECO, fuerte: FUERTES,
+  ESCENAS.bolas = { bonito: () => true, mide, entra: () => { empieza(false); aMazo(); }, paso, pinta, pulsa, mueve, suelta, tecla, jugando: () => estado === 'juego', medallas: () => cuentaMedallas('bolas.medallas'), mini: MINI, muneco: MUNECO, fuerte: FUERTES,
     congela: () => { const c = [e, estado, tEstado, ronda, puntos, ayuda]; return () => { [e, estado, tEstado, ronda, puntos, ayuda] = c; }; } };
   // Para las pruebas: dos jugadores automáticos frente a frente, sin dibujar nada
   function simula(r, listo, cada = 1.2, quita, lista) {
     const mio = mazo; if (lista) mazo = lista; ronda = r; puntos = 0; empieza(true); mazo = mio; if (quita) { const c = e.bandos[0].cola; c.splice(c.indexOf(quita), 1); } let p = 0; const pasoD = 1 / 30, vida = {}; for (let i = 0; i < 30 * (DURA + PRORROGA + 5) && estado === 'juego'; i++) { if ((p -= pasoD) <= 0) { p = cada * (.7 + Math.random() * .6); piensa(0, listo); } paso(pasoD); } return { gana: estado === 'victoria', dura: Math.round(DURA - e.tiempo), vidas: e.bandos.map(b => Math.round(b.vida / FUERTE.vida * 100)), usadas: e.bandos.map(b => b.usadas), puntos, medallas: (e.medallas || []).map(Number).join('') };
   }
-  window.BOLAS = { get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get L() { return L; }, CARTAS, TODAS, get mazo() { return mazo; }, cambia, ronda: n => { ve('bolas'); ronda = n; puntos = 0; empieza(true); }, juega, saca, acaba, simula, px, py };
+  window.BOLAS = { pintor, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get L() { return L; }, CARTAS, TODAS, get mazo() { return mazo; }, cambia, ronda: n => { ve('bolas'); ronda = n; puntos = 0; empieza(true); }, juega, saca, acaba, simula, px, py };
 
   // ---------- Guía ----------
   function escenario(cartas, choco = 10, suyos = []) { ronda = 0; empieza(true); Object.assign(e, { rival: false, cartel: 0, frase: null, prox: 999, jugadas: 1 }); const b = e.bandos[0]; b.choco = choco; b.cola = [...cartas, ...TODAS.filter(k => !cartas.includes(k))]; for (const [k, x, y] of suyos) { const u = saca(1, k, x, y); u.nace = 0; } }
@@ -349,7 +357,7 @@
       { k: ['alud', 'camarero'], t: 'Alud y camarero', x: () => 'Van donde quieras. El camarero frena a todos.', dur: 8, prepara: () => escenario(['camarero', 'alud', 'manza', 'sergio'], 10, [['pelayo', 46, 126], ['borja', 40, 116], ['cayetana', 54, 112]]), cada: (T, D) => { lanza(T, D, .4, 0, 46, 160); lanza(T, D, 3, 1, 46, 172); } },
       { k: ['alcance'], t: 'Cuidado con el círculo', x: () => 'Dentro de él, el fuerte dispara. Entrad varios juntos.', dur: 6.5, sitio: 'abajo', prepara: () => { escenario(MAZOS[0].slice(0, 4), 3); for (const [k, x, y] of [['sergio', 46, 138], ['manza', 40, 162], ['david', 52, 176]]) saca(0, k, x, y).nace = 0; } },
       { k: ['fuerte', 'prisa'], t: 'Derriba su fuerte', x: () => 'Tienes tres minutos. En el último, chocolate doble.', dur: 6.5, sitio: 'abajo', prepara: () => { escenario(MAZOS[0].slice(0, 4), 3); e.tiempo = FINAL + 1.5; e.bandos[1].vida = 420; for (const [k, x, y] of [['sergio', 80, 62], ['manza', 118, 58], ['david', 100, 88]]) saca(0, k, x, y).nace = 0; }, cada: () => { if (e.bandos[1].vida < 60) e.bandos[1].vida = 60; } },
-      { k: ['medallas'], t: 'Tres medallas', x: () => `Ganar, acabar con tu fuerte al ${MEDALLAS.fuerte}% y derribar el suyo.`, dur: 4.5, prepara: () => escenario(MAZOS[0].slice(0, 4)), sobre: () => { for (let i = 0; i < 3; i++) g.drawImage(MEDALLA[1], Math.floor(W / 2 - 44 + i * 33), Math.floor(py(190) + Math.sin(t * 4 + i) * 3)); } }
+      { k: ['medallas'], t: 'Tres medallas', x: () => `Ganar, acabar con tu fuerte al ${MEDALLAS.fuerte}% y derribar el suyo.`, dur: 4.5, prepara: () => escenario(MAZOS[0].slice(0, 4)), sobre: () => { if (bonito()) { for (let i = 0; i < 3; i++) DIBUJO.medalla(W / 2 - 36 + i * 36, py(196) + Math.sin(t * 4 + i) * 3, 13, true); return; } for (let i = 0; i < 3; i++) g.drawImage(MEDALLA[1], Math.floor(W / 2 - 44 + i * 33), Math.floor(py(190) + Math.sin(t * 4 + i) * 3)); } }
     ]
   };
 })();
