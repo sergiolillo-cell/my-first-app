@@ -5,8 +5,8 @@ const PINTOR_BOLAS = M => {
   const color = l => l ? ROSA : AZUL, seno = Math.sin, abs = Math.abs;
 
   // ---------- El 3D (bolas-3d.js): se carga aparte y pinta campo, fuertes y personajes. Mientras llega, o si el móvil no puede, vale el dibujo en 2D ----------
-  let tres = null, pedido = /[?&]prueba(?!.*tres)/.test(location.search); const con3 = () => tres && tres.lista ? tres : null;
-  function carga3() { if (pedido) return; pedido = true; const trae = (f, s) => { const e = document.createElement('script'); e.src = f; e.onload = s; document.head.append(e); }; trae('js/three-juego.js', () => trae('js/bolas-3d.js', () => { try { tres = BOLAS3D(M); } catch (x) { console.warn('Sin 3D:', x); } })); }
+  let tres = null; const con3 = () => tres = D3.pintor('bolas');
+  const carga3 = () => D3.pide('bolas');
 
   // ---------- Personajes: origen en los pies, unos 42 puntos de alto ----------
   const GENTE = {
@@ -230,10 +230,10 @@ const PINTOR_BOLAS = M => {
   function pintaMazo() {
     carga3(); if (con3()) tres.prepara();
     const { mazo, mira, avisoMazo, TODAS, CARTAS, CUENTA, POR_MAZO } = M, guia = zonas.length, ancha = W > H, col = ancha ? 9 : H < 400 ? 6 : 5, filas = Math.ceil(TODAS.length / col), w = Math.min(46, Math.floor((W - 8 - (col - 1) * 4) / col)), h = ancha ? 42 : 46, x0 = Math.min(Math.floor((W - col * w - (col - 1) * 4) / 2), ancha ? W - 104 - col * (w + 4) : W), lleno = mazo.length === POR_MAZO; g.drawImage(fondoMazo(), 0, 0, W, H);
-    let y = arriba + (ancha ? 8 : H > 400 ? 34 : 10); D.txt('Tu mazo', x0 + 2, y - (ancha ? 2 : 0), '#ffffff', ancha ? 13 : 18, 'left'); const y0 = y; y += ancha ? 14 : 23; const media = mazo.length ? (mazo.reduce((a, k) => a + CARTAS[k].c, 0) / mazo.length).toFixed(1).replace('.', ',') : '0'; D.txt(`${mazo.length} de ${POR_MAZO} cartas`, x0 + 2 + (ancha ? 84 : 0), y - (ancha ? 13 : 0), lleno ? '#c8ffd0' : t % .6 < .35 ? '#ffb0b0' : '#fff', 8, 'left'); if (!ancha) D.txt(`Media ${media}`, W - x0 - 2, y, '#fff', 8, 'right'); y += ancha ? 6 : 16;
+    let y = arriba + (ancha ? 8 : H > 400 ? 34 : 10); D.txt('Tu mazo', x0 + 2, y - (ancha ? 2 : 0), '#ffffff', ancha ? 13 : 18, 'left'); y += ancha ? 14 : 23; const media = mazo.length ? (mazo.reduce((a, k) => a + CARTAS[k].c, 0) / mazo.length).toFixed(1).replace('.', ',') : '0'; D.txt(`${mazo.length} de ${POR_MAZO} cartas`, x0 + 2 + (ancha ? 84 : 0), y - (ancha ? 13 : 0), lleno ? '#c8ffd0' : t % .6 < .35 ? '#ffb0b0' : '#fff', 8, 'left'); if (!ancha) D.txt(`Media ${media}`, W - x0 - 2, y, '#fff', 8, 'right'); y += ancha ? 6 : 16;
     TODAS.forEach((k, i) => { const x = x0 + (i % col) * (w + 4), yy = y + Math.floor(i / col) * (h + 6), c = CARTAS[k], si = mazo.includes(k), mi = k === mira, d = mi ? seno(t * 5) * .6 : 0; marco(k, x, yy - d, w, h, mi ? '#ffd23e' : si ? '#48c866' : '#8d8fa8'); if (!si) { redondo(g, x, yy - d, w, h, 5); g.fillStyle = 'rgba(40,34,80,.55)'; g.fill(); } taza(x + 5, yy + 3 - d, 6.2, c.c, si); if (si) { elipse(g, x + w - 5, yy + h - 4 - d, 6, 6); llena(g, '#35b954', yy + h - 10, yy + h + 2, 1.2); g.beginPath(); g.moveTo(x + w - 7.8, yy + h - 4 - d); g.lineTo(x + w - 5.6, yy + h - 1.8 - d); g.lineTo(x + w - 2, yy + h - 6.6 - d); g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = '#fff'; g.stroke(); } zonas.push({ x: x - 2, y: yy - 3, w: w + 4, h: h + 6, accion: () => M.cambia(k) }); });
     y += filas * (h + 6) + 2; const c = CARTAS[mira], aw = W - x0 * 2, l = D.renglones(avisoMazo > t ? 'Ya tienes ocho. Quita una antes de poner otra.' : CUENTA[mira], aw - 18), alto = 23 + l.length * 11.5; redondo(g, x0 - 1.2, y - 1.2, aw + 2.4, alto + 3.4, 8); g.fillStyle = OSCURO; g.fill(); redondo(g, x0, y, aw, alto, 7); g.fillStyle = caida(g, y, y + alto, '#fffaf0', '#f4e6cc'); g.fill(); D.txt(mira === 'camarero' ? 'Camarero' : c.nombre, x0 + 9, y + 5, '#e8413c', 9.4, 'left', null); D.txt(`${c.c} tazas`, W - x0 - 9, y + 5.4, '#a8602c', 8, 'right', null); l.forEach((q, i) => D.txt(q, x0 + 9, y + 18 + i * 11.5, '#4a3560', 8, 'left', null));
-    const by = Math.max(y + alto + 6, Math.min(H - 32 - Math.min(abajo, 14), y + alto + 24)), bx = Math.floor(W / 2) - 91; D.boton(lleno ? '¡A jugar!' : `Faltan ${POR_MAZO - mazo.length}`, bx, by, 118, M.jugar, lleno); D.boton('Volver', bx + 126, by, 56, () => ve('menu')); if (escena === ESCENAS.guia) zonas.length = guia; else M.botonEstilo(y0);
+    const by = Math.max(y + alto + 6, Math.min(H - 32 - Math.min(abajo, 14), y + alto + 24)), bx = Math.floor(W / 2) - 91; D.boton(lleno ? '¡A jugar!' : `Faltan ${POR_MAZO - mazo.length}`, bx, by, 118, M.jugar, lleno); D.boton('Volver', bx + 126, by, 56, () => ve('menu')); if (escena === ESCENAS.guia) zonas.length = guia; ;
   }
   // ---------- Pantalla de juego ----------
   const golpeTexto = (s, x, y, t0, col, tam = 20) => { const k = Math.min(1, t0 * 5), z = 1 + (1 - k) * 1.2 - seno(Math.min(1, t0 * 3) * 3.14) * .08, m = D.ancho(s, tam), q = Math.min(1, (M.L.c.w - 16) / m); g.save(); g.translate(x, y); g.scale(z * q, z * q); g.globalAlpha = k; D.txt(s, 0, 0, col, tam); g.restore(); };
@@ -254,5 +254,5 @@ const PINTOR_BOLAS = M => {
     if (estado === 'victoria') { if (tEstado > 1.8) { g.fillStyle = 'rgba(24,10,48,.2)'; g.fillRect(0, 0, W, H); } for (let i = 0; i < 34; i++) { const z = (tEstado * .32 + i * .137) % 1, x = (i * 47.3) % W + seno(tEstado * 3 + i) * 8; g.save(); g.translate(x, z * H * 1.05 - 10); g.rotate(tEstado * 4 + i); g.fillStyle = ['#ffd23e', '#ff4f86', '#4aa8ee', '#48c866', '#fff'][i % 5]; g.globalAlpha = Math.min(1, tEstado) * (z < .9 ? 1 : (1 - z) * 10); g.fillRect(-2.4, -1.5, 4.8, 3); g.restore(); } ficha(); }
     if (estado === 'derrota' && tEstado > 1.8) D.cartel('Sin mesa', e.pulla, marcas, M.alPerder());
   }
-  return { pinta, get tres() { return tres; }, lento() { if (tres) tres.baja(); }, figura, persona, mide: () => D.olvida(/^(campo|mazo|r)/) };
+  return { pinta, get tres() { return con3(); }, figura, persona, mide: () => D.olvida(/^(campo|mazo|r)/) };
 };

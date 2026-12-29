@@ -19,7 +19,7 @@
   };
   function pon(i) { const l = GUIAS[id].demos.length; if (dedo && dedo.abajo && m.suelta) m.suelta(-99, -99, 77); n = (i + l) % l; T = 0; dedo = null; hechos = {}; ultimo = -9; ondas = []; baja = null; demo().prepara(); }
   ESCENAS.guia = {
-    bonito: () => !!m && !!m.bonito && m.bonito(),
+    bonito: () => !!m && !!m.bonito && m.bonito(), get tres() { return m && m.tres; },
     entra(cual, alCerrar) { id = cual; cerrar = alCerrar; m = ESCENAS[id]; suelta = m.congela(); n = 0; pon(0); },
     paso(dt) {
       T += dt; if (dedo) dedo.t += dt; ondas.forEach(o => o.t += dt); ondas = ondas.filter(o => o.t < .5);

@@ -459,21 +459,26 @@
     const ty = Math.min(L.manza.y + 92, L.yo[1] - 86); txt('Tira hacia abajo,', L.x + L.w / 2, ty, '#fff4e0'); txt('apunta y suelta', L.x + L.w / 2, ty + 12, '#ffe06b');
     for (let i = 0; i < 6; i++) caja(x + 46 + 14 * f * i / 6, y - 40 + 44 * f * i / 6, 3, 3, '#fff8ea'); dedito(px - 5, py - 5);
   }
-  function pinta() {
-    g.drawImage(cielo(W, H, Math.min(1, e.t / NOCHE) * .8), 0, 0); g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
+  D3.registra('hotel', { get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get noche() { return noche; }, get ayuda() { return ayuda; }, ARMAS, JEFE, NOCHE, VECINOS, UMBRAL, TIRON_MAX, enfado, cabezon: q => cabezon(q), sitioRegalo, puntoSonambulo: s => puntoSonambulo(s), largoSonambulo, primerPlano: () => primerPlano(), huecos: () => huecos(), mano, destino: () => destino() });
+  function pinta() { g.save(); if (!bonito()) pintaPixel(); else if (!D3.pinta('hotel')) return g.restore(); pintaTextos(); }
+  function pintaPixel() {
+    g.drawImage(cielo(W, H, Math.min(1, e.t / NOCHE) * .8), 0, 0); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
     fachada(); habitacion(); cama('manza'); cama('sergio'); sonambulo(); roncosaurio(); regalos(); proyectiles(); linterna(); alberto(); olas(); movil(); mira(); arsenal(); parpados(); if (!(e.evento && e.evento.tipo === 'monstruo')) leccion(); monstruo();
     for (const p of e.trozos) { g.globalAlpha = Math.min(1, p.vida); caja(p.x - 3, p.y, 7, 3, p.c); caja(p.x - 1, p.y - 1, 4, 5, p.c); g.globalAlpha = 1; } barraJefe();
+  }
+  // Avisos, bocadillos y carteles, comunes a los dos estilos
+  function pintaTextos() {
     const ev = e.evento, cx = L.x + L.w / 2;
-    if (ev && ev.tipo === 'visita') { const y = L.y + 60; if (ev.fase === 'aviso') { txt('¡Toc, toc!', cx, y, '#ffe06b', 16 * 10 > L.w ? 8 : 16); txt('Suelta y no toques nada', cx, y + 20, '#fff8ea'); } else if (ev.fase === 'mira') { txt('Hazte el dormido', cx, y, '#fff8ea'); const w = 100; caja(cx - w / 2 - 1, y + 13, w + 2, 7, TINTA); caja(cx - w / 2, y + 14, w * Math.min(1, ev.t / MIRA), 5, '#5fe0a8'); } else txt('¡Te ha pillado!', cx, y, '#ff9aa8'); }
+    if (ev && ev.tipo === 'visita') { const y = L.y + 60; if (ev.fase === 'aviso') { txt('¡Toc, toc!', cx, y, '#ffe06b', 16 * 10 > L.w ? 8 : 16); txt('Suelta y no toques nada', cx, y + 20, '#fff8ea'); } else if (ev.fase === 'mira') { txt('Hazte el dormido', cx, y, '#fff8ea'); const w = 100; if (bonito()) DIBUJO.barra(cx - w / 2, y + 16, w, 6, ev.t / MIRA, '#45d08a'); else { caja(cx - w / 2 - 1, y + 13, w + 2, 7, TINTA); caja(cx - w / 2, y + 14, w * Math.min(1, ev.t / MIRA), 5, '#5fe0a8'); } } else txt('¡Te ha pillado!', cx, y, '#ff9aa8'); }
     if (e.bocadillo && !e.frito && (!ev || ev.tipo === 'sonambulo')) { const q = e.bocadillo.quien; if (q === 'vecino') globo(e.bocadillo, e.bocadillo.lado > 0 ? L.x + 40 : W - 40, L.manza.y + 88); else if (ev && q === 'sergio') { const [x, y] = puntoSonambulo(ev.s); globo(e.bocadillo, x, y - 74); } else if (q === 'alberto') globo(e.bocadillo, L.yo[0], L.yo[1] - 60); else globo(e.bocadillo, L[q].x + 29, L[q].y + 2); }
     for (const x of e.textos) { const m = Math.min(L.w / 2 - 4, x.texto.length * 4 + 4); txt(x.texto, Math.max(L.x + m, Math.min(W - m, x.x)), Math.max(L.y + 4, x.y - x.t * 22), x.c); }
-    g.restore(); marcador();
+    g.restore(); if (!bonito()) marcador();
     if (estado === 'juego' && e.tFase < 2 && e.fase >= 0 && e.fase < 3 && e.prox < 900 && !e.evento) { const F = FASES[e.fase], y = L.manza.y + (ayuda && !noche && !e.tirado ? 122 : 98); txt(F[2], cx, y, '#ffe9a8', 16); txt(noche > 1 && e.fase < 2 ? `Noche ${noche + 1}` : F[3], cx, y + 20, '#ffd9f0'); }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
     if (estado === 'victoria' && tEstado > 1) cartel('¡Son las 7!', e.pulla, [...marcas, ...lineaCarga()], [...botonFinal(), ['Seguir a la pista', () => ve('esqui')], ['Otra noche', () => { noche++; empieza(true); }]], podio(['Aguantar', `Vecinos ${e.maxVecinos}/${MEDALLAS.vecinos}`, `Racha ${e.maxRacha}/${MEDALLAS.racha}`], e.medallas, tEstado));
     if (estado === 'derrota' && tEstado > 1.2) cartel('¡A la calle!', `Todo el hotel despierto. ${e.pulla}`, marcas, e.enJefe ? [['Volver al monstruo', revancha], ['Toda la noche', () => empieza(false)], ['Misiones', () => ve('menu')]] : [['Otra vez', () => empieza(false)], ['Misiones', () => ve('menu')]]);
   }
-  ESCENAS.hotel = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('hotel.medallas'), jugando: () => estado === 'juego',
+  ESCENAS.hotel = { bonito: () => !D3.falla, tres: 'hotel', mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('hotel.medallas'), jugando: () => estado === 'juego',
     congela: () => { const c = [e, estado, tEstado, puntos, noche, ayuda]; return () => { [e, estado, tEstado, puntos, noche, ayuda] = c; }; } };
   // ---------- Guía: escenas del propio juego que se juegan solas ----------
   function escenario(manza = 0, sergio = 0) { noche = 0; puntos = 0; empieza(true); ayuda = false; e.t = NOCHE * .45; e.fase = 2; e.envios = []; e.sorpresas = []; e.prox = 999; e.tirado = true; for (const [q, n] of [['manza', manza], ['sergio', sergio]]) { e[q].nivel = n; e[q].calma = n ? 0 : 99; } }
@@ -496,7 +501,7 @@
       { k: ['inspira'], t: '¡El Roncosaurio! 1', x: () => 'Inspira y te traga: desliza abajo muy rápido.', dur: 4.6, prepara: () => { escenario(); despierta(); e.bocadillo = null; aFase('inspira'); e.jefe.tiron = .4; }, cada: (T, D) => { if (e.jefe && e.jefe.fase === 'inspira') { const k = T * 3.2 % 1, x = L.yo[0] + 46, y = L.yo[1] - 60 + (k < .7 ? k / .7 : (1 - k) / .3) * 34; if (T > .3) { if (!e.dedo) D.baja(x, y); D.va(x, y); } } else D.sube(); } },
       { k: ['aguanta'], t: '¡El Roncosaurio! 2', x: () => 'Aguanta el aire: lanza a la boca abierta.', dur: 4.8, prepara: () => { escenario(); despierta(); e.bocadillo = null; aFase('aguanta'); }, cada: (T, D) => { if (!e.jefe || e.jefe.fase !== 'aguanta') return; for (const t0 of [.5, 2]) { const [x0, y0] = [L.yo[0] + 44, L.yo[1] - 58]; D.arrastra(T, t0, t0 + 1, () => [x0, y0], () => { const [hx, hy] = cabezon(e.jefe.boca).boca, [mx, my] = mano(); return [x0 + (mx - hx) / L.tiron, y0 + (my - hy) / L.tiron]; }); } } },
       { k: ['ruge'], t: '¡El Roncosaurio! 3', x: () => 'Ruge zetas: tócalas al llegar y se las devuelves.', dur: 5, prepara: () => { escenario(); despierta(); e.bocadillo = null; aFase('ruge'); }, cada: (T, D) => { const z = e.jefe && e.jefe.olas.find(z => !z.vuelta && z.t > .68); if (z && D.libre(.2)) D.toca(z.x, z.y); } },
-      { k: ['medallas'], t: 'Tres medallas', x: () => `Aguantar, no pasar de ${MEDALLAS.vecinos} vecinos y ${MEDALLAS.racha} aciertos seguidos.`, dur: 4, prepara: () => escenario(), sobre: () => { for (let i = 0; i < 3; i++) g.drawImage(MEDALLA[1], Math.floor(L.x + L.w / 2 - 45 + i * 34), Math.floor(L.manza.y + 112 + Math.sin(t * 4 + i) * 3)); } }
+      { k: ['medallas'], t: 'Tres medallas', x: () => `Aguantar, no pasar de ${MEDALLAS.vecinos} vecinos y ${MEDALLAS.racha} aciertos seguidos.`, dur: 4, prepara: () => escenario(), sobre: () => medallas3(L.x + L.w / 2, L.manza.y + 124) }
     ]
   };
   window.HOTEL = { pulsa, mueve, suelta, sorpresa, regalo, despierta, aFase, cabezon, sitioRegalo, puntoSonambulo, cabeza, mano, primerPlano, get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get puntos() { return puntos; }, noche: n => { ve('hotel'); noche = n; empieza(true); } };

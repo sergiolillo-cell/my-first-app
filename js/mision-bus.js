@@ -306,7 +306,10 @@
     if (o.movil && ob.d > e.d) for (let i = 0; i < 3; i++) caja(x + o.w + 5 + i * 3, y + 5 + i * 5, 9 - i * 2, 1, '#f4ecff');
   }
 
-  function pinta() {
+  // Lo que necesita saber el pintor en 3D (bus-3d.js), leído en directo
+  D3.registra('bus', { get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get suelo() { return suelo; }, FUMADO, SEPARACION, FORFAITS, enX: () => enX(), culo: () => culo(), sosten: (d, y) => sosten(d, y) });
+  function pinta() { if (!bonito()) pintaPixel(); else if (!D3.pinta('bus')) return; pintaTextos(); }
+  function pintaPixel() {
     const cam = e.d - enX(), avance = Math.min(1, e.d / e.largo); g.save();
     if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
     fondo(cam, avance);
@@ -345,9 +348,12 @@
     }
     for (const p of e.trozos) { g.fillStyle = p.c; g.fillRect(Math.floor(p.x - cam), Math.floor(suelo - p.y - p.s), p.s, p.s); }
     copos(cam);
-    for (const x of e.textos) txt(x.texto, mx + 6, suelo - e.y - 100 - x.t * 22, x.c);
     g.restore();
     marcador();
+  }
+  // Letreros y carteles, comunes a los dos estilos
+  function pintaTextos() {
+    for (const x of e.textos) txt(x.texto, enX() + 6, suelo - e.y - 100 - x.t * 22, x.c, bonito() ? 11 : 8);
     if (estado === 'juego' && viaje === 0 && ayuda) consejo();
     if (estado === 'juego' && e.tZona < 1.7 && e.prox < 900) { txt(ZONAS[e.zona] || ZONAS[0], W / 2, suelo - 190, '#ffe9a8', 16); txt(e.zona ? '¡Más deprisa!' : `Viaje ${viaje + 1}`, W / 2, suelo - 168, '#ffd9f0'); }
     const marcas = [[`${puntos} puntos`, '#2a1b4d'], e.nuevo ? ['¡Nuevo récord!', '#c0288f'] : [`Récord ${record}`, '#6d5a9e']];
@@ -359,7 +365,7 @@
     if (p && e.apoyo === 0) { txt('Dos caminos: elige', W / 2, y, c); txt('¡coge el dorado!', W / 2, y + 12, '#ffc23d'); } else if (x && (!s || x.d < s.d)) { if (ESPECIALES[x.k].bueno) txt('Dorado: ¡cógelo!', W / 2, y, '#ffc23d'); else txt('Rojo: ¡esquívalo!', W / 2, y, '#ff9aa8'); }
     else if (s && s.o.z0) { txt('Desliza hacia abajo', W / 2, y, c); txt('para agacharte', W / 2, y + 12, '#ffe06b'); } else if (s) txt('Toca para saltar', W / 2, y, c);
   }
-  ESCENAS.bus = { mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa, mueve, suelta, tecla: salta, abajo: agachate, atras: vuelve, medallas: () => cuentaMedallas('medallas'), jugando: () => estado === 'juego',
+  ESCENAS.bus = { bonito: () => !D3.falla, tres: 'bus', mide, entra: () => empieza(false), paso: pasoFisico, pinta, pulsa, mueve, suelta, tecla: salta, abajo: agachate, atras: vuelve, medallas: () => cuentaMedallas('medallas'), jugando: () => estado === 'juego',
     congela: () => { const c = [e, estado, tEstado, puntos, viaje, ayuda]; return () => { [e, estado, tEstado, puntos, viaje, ayuda] = c; }; } };
   // ---------- Piloto automático: lo usan la guía y las pruebas. Dice qué hacer ahora: 'salta', 'agacha', 'atras' o nada ----------
   function piloto({ sube = null, ignora = () => false } = {}) {
@@ -396,7 +402,7 @@
       { k: ['porro'], t: 'Castigo: va fumado', x: () => 'Tira de ti. Coge un premio y se le pasa.', dur: 6.4, prepara: () => escenario({ esp: [['porro', 1.3], ['reloj', 3.6]] }) },
       { k: ['selfi'], t: '¡Un selfi!', x: () => 'Alberto se para. Desliza hacia atrás para ir a por él.', dur: 6, prepara: () => { escenario({}); e.selfis = [e.d + e.v0 * .8]; }, cada: (T, D) => { if (e.selfi && !e.selfi.vuelve && e.selfi.t > 1.3) juega()(T, D); } },
       { k: ['caza', 'esquis'], t: '¡Que arranca!', x: () => 'Alcanza el bus. Esquiva lo que cae del maletero.', dur: 8.5, prepara: () => { escenario({}); e.largo = e.d + e.v0 * .9; }, cada: (T, D) => { if (e.caza && e.caza.t > 3.2 && !e.caza.esq) { e.caza.esq = 1; e.caza.carga = 'esquis'; e.caza.prox = .45; } if (e.caza) e.caza.gap = Math.max(.2, e.caza.gap); juega()(T, D); } },
-      { k: ['medallas'], t: 'Tres medallas', x: () => `Llegar, no chocar y coger el ${MEDALLAS.forfaits * 100}% de los forfaits.`, dur: 4.4, prepara: () => escenario({ filas: [[.8, 5, 12]] }), sobre: () => { for (let i = 0; i < 3; i++) g.drawImage(MEDALLA[1], Math.floor(W / 2 - 45 + i * 34), Math.floor(suelo - 128 + Math.sin(t * 4 + i) * 3)); } },
+      { k: ['medallas'], t: 'Tres medallas', x: () => `Llegar, no chocar y coger el ${MEDALLAS.forfaits * 100}% de los forfaits.`, dur: 4.4, prepara: () => escenario({ filas: [[.8, 5, 12]] }), sobre: () => medallas3(W / 2, suelo - 116) },
       { k: ['choque'], t: 'No choques', x: () => 'Cada golpe os para. ¡Y cada zona va más rápida!', dur: 5, prepara: () => { escenario({ cosas: [['valla', 1.3], ['toldo', 3.1]] }); e.tiempo = 14; } }
     ]
   };

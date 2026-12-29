@@ -5,11 +5,26 @@ const guarda = (k, v) => { try { localStorage.setItem('bus.' + k, v); } catch {}
 const lee = k => { try { return localStorage.getItem('bus.' + k); } catch { return null; } };
 const alAzar = l => l[Math.floor(Math.random() * l.length)];
 let W = 200, H = 400, arriba = 0, abajo = 0, escala = 1, t = 0;
-// Dos estilos: 'pixel' y 'dibujo'. El segundo solo existe en las escenas que saben pintarse así (de momento, la guerra de bolas y su guía)
+// Dos estilos para todo el juego: 'pixel' y 'dibujo' (3D). Cada escena dice con bonito() si ahora mismo puede pintarse en 3D
 const ESTILO_INICIAL = /[?&]prueba/.test(location.search) ? 'pixel' : 'dibujo';
 let estilo = lee('estilo') || ESTILO_INICIAL;
 const bonito = () => estilo === 'dibujo' && !!escena && !!escena.bonito && escena.bonito();
 function cambiaEstilo() { estilo = estilo === 'dibujo' ? 'pixel' : 'dibujo'; guarda('estilo', estilo); ajustaLienzo(); pintaBotones(); }
+// ---------- 3D: la librería, el taller y el pintor de cada escena se cargan aparte, la primera vez que hacen falta ----------
+// Cada misión registra aquí su estado (registra) y pide su pintor. Si el móvil no puede con el 3D, falla es true y todo sigue en pixel
+const D3 = (() => {
+  const DONDE = { bolas: ['js/bolas-3d.js', 'BOLAS3D'], bus: ['js/bus-3d.js', 'BUS3D'], hotel: ['js/hotel-3d.js', 'HOTEL3D'], esqui: ['js/esqui-3d.js', 'ESQUI3D'], bulos: ['js/bulos-3d.js', 'BULOS3D'] };
+  let taller = null, falla = /[?&]prueba(?!.*tres)/.test(location.search), base = null; const estados = {}, pintores = {}, pedidos = {}, fallos = {};
+  const trae = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error('No llega ' + f)); document.head.append(s); });
+  function pide(id) {
+    if (falla || pedidos[id]) return; pedidos[id] = true; base = base || trae('js/three-juego.js').then(() => trae('js/taller-3d.js')).then(() => { taller = TALLER3D(); if (!taller) throw new Error('Sin WebGL'); });
+    base.then(() => id === 'taller' ? 0 : trae(DONDE[id][0]).then(() => { pintores[id] = window[DONDE[id][1]](estados[id], taller); })).catch(x => { console.warn('Sin 3D:', x); if (!taller || (fallos[id] = (fallos[id] || 0) + 1) > 1) falla = true; else delete pedidos[id]; });
+  }
+  return { registra(id, M) { estados[id] = M; }, pide, pintor: id => taller && taller.lista ? pintores[id] || null : null, get taller() { return taller && taller.lista ? taller : null; }, get falla() { return falla || !!taller && !taller.lista; },
+    // Pinta la escena id, o la pantalla de espera mientras se carga. Devuelve el pintor si ya ha pintado
+    pinta(id) { const p = this.pintor(id); if (!p) { pide(id); DIBUJO.espera(); return null; } p.pinta(); return p; },
+    baja() { if (!taller || !taller.lista) return; taller.baja(); if (!taller.lista) rotulo = { a: 'Modo pixel', b: 'El 3D iba lento', hasta: performance.now() + 4000 }; } };
+})();
 let escena = null, pausado = false, silencio = lee('silencio') === '1', zonas = [];
 const ESCENAS = {}, GUIAS = {}, teclas = new Set();   // GUIAS: cada misión escribe la suya junto a sus ajustes
 
@@ -89,6 +104,9 @@ function anotaMedallas(clave, nivel, lista) { const v = vitrina(clave); v[nivel]
 const cuentaMedallas = clave => Object.values(vitrina(clave)).reduce((a, b) => a + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), 0);
 // Las tres medallas dentro de un cartel, que caen de una en una
 const podio = (nombres, ganadas, reloj) => bonito() ? DIBUJO.podio(nombres, ganadas, reloj) : ({ alto: 56, pinta(x, y, ancho) { nombres.forEach((n, i) => { const cx = x + ancho * (i + .5) / 3, si = ganadas[i], b = si ? Math.max(0, 1 - Math.abs(reloj - 1.3 - i * .35) * 5) * 6 : 0; g.drawImage(MEDALLA[+(si && reloj > 1.2 + i * .35)], Math.floor(cx - 11), Math.floor(y + 4 - b)); n.split(' ').forEach((p, k) => txt(p, cx, y + 31 + k * 9, si ? '#2a1b4d' : '#a99cc4', 8, 'center', null)); }); } });
+
+// Tres medallas flotando, para las guías
+const medallas3 = (cx, y) => { for (let i = 0; i < 3; i++) { const b = Math.sin(t * 4 + i) * 3; if (bonito()) DIBUJO.medalla(cx - 36 + i * 36, y + b, 13, true); else g.drawImage(MEDALLA[1], Math.floor(cx - 45 + i * 34), Math.floor(y - 12 + b)); } };
 
 // Misión final: hay que cargar el coche de David al 100 %. Las victorias dan como mucho el 60 % (dos por misión) y los extras, el 40 %:
 // medallas que no sean la de llegar, y superar los puntos objetivo de cada misión. Con candadoFinal = false queda abierta para todos.
@@ -183,7 +201,8 @@ function abreGuia(id, enPausa) { const antes = escena; ve('guia', id, enPausa ? 
 // ---------- Bucle: física a paso fijo, para que vaya igual en todos los móviles ----------
 const DT = 1 / 120;
 let antes = 0, resto = 0;
-function paso(dt) { if (!pausado) { t += dt; escena.paso(dt); } }
+function paso(dt) { if (!pausado && !(bonito() && escena.tres && !D3.pintor(escena.tres))) {   // mientras se carga el 3D, la partida espera
+    t += dt; escena.paso(dt); } }
 function pinta() {
   ajustaLienzo(); zonas = []; escena.pinta();
   if (presion && !bonito()) { const z = zonaEn(presion.x, presion.y); if (z) { g.globalAlpha = .22; caja(z.x, z.y, z.w, z.h, '#fff'); g.globalAlpha = 1; } }
@@ -193,7 +212,7 @@ function pinta() {
 }
 function bucle(ahora) {
   // Si a un móvil le cuesta el estilo dibujo, se baja la nitidez para que siga yendo fluido
-  if (bonito() && escena.jugando && escena.jugando() && !pausado) { const d = ahora - antes; if (d < 200) media += (d - media) * .015; if (media > 38) { nitidez = Math.max(2, nitidez - 1); media = 16; if (escena.lento) escena.lento(); } }   // 38 ms: el modo de bajo consumo del iPhone va a 30 imágenes por segundo y no cuenta como lento
+  if (bonito() && escena.jugando && escena.jugando() && !pausado) { const d = ahora - antes; if (d < 200) media += (d - media) * .015; if (media > 38) { nitidez = Math.max(2, nitidez - 1); media = 16; D3.baja(); } }   // 38 ms: el modo de bajo consumo del iPhone va a 30 imágenes por segundo y no cuenta como lento
   resto = Math.min(.1, resto + (ahora - antes) / 1000); antes = ahora;
   while (resto >= DT) { paso(DT); resto -= DT; }
   pinta(); requestAnimationFrame(bucle);
