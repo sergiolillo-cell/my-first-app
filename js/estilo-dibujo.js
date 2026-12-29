@@ -63,6 +63,10 @@ const DIBUJO = (() => {
   }
   // Espera mientras se carga el 3D
   function espera() { g.fillStyle = caida(g, 0, H, '#5bb4f5', '#bfe6ff', '#ffffff'); g.fillRect(0, 0, W, H); const x = W / 2, y = H * .42; g.save(); g.translate(x, y); g.rotate(t * 1.5 + performance.now() / 700); g.lineCap = 'round'; for (const [w, c] of [[7, OSCURO], [4, '#ffffff']]) { g.lineWidth = w; g.strokeStyle = c; for (let i = 0; i < 6; i++) { g.rotate(1.0472); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -24); g.moveTo(-6, -20); g.lineTo(0, -13); g.lineTo(6, -20); g.stroke(); } } g.restore(); txt('Preparando la nieve…', x, y + 42, '#ffffff', 10); }
+  // Barra redondeada con brillo, punto difuminado y flecha gorda (dir: 1 abajo, -1 arriba)
+  function barra(x, y, w, h, k, c, fondo = '#584a80') { redondo(g, x - 1.4, y - 1.4, w + 2.8, h + 2.8, h / 2 + 1.4); g.fillStyle = OSCURO; g.fill(); redondo(g, x, y, w, h, h / 2); g.fillStyle = fondo; g.fill(); if (k > .01) { g.save(); redondo(g, x, y, w, h, h / 2); g.clip(); g.fillStyle = caida(g, y, y + h, claro(c, .45), c); g.fillRect(x, y, w * Math.min(1, k), h); g.restore(); } }
+  function nube(x, y, r, a, c) { if (r <= 0) return; g.globalAlpha = Math.max(0, Math.min(1, a)); elipse(g, x, y, r, r); g.fillStyle = c; g.fill(); g.globalAlpha = 1; }
+  function flecha(x, y, dir, c = '#ffd23e') { g.beginPath(); g.moveTo(x - 7, y - dir * 3); g.lineTo(x, y + dir * 4); g.lineTo(x + 7, y - dir * 3); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = OSCURO; g.stroke(); g.lineWidth = 3; g.strokeStyle = c; g.stroke(); }
   const olvida = r => { for (const k of [...guardados.keys()]) if (r.test(k)) guardados.delete(k); };
-  return { olvida, espera, OSCURO, mezcla, claro, oscuro, redondo, elipse, caida, llena, placa, lamina, pon, ancho, txt, renglones, boton, cinta, panel, cartel, medalla, estrella, podio, dedito, aviso, globo, guia, get detalle() { return detalle; }, set detalle(k) { if (k !== detalle) { detalle = k; guardados.clear(); } } };
+  return { olvida, espera, barra, nube, flecha, OSCURO, mezcla, claro, oscuro, redondo, elipse, caida, llena, placa, lamina, pon, ancho, txt, renglones, boton, cinta, panel, cartel, medalla, estrella, podio, dedito, aviso, globo, guia, get detalle() { return detalle; }, set detalle(k) { if (k !== detalle) { detalle = k; guardados.clear(); } } };
 })();

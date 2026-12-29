@@ -350,8 +350,15 @@
     const m = Math.max(0, Math.round((e.largo - e.d) / 10)); txt(e.jefe && !e.jefe.fuera ? '¡Jefe!' : `${m} m`, 10, y + 27, '#ffe06b', 8, 'left');
     const j = e.jefe; if (j && !j.fuera) { const n = j.max, a = Math.min(14, Math.floor((W - 40) / n)), x0 = Math.floor((W - n * a) / 2); caja(x0 - 2, arriba + 51, n * a + 3, 9, TINTA); for (let i = 0; i < n; i++) caja(x0 + i * a, arriba + 53, a - 1, 5, i < j.vida ? (j.vida <= JEFE.turbo && t % .3 < .15 ? '#ffc23d' : '#ff5fa8') : '#4a3a78'); } txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 1) txt(`x${Math.min(5, e.racha)}`, 74, y + 27, '#7dffcf', 8, 'left');
   }
-  function pinta() {
-    const cam = e.d - fy; g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); ladera(cam);
+  D3.registra('esqui', { get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get fy() { return fy; }, get izq() { return izq; }, get der() { return der; }, COMIDA, TRUCO, TURBO, JEFE, CAIDA, APRETON });
+  function pintaGlobos() {
+    const b = e.bocadillo, c = e.camarero; if (!b) return;
+    if (b.quien === 'fran') { if (W > H) globo(b, e.x + (e.x > W / 2 ? -104 : 104), fy - 8); else globo(b, e.x, fy - 47); }
+    if (b.quien === 'camarero') { if (c && c.d) globo(b, c.x, fy + c.d - e.d - (c.viene ? 72 : 58)); else if (e.jefe && e.jefe.d && !e.jefe.fuera && e.jefe.dist > (W > H ? 100 : 138)) globo(b, e.jefe.x, Math.min(H - 8, fy + e.jefe.dist - 90)); else if (e.jefe && e.jefe.fuera) globo(b, W / 2, fy + 130); }
+  }
+  function pinta() { g.save(); if (!bonito()) pintaPixel(); else if (D3.pinta('esqui')) pintaGlobos(); else return g.restore(); pintaTextos(); }
+  function pintaPixel() {
+    const cam = e.d - fy; if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); ladera(cam);
     // huellas de los esquís
     g.fillStyle = '#b4c3ee'; for (const [x, d] of e.estela) { const y = Math.floor(fy + d - e.d); if (y > -4) { g.fillRect(Math.floor(x - 6), y, 2, 3); g.fillRect(Math.floor(x + 5), y, 2, 3); } }
     flechas();
@@ -370,6 +377,9 @@
     for (const n of e.nubes) { g.globalAlpha = .8 * (1 - n.t); const s = n.s * (1 + n.t); caja(n.x - s / 2, fy + n.d - e.d - n.z - s / 2 - 10, s, s, n.c); } g.globalAlpha = 1;
     for (const p of e.trozos) { caja(p.x, fy + p.d - e.d - p.z, 2, 2, p.c === '#ffffff' ? '#a9bbea' : p.c); }
     if (b && b.quien === 'camarero') { if (c && c.d) globo(b, c.x, fy + c.d - e.d - (c.viene ? 72 : 58)); else if (e.jefe && e.jefe.d && !e.jefe.fuera && e.jefe.dist > (W > H ? 100 : 138)) globo(b, e.jefe.x, Math.min(H - 8, fy + e.jefe.dist - 90)); else if (e.jefe && e.jefe.fuera) globo(b, W / 2, fy + 130); }
+  }
+  // Avisos y carteles, comunes a los dos estilos
+  function pintaTextos() {
     for (const x of e.textos) { const m = Math.min(W / 2 - 4, x.texto.length * 4 + 4); txt(x.texto, Math.max(m, Math.min(W - m, x.x)), x.y + 74 - x.t * 20, x.c, 8, 'center', '#ffffff'); }
     g.restore();
     if (estado === 'juego') {
@@ -382,7 +392,7 @@
     if (estado === 'meta' && tEstado > 2.2) cartel('¡Meta!', `${PISTAS[Math.min(3, pista)]} superada con ${Math.round(e.gluten)}% de gluten. ${e.pulla}`, [...marcas, ...lineaCarga()], [...(finalAbierta() ? [['¡Misión final!', () => ve('bulos')]] : []), ['Siguiente pista', () => { pista++; empieza(true); }], ['Misiones', () => ve('menu')]], podio(['Llegar', 'Sin apretón', `Trucos ${e.trucos}/${MEDALLAS.trucos}`], e.medallas, tEstado - 1.2));
     if (estado === 'derrota' && tEstado > 4.7) cartel('¡Apretón!', `${enJefe ? 'El camarero te ha cebado.' : `La cabina ha despegado a ${Math.max(1, Math.round((e.largo - e.d) / 10))} m de la meta.`} ${e.pulla}`, marcas, [...(enJefe ? [['Volver al jefe', revancha], ['Toda la bajada', () => empieza(false)]] : [['Otra vez', () => empieza(false)]]), ['Misiones', () => ve('menu')]]);
   }
-  ESCENAS.esqui = { mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('esqui.medallas'), tecla: () => e.rampa && e.z > 0 && e.carga < 100 ? truco() : salta(), jugando: () => estado === 'juego', retrato: (giro, gesto) => fran(giro, gesto, false), cosas: COSA,
+  ESCENAS.esqui = { bonito: () => !D3.falla, tres: 'esqui', mide, entra: () => empieza(false), paso, pinta, pulsa, mueve, suelta, medallas: () => cuentaMedallas('esqui.medallas'), tecla: () => e.rampa && e.z > 0 && e.carga < 100 ? truco() : salta(), jugando: () => estado === 'juego', retrato: (giro, gesto) => fran(giro, gesto, false), cosas: COSA,
     congela: () => { const c = [e, estado, tEstado, puntos, pista, ayuda, enJefe]; return () => { [e, estado, tEstado, puntos, pista, ayuda, enJefe] = c; }; } };
   window.ESQUI = { salta, truco, sacaJefe, revancha, get e() { return e; }, get estado() { return estado; }, get puntos() { return puntos; }, get bordes() { return [izq, der]; }, COMIDA, pista: n => { ve('esqui'); pista = n; empieza(true); }, acaba };
 
@@ -410,7 +420,7 @@
       { k: ['fuga'], t: 'Con mucho gluten…', x: () => 'El turbo se vacía. Come verde para recuperarlo.', dur: 5.4, prepara: () => { escenario(52, [['pizza', 130, 0], ['tortilla', 330, 0], ['tortilla', 390, 0], ['manzana', 440, 0]]); e.carga = 90; } },
       { k: ['alud'], t: 'Alud de harina', x: () => 'Te persigue: ni caerte ni comer. Las banderas lo alejan.', dur: 6.5, prepara: () => { escenario(0, [['puerta', 250, -30], ['puerta', 370, 30], ['pizza', 372, -40], ['puerta', 490, -30]]); e.alud = { t: .6, lejos: 80, ruido: 0 }; }, cada: lleva([[60, -30], [260, 30], [380, -30]]) },
       { k: ['jefe'], t: 'El camarero final', x: () => 'Salta la moto cuando embista. Con turbo, le pegas el triple.', dur: 8, prepara: () => { escenario(0); sacaJefe(); Object.assign(e.jefe, { fase: 'avisa', t: 0, dist: lejosJefe() }); e.carga = 75; }, cada: (T, D) => { const j = e.jefe; if (j.fase === 'embiste' && j.dist > 0 && j.dist < 40 && e.z <= 0) D.toca(W / 2, fy + 96); if (j.fase === 'adelanta' && e.z <= 0) { e.carga = 100; j.dist = Math.max(j.dist, 60); } if (j.fase === 'lanza' && e.carga >= 100 && D.libre(.25)) D.toca(W / 2, fy + 96); if (e.turbo > 0) j.x += (e.x - j.x) * .05; } },
-      { k: ['medallas'], t: 'Tres medallas', x: () => `Llegar, gluten siempre bajo la marca y ${MEDALLAS.trucos} piruetas.`, dur: 4, prepara: () => escenario(0), sobre: () => { for (let i = 0; i < 3; i++) g.drawImage(MEDALLA[1], Math.floor(W / 2 - 44 + i * 33), Math.floor(fy + 60 + Math.sin(t * 4 + i) * 3)); } },
+      { k: ['medallas'], t: 'Tres medallas', x: () => `Llegar, gluten siempre bajo la marca y ${MEDALLAS.trucos} piruetas.`, dur: 4, prepara: () => escenario(0), sobre: () => medallas3(W / 2, fy + 72) },
       { k: ['cabina'], t: 'Si se llena…', x: () => 'Paco ha vuelto. Y la cabina despega.', dur: 4.6, prepara: () => { escenario(100); estado = 'derrota'; tEstado = 0; dice('¡PACO HA VUELTO!'); Musica.tripas(); } }
     ]
   };
