@@ -1,7 +1,7 @@
 // Guerra de bolas en 3D: campo, fuertes y personajes. Va en el lienzo del taller (taller-3d.js), debajo del de siempre, que sigue pintando barras, textos y cartas.
 // La cámara no tiene perspectiva: así un punto del suelo cae justo donde dicen px() y py(), y ni las reglas ni el dedo cambian.
 window.BOLAS3D = (M, A) => {
-  const { T, PI, mez, az, textura, mate, col, pon, esf, cap, toro, cil, cubo, une, cruz, hechas, piezas, pone, BOLA, NIEVE, nieve, COSA, ESTRUCTURA, crea, R, luces, plano, lisa, retrato, retratos } = A, ELEVA = .6, SE = Math.sin(ELEVA), CE = Math.cos(ELEVA), TALLA = .77;
+  const { T, PI, mez, az, textura, mate, col, pon, esf, cap, toro, cil, cubo, une, baston, hechas, piezas, pone, BOLA, NIEVE, nieve, COSA, ESTRUCTURA, crea, R, luces, plano, lisa, retrato, retratos } = A, ELEVA = .6, SE = Math.sin(ELEVA), CE = Math.cos(ELEVA), TALLA = .77;
   // ---------- Escena ----------
   const E = new T.Scene(), sol = luces(E), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 160), tropa = new Map(), libres = {}; let suelo = null, fuertes = [];
   // De píxeles del juego a posiciones del mundo
@@ -41,9 +41,9 @@ window.BOLAS3D = (M, A) => {
   function marca(geo, x, z, rx, rz, color, a, giro = 0, alto = .04) { let m = marcas[nm++]; if (!m) { m = new T.Mesh(geo, lisa()); marcas.push(m); E.add(m); } m.geometry = geo; m.visible = true; m.position.set(x, alto + nm * .0015, z); m.scale.set(rx, 1, rz); m.rotation.y = 0; m.material.color.set(color); m.material.opacity = a; m.renderOrder = nm; }
   const zona = (x, y, r, color, a, borde = .9) => { const rx = r / 200 * M.L.c.w / 10, rz = r / 300 * M.L.c.h / 10 / SE; marca(DISCO, X(x), Z(y), rx, rz, color, a); marca(r > 42 ? GRANDE : r > 20 ? MEDIO : CHICO, X(x), Z(y), rx, rz, color, borde); };
   const saca = (q, l) => { const k = q === 'muneco' || ESTRUCTURA[q] ? q + '-' + l : q, u = (libres[k] = libres[k] || []).pop() || crea(q, l); u.k = k; E.add(u.raiz); return u; }, guarda3 = u => { E.remove(u.raiz); libres[u.k].push(u); };
-  const efectos = new Map(), bolas = []; let nb = 0, fantasma = null; const CRUZ = une(cruz());
+  const efectos = new Map(), bolas = []; let nb = 0, fantasma = null; const PALO = une(baston().map(g => pon(g, 0, 0, 0, 1, 1, 1, PI / 2)));
   const talla = (u, sx = 1, sy = 1) => u.raiz.scale.set(TALLA * sx * (u.alto || 1), TALLA * sy * (u.alto || 1), TALLA * sx * (u.alto || 1));
-  const ORDEN = ['manza', 'borja', 'cayetana', 'pelayo', 'tristan', 'alberto', 'sergio', 'fran', 'david', 'monja', 'tarugo', 'charlas', 'tiopaco', 'camarero']; let cola = [...ORDEN];
+  const ORDEN = ['manza', 'borja', 'cayetana', 'pelayo', 'tristan', 'alberto', 'sergio', 'fran', 'david', 'carla', 'tarugo', 'charlas', 'tiopaco', 'camarero']; let cola = [...ORDEN];
 
   function pinta(sel) {   // sel: { k, x, y, da, radio } si se está arrastrando una carta sobre el campo
     const { e, estado, tEstado, L, FUERTE, CARTAS } = M; monta(); nm = 0; const tb = e.temblor > 0 ? .22 : 0; cam.position.set((Math.random() - .5) * tb, SE * 70 + (Math.random() - .5) * tb, CE * 70);
@@ -66,7 +66,7 @@ window.BOLAS3D = (M, A) => {
       else { if (!f.ya) { const k = f.t / .55; zona(f.x, f.y, c.radio, '#6aa82a', .16); o.raiz.position.set(x, Math.sin(k * PI) * 7 + .1, z + (f.l ? -1 : 1) * (1 - k) * 13); o.raiz.rotation.set((1 - k) * 7, 0, (1 - k) * 2); } else { const fin = Math.min(1, (c.dura - f.t) * 2); zona(f.x, f.y, c.radio, '#7cc02e', .32 * fin, fin); o.raiz.position.set(x, -(1 - fin) * 3, z); o.raiz.rotation.set(0, Math.sin(t * 9) * .05, 0); } o.raiz.scale.setScalar(1.05); }
     } for (const [f, o] of efectos) if (!ef.has(f)) { guarda3(o); efectos.delete(f); }
     // proyectiles
-    nb = 0; for (const b of e.bolas) { let m = bolas[nb++]; if (!m) { m = new T.Mesh(BOLA, NIEVE); m.castShadow = true; bolas.push(m); E.add(m); } m.visible = true; m.geometry = b.cruz ? CRUZ : BOLA; m.material = b.cruz ? mate : NIEVE; m.scale.setScalar(b.cruz ? 1.2 : 1.1); m.position.set(X(b.x), 1.2, Zp(M.py(b.y) + 6)); m.rotation.set(b.cruz ? -.8 : 0, 0, b.cruz ? t * 11 : 0); } for (let i = nb; i < bolas.length; i++) bolas[i].visible = false;
+    nb = 0; for (const b of e.bolas) { let m = bolas[nb++]; if (!m) { m = new T.Mesh(BOLA, NIEVE); m.castShadow = true; bolas.push(m); E.add(m); } m.visible = true; m.geometry = b.palo ? PALO : BOLA; m.material = b.palo ? mate : NIEVE; if (b.palo) m.scale.set(2.4, 2.4, 1.5); else m.scale.setScalar(1.1); m.position.set(X(b.x), 1.2, Zp(M.py(b.y) + 6)); m.rotation.set(0, b.palo ? Math.atan2(-b.vx / 200 * M.L.c.w, -b.vy / 300 * M.L.c.h / SE) : 0, 0); } for (let i = nb; i < bolas.length; i++) bolas[i].visible = false;
     // la carta que se está colocando
     if (sel && sel.fija) { zona(sel.x, sel.y, sel.radio, sel.da ? '#35b954' : '#e8413c', .16, 1); sel = null; } if (fantasma && (!sel || fantasma.q !== sel.k)) { guarda3(fantasma); fantasma = null; } if (sel) { if (!fantasma) fantasma = saca(sel.k, 0); zona(sel.x, sel.y, sel.radio, sel.da ? '#35b954' : '#e8413c', .25, 1); const s = sel.k === 'alud' ? 1.5 : 1.25; fantasma.raiz.position.set(X(sel.x), (sel.k === 'alud' ? 1.8 : .15) + Math.abs(Math.sin(t * 6)) * .35, Zp(M.py(sel.y) + (CARTAS[sel.k].hechizo ? 0 : 6))); fantasma.raiz.rotation.set(0, 0, 0); if (fantasma.cosa && sel.k !== 'muneco' && !ESTRUCTURA[sel.k]) fantasma.raiz.scale.setScalar(s); else talla(fantasma); pone(fantasma, { t }); }
     for (let i = nm; i < marcas.length; i++) marcas[i].visible = false; R.render(E, cam);

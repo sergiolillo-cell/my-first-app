@@ -4,11 +4,11 @@ const DUELO = (() => {
   // ---------- Ajustes ----------
   // Dirección y clave pública del proyecto (Supabase: Project Settings > API Keys > Publishable key, empieza por sb_publishable_). Nunca poner aquí una clave secreta (sb_secret_): esto lo ve todo el mundo.
   const SERVIDOR = window.SERVIDOR_PRUEBA || { url: 'https://htsdsqqrgxwjgbtaimrq.supabase.co', clave: 'sb_publishable_98i4vdkAz3nPjd6OSBrnkw_JMbVBDND' };
-  const VERSION = 2;                                                                        // subirla si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar
+  const VERSION = 3;                                                                        // subirla si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar
   const ESPERA = 20, MUDO = 2.5, OLVIDA = 45;                                               // segundos que se espera al otro, silencio que ya se nota y cuándo se deja libre su sitio en la sala
-  const GENTE = { manza: 'Manza', alberto: 'Alberto', sergio: 'Sergio', fran: 'Fran', david: 'David', monja: 'Monja', tarugo: 'Tarugo', muneco: 'Muñeco' };
+  const GENTE = { manza: 'Manza', alberto: 'Alberto', sergio: 'Sergio', fran: 'Fran', david: 'David', carla: 'Carla', tarugo: 'Tarugo', muneco: 'Muñeco' };
   const hoy = () => performance.now() / 1000, azar = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-  const yo = { id: lee('duelo.id') || '', quien: GENTE[lee('duelo.quien')] ? lee('duelo.quien') : null }; if (!yo.id) { yo.id = azar(4e9).toString(36) + azar(4e9).toString(36); guarda('duelo.id', yo.id); }
+  const yo = { id: lee('duelo.id') || '', quien: GENTE[lee('duelo.quien')] ? lee('duelo.quien') : lee('duelo.quien') === 'monja' ? 'carla' : null }; if (!yo.id) { yo.id = azar(4e9).toString(36) + azar(4e9).toString(36); guarda('duelo.id', yo.id); }
   let sala = null, pantallazo = 'puerta', cifras = '', pendiente = null, enviado = 0;
 
   // ---------- Conexión ----------
