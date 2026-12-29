@@ -158,16 +158,16 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 844})
     # Partida real con toques: arranque, sonido, pausa y cambio de misión
     pg2 = nav.new_page(viewport={'width': 390, 'height': 700}, has_touch=True); pg2.on('pageerror', lambda x: errores.append(str(x)))
-    pg2.goto(url); pg2.wait_for_function('window.LISTO'); pg2.wait_for_timeout(400)
+    pg2.add_init_script("localStorage.setItem('bus.estilo','pixel')"); pg2.goto(url); pg2.wait_for_function('window.LISTO'); pg2.wait_for_timeout(400)
     def toca(pred):
         z = pg2.evaluate("i=>{const z=zonas[i];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]}", pred); pg2.touchscreen.tap(*z); pg2.wait_for_timeout(300)
-    toca(1); pg2.wait_for_timeout(900); print('bus:', pg2.evaluate("escena===ESCENAS.bus&&PRUEBA_BUS.e.d>30"));
+    toca(2); pg2.wait_for_timeout(900); print('bus:', pg2.evaluate("escena===ESCENAS.bus&&PRUEBA_BUS.e.d>30"));
     pg2.evaluate("PRUEBA_BUS.e.lista=[];PRUEBA_BUS.e.plataformas=[];PRUEBA_BUS.e.parado=0"); pg2.touchscreen.tap(200, 560); pg2.wait_for_timeout(120); a = pg2.evaluate("PRUEBA_BUS.e.apoyo===null"); pg2.wait_for_timeout(900); pg2.mouse.move(200, 500); pg2.mouse.down(); pg2.mouse.move(200, 560, steps=3); pg2.wait_for_timeout(150); print('gestos: salta', a, 'agacha', pg2.evaluate("PRUEBA_BUS.e.agacha>0&&PRUEBA_BUS.e.apoyo===0")); pg2.mouse.up()
     pg2.locator('#pausa').tap(); pg2.wait_for_timeout(200); print('pausa:', pg2.evaluate('pausado'))
     toca(1); print('guía en pausa:', pg2.evaluate("escena===ESCENAS.guia")); toca(0); print('vuelve a la pausa:', pg2.evaluate("escena===ESCENAS.bus&&pausado"))
-    toca(2); toca(0); print('guía desde el menú:', pg2.evaluate("escena===ESCENAS.guia")); toca(0)
-    toca(5); pg2.mouse.move(200, 500); pg2.mouse.down(); pg2.mouse.move(250, 500, steps=4); pg2.wait_for_timeout(500); pg2.mouse.up(); x = pg2.evaluate("ESQUI.e.x-(ESQUI.bordes[0]+ESQUI.bordes[1])/2"); pg2.touchscreen.tap(200, 500); pg2.wait_for_timeout(150); print('esquí: gira', x > 5, 'salta', pg2.evaluate("ESQUI.e.saltado")); pg2.evaluate("ve('menu')"); pg2.wait_for_timeout(200)
-    toca(3); print('hotel:', pg2.evaluate("escena===ESCENAS.hotel")); c = pg2.evaluate("HOTEL.mano().map(v=>v*escala)"); m = pg2.evaluate("(()=>{const [x,y]=HOTEL.cabeza('manza'),[a,b]=HOTEL.mano();return [(a-x)/HOTEL.L.tiron*escala,(b-y)/HOTEL.L.tiron*escala]})()")
+    toca(2); toca(1); print('guía desde el menú:', pg2.evaluate("escena===ESCENAS.guia")); toca(0)
+    toca(6); pg2.mouse.move(200, 500); pg2.mouse.down(); pg2.mouse.move(250, 500, steps=4); pg2.wait_for_timeout(500); pg2.mouse.up(); x = pg2.evaluate("ESQUI.e.x-(ESQUI.bordes[0]+ESQUI.bordes[1])/2"); pg2.touchscreen.tap(200, 500); pg2.wait_for_timeout(150); print('esquí: gira', x > 5, 'salta', pg2.evaluate("ESQUI.e.saltado")); pg2.evaluate("ve('menu')"); pg2.wait_for_timeout(200)
+    toca(4); print('hotel:', pg2.evaluate("escena===ESCENAS.hotel")); c = pg2.evaluate("HOTEL.mano().map(v=>v*escala)"); m = pg2.evaluate("(()=>{const [x,y]=HOTEL.cabeza('manza'),[a,b]=HOTEL.mano();return [(a-x)/HOTEL.L.tiron*escala,(b-y)/HOTEL.L.tiron*escala]})()")
     pg2.mouse.move(*c); pg2.mouse.down(); pg2.mouse.move(c[0] + m[0], c[1] + m[1], steps=5); pg2.mouse.up(); pg2.wait_for_timeout(900); print('tiro real:', pg2.evaluate("[HOTEL.e.tirado,HOTEL.e.callados]"))
     # Menú con la pantalla de un iPhone: arrastrar desplaza y no abre misiones; tocar sí las abre
     pg3 = nav.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=3, has_touch=True).new_page(); pg3.on('pageerror', lambda x: errores.append(str(x))); pg3.goto(url); pg3.wait_for_function('window.LISTO'); pg3.wait_for_timeout(300); cdp = pg3.context.new_cdp_session(pg3)
@@ -177,7 +177,7 @@ with sync_playwright() as p:
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg3.wait_for_timeout(1200)
     for y0, y1, llega in [(560, 200, 'ESCENAS.menu.desplazado>30'), (300, 316, 'true'), (250, 640, 'ESCENAS.menu.desplazado<1')]:
         arrastra(y0, y1); ok = pg3.evaluate(f'[escena===ESCENAS.menu,{llega}]'); print('menú, arrastrar', y0, y1, ok); assert all(ok)
-    z = pg3.evaluate('(()=>{const z=zonas[3];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]})()'); pg3.touchscreen.tap(*z); pg3.wait_for_timeout(300); ok = pg3.evaluate('escena===ESCENAS.hotel'); print('menú, tocar abre la misión:', ok); assert ok
+    z = pg3.evaluate('(()=>{const z=zonas.filter(z=>z.h===88)[1];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]})()'); pg3.touchscreen.tap(*z); pg3.wait_for_timeout(300); ok = pg3.evaluate('escena===ESCENAS.hotel'); print('menú, tocar abre la misión:', ok); assert ok
     # Guerra de bolas con el dedo: arrastrar una carta la pone, soltarla en la mano la devuelve y en campo rival cae en la mitad propia
     pg3.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;BOLAS.e.bandos[0].choco=10}"); pg3.wait_for_timeout(200)
     def carta(i, x, y):
@@ -195,21 +195,29 @@ with sync_playwright() as p:
     r = pg.evaluate("""()=>{const B=BOLAS;B.ronda(0);const e=B.e;e.rival=false;const s=(l,k,x,y)=>{const u=B.saca(l,k,x,y);u.nace=0;return u};const I=s(0,'iglu',46,220),a=s(0,'sergio',40,226),b=s(0,'manza',52,226),c=s(0,'david',46,230);a.vida=300;avanza(2);
       const q=[I.dentro.length,a.vida>300,B.e.tropas.includes(c)];s(1,'pelayo',46,186);avanza(.2);q.push(I.dentro.length,B.e.tropas.includes(a)&&B.e.tropas.includes(b),a.animo>0);
       const J=s(0,'iglu',154,225),d=s(0,'fran',154,232);avanza(.2);q.push(J.dentro.length);J.vida=0;avanza(.1);q.push(B.e.tropas.includes(d));return q}"""); print('iglú:', r); assert r == [2, True, True, 0, True, True, 1, True]
-    # Estilo dibujo: se cambia con su botón, se guarda, pinta todas las cartas, estados y guías, y no toca las misiones, que siguen en pixel
-    r = pg.evaluate("""()=>{estilo='pixel';ve('bolas');pinta();const a=[bonito(),pantalla.width===W];zonas.at(-1).accion();pinta();a.push(bonito(),pantalla.width>=W*2,lee('estilo'));
+    # Sin 3D, la guerra de bolas tiene su dibujo en 2D de reserva: pinta todas las cartas, estados y guías. El resto sigue en pixel
+    r = pg.evaluate("""()=>{estilo='pixel';ve('bolas');pinta();const a=[bonito(),pantalla.width===W];estilo='dibujo';pinta();a.push(bonito(),pantalla.width>=W*2);
       BOLAS.ronda(2);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);for(let i=0;i<90;i++){avanza(.1);pinta()}
       for(const q of [true,false]){BOLAS.ronda(1);BOLAS.acaba(q);for(let i=0;i<20;i++){avanza(.2);pinta()}}
       ve('guia','bolas',()=>ve('menu'));for(let i=0;i<GUIAS.bolas.demos.length;i++){GUIA.pon(i);for(let j=0;j<8;j++){avanza(.5);pinta()}}
-      ve('menu');pinta();a.push(bonito(),pantalla.width===W);estilo='pixel';guarda('estilo','pixel');return a}"""); print('estilo dibujo:', r); assert r == [False, True, True, True, 'dibujo', False, True]
+      for(const m of ['menu','bus','hotel','esqui','bulos']){ve(m);pinta();a.push(bonito()||pantalla.width!==W)}cambiaEstilo();a.push(estilo);estilo='pixel';return a}"""); print('sin 3D:', r); assert r == [False, True, True, True, False, False, False, False, False, 'dibujo']
     # Sonido: al ir a segundo plano se cierra y el primer toque estrena otro; si se queda parado, también se recupera
     pg2.evaluate("ve('menu')"); print('sonido en marcha:', pg2.evaluate('Musica.estado')); OCULTA = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     pg2.evaluate(OCULTA, True); print('en segundo plano:', pg2.evaluate('Musica.estado')); pg2.evaluate(OCULTA, False); pg2.touchscreen.tap(195, 12); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('tras volver y tocar:', est); assert est == 'running'
     pg2.locator('#sonido').tap(); pg2.wait_for_timeout(200); pg2.locator('#sonido').tap(); pg2.wait_for_timeout(400); est = pg2.evaluate('Musica.estado'); print('apagar y encender:', est); assert est == 'running'
-    # 3D de la guerra de bolas: se carga aparte, hace todos los modelos, pinta batalla, final y guía, y si se le pide bajar tres veces vuelve al dibujo en 2D
-    nav3 = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg4 = nav3.new_page(viewport={'width': 390, 'height': 700}); pg4.on('pageerror', lambda x: errores.append('3D: ' + str(x)))
+    # Estilo 3D: un solo botón en el menú lo cambia en todo el juego y se guarda. Cada misión carga su pintor, espera a que llegue y pinta sus escenas y sus guías
+    nav3 = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg4 = nav3.new_page(viewport={'width': 390, 'height': 700}); pg4.on('pageerror', lambda x: errores.append('3D: ' + str(x))); pg4.on('console', lambda m: m.type == 'warning' and 'Sin 3D' in m.text and errores.append('3D: ' + m.text)); pg4.set_default_timeout(400000)
     pg4.goto(pg.url.split('?')[0] + '?prueba&tres'); pg4.wait_for_function('window.LISTO'); assert pg4.evaluate("document.querySelectorAll('script[src*=three]').length") == 0
-    pg4.evaluate("()=>{estilo='dibujo';ve('bolas');pinta()}"); pg4.wait_for_function('BOLAS.pintor.tres', timeout=60000)
-    r = pg4.evaluate("""()=>{const T=BOLAS.pintor.tres;for(let i=0;i<26;i++)T.prepara();const a=[Object.keys(T.retratos).length];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
-      for(let i=0;i<14;i++){avanza(.35);pinta()}a.push(T.info.render.triangles>1e5);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);for(let i=0;i<4;i++){avanza(.6);pinta()}ve('guia','bolas',()=>ve('menu'));GUIA.pon(9);avanza(1.5);pinta();
-      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [22, True, False]; nav3.close()
+    foto4 = lambda n: (pg4.evaluate('pinta()'), pg4.screenshot(path=str(sal / f'{n}.png'))); BOTON = "zonas.find(z=>z.accion===cambiaEstilo).accion()"
+    r = pg4.evaluate(f"()=>{{ve('menu');pinta();const a=[bonito(),pantalla.width===W];{BOTON};pinta();a.push(bonito(),pantalla.width>=W*2,lee('estilo'));{BOTON};pinta();a.push(bonito(),lee('estilo'));{BOTON};pinta();return a}}"); print('botón de estilo:', r); assert r == [False, True, True, True, 'dibujo', False, 'pixel']
+    pg4.wait_for_function("(pinta(),D3.taller&&Object.keys(PINTOR_MENU.fotos).length>8)"); foto4('d0-menu'); pg4.evaluate("ve('carga')"); foto4('d0-carga')
+    ESCENAS3 = {'bus': ["()=>{const J=PRUEBA_BUS;J.viaje(1);avanza(3)}", "()=>{const J=PRUEBA_BUS;J.viaje(1);J.e.lista=[];J.e.d=J.e.largo-2;J.e.selfis=[];avanza(2)}"], 'hotel': ["()=>{HOTEL.noche(1);avanza(4)}", "()=>{HOTEL.noche(1);HOTEL.sorpresa('sonambulo');avanza(3)}", "()=>{HOTEL.noche(0);avanza(1);HOTEL.despierta();HOTEL.aFase('ruge');avanza(1.4)}"],
+        'esqui': ["()=>{ESQUI.pista(1);avanza(5)}", "()=>{ESQUI.revancha();avanza(4)}", "()=>{ESQUI.pista(1);avanza(1);ESQUI.acaba('derrota');avanza(3.3)}", "()=>{ESQUI.pista(1);avanza(1);ESQUI.acaba('meta');avanza(4)}"], 'bulos': ["()=>{BULOSJ.vuelta(0,4);avanza(5)}", "()=>{BULOSJ.vuelta(0,5);avanza(5)}", "()=>{BULOSJ.vuelta(0,5);avanza(3);BULOSJ.acaba('victoria');avanza(5)}"], 'bolas': []}
+    for m, l in ESCENAS3.items():
+        espera = pg4.evaluate("m=>{ve(m);pinta();const a=t;avanza(1);return m==='bolas'||D3.pintor(m)||t===a}", m); assert espera, m; pg4.wait_for_function("m=>D3.pintor(m)", arg=m)
+        for i, js in enumerate(l): pg4.evaluate(js); pg4.evaluate("for(let i=0;i<10;i++){avanza(.05);pinta()}"); foto4(f'd-{m}-{i}')
+        n = pg4.evaluate("m=>{ve('guia',m,()=>ve('menu'));for(let i=0;i<GUIAS[m].demos.length;i++){GUIA.pon(i);for(let j=0;j<4;j++){avanza(GUIAS[m].demos[i].dur*.24);pinta()}}return GUIAS[m].demos.length}", m); print('3D', m, 'escenas de guía:', n, 'falla:', pg4.evaluate('D3.falla')); assert not pg4.evaluate('D3.falla')
+    r = pg4.evaluate("""()=>{ve('bolas');pinta();const T=BOLAS.pintor.tres;for(let i=0;i<26;i++)T.prepara();const a=[Object.keys(T.retratos).length>=22];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
+      for(let i=0;i<14;i++){avanza(.35);pinta()}a.push(T.info.render.triangles>1e5);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);for(let i=0;i<4;i++){avanza(.6);pinta()}
+      ve('bus');avanza(1);pinta();a.push(bonito());for(let i=0;i<3;i++)D3.baja();a.push(D3.falla);pinta();avanza(1);pinta();a.push(bonito(),pantalla.width===W);ve('menu');pinta();return a}"""); print('3D, y si el móvil va lento, pixel:', r); assert r == [True, True, True, True, False, True]; nav3.close()
     print('errores:', errores); assert not errores; nav.close()

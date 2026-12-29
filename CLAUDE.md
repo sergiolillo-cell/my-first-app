@@ -45,16 +45,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Ritmo pausado (decisión de Sergio): personajes y fuertes pequeños, poco alcance de los fuertes y paso lento. Los fuertes aguantan más (`FUERTE.vida`) para que las partidas no se acorten. En pixel, los muñecos del campo se reducen con `ESCALA`.
 - El equilibrio se mide con `BOLAS.simula()` y mazos al azar: al tocar o añadir una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
-
-### Estilo 3D
-- Decisión de Sergio: la guerra de bolas va en 3D; las misiones siguen en 2D. Es el estilo inicial; botón «Pixel / 3D» en la pantalla del mazo; se guarda en `bus.estilo` (`pixel` o `dibujo`). Las reglas son las mismas: el estilo solo pinta y suena.
-- `js/bolas-3d.js` (`BOLAS3D`): campo, fuertes y personajes (`QUIEN`, `PELO`, `CABEZA`, `CUERPO`, `COSA`, `ESTRUCTURA`) hechos con código, en un lienzo propio debajo del de siempre. La cámara no tiene perspectiva, para que `px()` y `py()` sigan valiendo tal cual. Los personajes miran hacia donde avanzan, aunque vayan de espaldas (decisión de Sergio); parados, miran a quien pegan.
-- `js/three-juego.js` es la librería three.js (MIT) recortada a lo que se usa; es el único archivo ajeno y solo se carga al entrar en este juego. Se genera con `herramientas/three-juego.js` (las instrucciones están dentro).
-- El dibujo en 2D (`js/bolas-dibujo.js`) pinta barras, textos y efectos encima, y es el plan B completo mientras carga el 3D, si no hay WebGL o si el móvil va lento (`lento()` baja sombras y nitidez y, al final, quita el 3D).
-- Personajes cabezones con volumen y contorno, colores vivos, luz de día, botones gordos y marcha de aventura. Inspirado en el género: NO copiar personajes, iconos, marcos, logotipos ni melodías de otros juegos.
-- `bonito()` dice si toca. El lienzo pasa a alta resolución con las mismas coordenadas (`ajustaLienzo`), y baja la nitidez si el móvil va lento.
-- `js/estilo-dibujo.js` (`DIBUJO`): letra, botones, carteles, medallas y guía. `js/bolas-dibujo.js` (`PINTOR_BOLAS`): campo, fuertes, personajes (`GENTE`, `persona()`), cosas (`COSA`) y cartas. Una carta nueva necesita dibujo en pixel, en 2D y en 3D.
-- Sonido: `tocaMarcha` y los sonidos definidos con `dos(pixel, dibujo)` en `musica.js`. Letra Lilita One (OFL) en `fuentes/`.
+- Va en 3D o en pixel, como el resto del juego.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
 - Se abre cargando el coche de David al 100 % (`CARGA`, `ETAPAS`, `carga()` en `nucleo.js`): 10 % por victoria, dos por misión como mucho (60 %), y 10 % por extra, cuatro como mucho (40 %). Extras: medallas que no sean la de llegar y superar los puntos objetivo de cada misión. Lo ganado antes cuenta; una vez abierta no se cierra. Tocar la tarjeta cerrada enseña el detalle (escena `carga`). Con `candadoFinal = false` queda abierta para todos.
@@ -67,14 +58,27 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Tiene siete bulos, cada uno con su ataque, y el orden se baraja en cada combate (`orden()`). Es un personaje inventado: no darle nombre ni cara de nadie real.
 - Si se pierde, se puede seguir desde el mismo sector, sin opción a las medallas de batería y racha.
 
+## Dos estilos: 3D y pixel
+- Un solo juego con dos visualizaciones (decisión de Sergio). Las reglas son las mismas: el estilo solo pinta y suena. Un único botón «Pixel / 3D» en el menú lo cambia en todo: menú, misiones, guías y guerra de bolas. Se guarda en `bus.estilo` (`pixel` o `dibujo`); el inicial es `dibujo`. No poner más botones de estilo.
+- **El estilo pixel no se toca**: cada misión pinta con `pintaPixel()` o con su pintor 3D, y los avisos y carteles comunes van en `pintaTextos()`. Una pieza nueva necesita los dos dibujos.
+- `D3` (en `nucleo.js`) carga la librería, el taller y el pintor de cada escena la primera vez que hacen falta. Cada misión da su estado con `D3.registra(id, {...})` y declara `bonito` y `tres` en `ESCENAS`. Mientras carga, la partida espera. Si no hay WebGL, falla o el móvil va lento (`D3.baja()`), `D3.falla` es true y todo sigue en pixel; la guerra de bolas tiene además un plan B en 2D (`js/bolas-dibujo.js`).
+- `js/taller-3d.js` (`TALLER3D`): lo común. Personajes (`QUIEN`, `PELO`, `CABEZA`, `CUERPO`, `persona`, `pose`, `gesto`), coche de David (`coche`), piezas, luces, lienzo único y cámaras. `reserva()` da mallas que se piden con `usa(clave)` en cada fotograma.
+- Pintores: `js/bus-3d.js`, `js/hotel-3d.js`, `js/esqui-3d.js`, `js/bulos-3d.js` y `js/bolas-3d.js`. Las cámaras están hechas para que lo que se ve coincida con las coordenadas del juego: `enfoca()` (plano z = 0, bus y bulos) o cámara sin perspectiva con `P(x, y, alto)` (hotel, esquí y bolas). No mover la cámara sin mantener esa equivalencia. Encima, en el lienzo de siempre, van marcador, avisos y efectos.
+- Los personajes miran hacia donde avanzan, aunque vayan de espaldas (decisión de Sergio).
+- `js/menu-dibujo.js` (`PINTOR_MENU`): menú y pantalla de la carga. Las figuras son fotos del taller, una por fotograma.
+- `js/three-juego.js` es la librería three.js (MIT) recortada a lo que se usa; es el único archivo ajeno. Se genera con `herramientas/three-juego.js` (las instrucciones están dentro): una clase nueva hay que añadirla a su lista.
+- Música: en 3D cada misión tiene su canción (`cancionBus`, `cancionHotel`, `cancionEsqui` con pasodoble para el camarero, `cancionBulos`; `NUEVAS` dice tempo y canción de cada modo), la guerra de bolas y el menú usan `tocaMarcha`, y los pitidos cuadrados suenan a madera. En pixel sigue la música de siempre.
+- Personajes cabezones con volumen y contorno, colores vivos, luz de día, botones gordos y marcha de aventura. Inspirado en el género: NO copiar personajes, iconos, marcos, logotipos ni melodías de otros juegos.
+- `js/estilo-dibujo.js` (`DIBUJO`): letra, botones, carteles, medallas y guía. `js/bolas-dibujo.js` (`PINTOR_BOLAS`): campo, fuertes, personajes (`GENTE`, `persona()`), cosas (`COSA`) y cartas. Una carta nueva necesita dibujo en pixel, en 2D y en 3D.
+
 ## Guías
 - Son demostraciones: la guía ejecuta la propia misión con escenas preparadas (`GUIAS.<id>.demos`) que se juegan solas, con un dedo que enseña el gesto y una frase corta. Nada de párrafos: máximo unas 12 palabras por escena.
 - Cada escena: `k` (qué explica), `t` (título), `x` (frase), `dur`, `prepara()` y `cada(T, D)`, que mueve el dedo `D`. `congela()` guarda y restaura la partida en pausa.
 - **Al añadir o cambiar una mecánica, actualizar su escena**: `debe()` lista lo que tiene que estar explicado y `pruebas/probar.py` falla si falta algo.
 
 ## Decisiones
-- HTML, CSS y JavaScript sin compilación y sin dependencias, salvo la librería 3D de la guerra de bolas. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
-- Gráficos y música originales, hechos con código. Estilo pixel art; música synthwave.
+- HTML, CSS y JavaScript sin compilación y sin dependencias, salvo la librería 3D. Se publica desde la raíz con GitHub Pages: rutas siempre relativas.
+- Gráficos y música originales, hechos con código. En pixel, pixel art y música synthwave; en 3D, muñecos cabezones y orquesta.
 - Manza: cascos negros, barba canosa, sudadera negra. Alberto: tupé negro, barba corta, sonrisa, forro polar blanco estampado.
 - Sergio: pelo muy corto con canas, barba cerrada oscura, camiseta crema de cuello morado (sin texto).
 - Fran: flequillo de lado, cara redonda, barba corta, sonrisa, bufanda azul y chaqueta de esquí roja de los setenta con franjas.
@@ -91,6 +95,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
 - `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js`, `js/mision-bolas.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
 - `js/guia.js`: reproductor de las guías.
+- `js/taller-3d.js`, `js/*-3d.js`, `js/estilo-dibujo.js`, `js/menu-dibujo.js`: el estilo 3D (ver «Dos estilos»).
 - `js/menu.js`: portada y selección de misiones; arranca el juego.
 - `sw.js`: juego sin conexión. Si se añade un archivo, incluirlo en `ARCHIVOS` y subir el número de `COPIA`.
 - `pruebas/probar.py`: capturas y partidas automáticas. Ejecutarlo tras cada cambio.
