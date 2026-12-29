@@ -101,7 +101,7 @@ const Musica = (() => {
     [79, _, _, _, 83, _, _, _, 86, _, _, _, 83, _, _, _], [82, _, _, _, 81, _, _, _, 77, _, _, _, 74, _, _, _], [84, _, _, 82, 79, _, _, _, 76, _, _, _, 79, _, _, _], [85, _, _, _, 81, _, _, _, 76, _, 78, _, 79, _, _, _]
   ];
   function tocaMarcha(n, t, d) {
-    const compas = (n >> 4) % 16, s = n % 16, calma = modo === 'marcha', prisa = modo === 'bolasprisa', vuelta = (n >> 8) % 2, ac = M_AC[compas], b = M_BAJO[compas], m = M_MEL[compas][s], alto = compas > 7;
+    const compas = (n >> 4) % 16, s = n % 16, calma = modo === 'marcha' || modo === 'menu', prisa = modo === 'bolasprisa', vuelta = (n >> 8) % 2, ac = M_AC[compas], b = M_BAJO[compas], m = M_MEL[compas][s], alto = compas > 7;
     if (s % 8 === 0 || (s === 6 && !calma)) voz('sawtooth', hz(b), t, d * 3, calma ? .09 : .15, 1100); if (!calma && s % 4 === 2) voz('sawtooth', hz(b + 12), t, d * 1.2, .08, 1600);
     if (calma) { if (s % 2 === 0) voz('triangle', hz(ac[(s / 2) % 3] + 12), t, d * 1.8, .06, 3200, eco); if (m) campanita(m + 12, t, .075, .7); if (s === 0 && alto) for (const a of ac) coro(a, t, d * 15, .05); if (s % 8 === 4) golpeRuido(t, .05, .05, 'highpass', 6500); return; }
     if (s === 0 || s === 10 || (prisa && s === 6)) timbal(b, t, .34); if (s === 4 || s === 12) caja(t, .3); else if (s % 2 === 0 || prisa) caja(t, .055 + (compas % 4 === 3 && s > 8 ? .02 * (s - 7) : 0)); if (compas % 4 === 3 && s > 11) caja(t + d / 2, .1);
@@ -109,8 +109,61 @@ const Musica = (() => {
     if (alto && s === 0) for (const a of ac) coro(a + (vuelta ? 12 : 0), t, d * 15.5, .085);
     if (m) { let k = 1; while (s + k < 16 && !M_MEL[compas][s + k]) k++; metal(m, t, d * Math.min(k, 6) * .95, .07, eco); if (vuelta || prisa) campanita(m + 12, t, .05); }
   }
+  // ---------- Estilo 3D: una canción propia para cada misión, con los instrumentos de la marcha y su propio carácter ----------
+  const L = s => s.trim().split(/\s+/).map(x => +x || 0), junta = (...c) => c.map(L);
+  const pizz = (m, t, vol) => { voz('triangle', hz(m), t, .22, vol, 2600); voz('square', hz(m + 12), t, .09, vol * .3, 2200); golpeRuido(t, .012, vol * .5, 'bandpass', 2400); };          // cuerda pellizcada
+  const cana = (m, t, dur, vol, oscuro = 1500) => { const o = voz('square', hz(m), t, dur, vol, oscuro, eco), v = ctx.createOscillator(), k = ctx.createGain(); v.frequency.value = 5.4; k.gain.value = 9; v.connect(k).connect(o.detune); v.start(t + .08); v.stop(t + dur); };   // clarinete
+  const flauta = (m, t, dur, vol) => { voz('sine', hz(m), t, dur, vol, 6000, eco); voz('triangle', hz(m), t, dur * .9, vol * .5, 5000, eco); golpeRuido(t, .04, vol * .22, 'bandpass', 3400); };
+  const cuerda = (m, t, dur, vol) => { voz('sawtooth', hz(m), t, dur, vol, 2300, salida, -8); voz('sawtooth', hz(m), t, dur, vol, 2300, salida, 8); };
+  const casta = (t, vol) => { golpeRuido(t, .02, vol, 'bandpass', 3100); barridoSeco(1900, t, vol * .5); }, barridoSeco = (f, t, vol) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + .03); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + .035); o.connect(a).connect(salida); o.start(t); o.stop(t + .04); };
+  const largo = (l, s, tope) => { let k = 1; while (s + k < 16 && !l[s + k]) k++; return Math.min(k, tope); };
+  // El bus: carrera con xilófono y metales, en la mayor
+  const P_BAJO = [45, 45, 50, 52, 45, 42, 47, 52], P_AC = [[61, 64, 69], [61, 64, 69], [62, 66, 69], [59, 64, 68], [61, 64, 69], [61, 66, 69], [62, 66, 71], [59, 64, 68]], P_MEL = junta(
+    '76 0 76 78 76 0 73 0 69 0 73 0 76 0 0 0', '81 0 80 0 78 0 76 0 73 0 0 0 76 0 0 0', '78 0 78 81 78 0 74 0 69 0 74 0 78 0 0 0', '80 0 78 0 76 0 74 0 71 0 0 0 76 0 0 0',
+    '76 0 76 78 76 0 73 0 69 0 73 0 81 0 0 0', '85 0 83 0 81 0 78 0 73 0 0 0 78 0 80 0', '83 0 0 81 78 0 74 0 71 0 74 0 78 0 81 0', '80 0 0 0 76 0 80 0 83 0 0 0 76 0 78 0');
+  function cancionBus(n, t, d) {
+    const c = (n >> 4) % 8, s = n % 16, v = (n >> 7) % 3, prisa = modo === 'prisa', ac = P_AC[c], b = P_BAJO[c] + 12, m = P_MEL[c][s];
+    if (s % 4 === 0) pizz(b - (s % 8 ? 5 : 0), t, .2); if (s % 4 === 2) { for (const a of ac) pizz(a, t, .06); if (prisa) for (const a of ac) metal(a, t, d * 1.1, .022); } if (s % 2 === 0 || prisa) caja(t, s % 8 === 4 ? .17 : .045); if (s % 4 === 3) golpeRuido(t, .03, .04, 'highpass', 7000); if (prisa && s % 8 === 0) timbal(b - 12, t, .3);
+    if (m) { if (v !== 1) { campanita(m, t, .13, .32); campanita(m + 12, t, .05, .25); toc(hz(m), t, .1, .06); } if (v === 1 || prisa) metal(m - (v === 1 ? 0 : 12), t, d * largo(P_MEL[c], s, 5) * .85, .055, eco); if (v === 2) flauta(m + 12, t, d * 1.7, .045); }
+    if (c % 4 === 3 && s > 11) toc(700 + s * 60, t, .16, .06);
+  }
+  // El hotel: de puntillas, con pizzicato, clarinete y celesta, en mi menor. El monstruo trae timbales, metales graves y coro
+  const N_BAJO = [40, 40, 45, 40, 36, 45, 47, 47], N_AC = [[59, 64, 67], [59, 64, 67], [60, 64, 69], [59, 64, 67], [60, 64, 67], [60, 64, 69], [59, 63, 66], [57, 63, 66]], N_MEL = junta(
+    '64 0 0 67 0 0 71 0 0 0 70 0 71 0 0 0', '67 0 0 66 0 0 67 0 64 0 0 0 0 0 0 0', '69 0 0 72 0 0 76 0 0 0 75 0 76 0 0 0', '71 0 0 70 0 0 71 0 67 0 0 0 0 0 71 0',
+    '72 0 0 76 0 0 79 0 0 0 78 0 76 0 0 0', '76 0 0 75 0 0 76 0 72 0 69 0 0 0 0 0', '71 0 75 0 78 0 0 0 77 0 78 0 75 0 0 0', '71 0 0 0 0 0 0 0 71 72 71 70 71 0 0 0');
+  function cancionHotel(n, t, d) {
+    const c = (n >> 4) % 8, s = n % 16, v = (n >> 7) % 2, tenso = modo === 'hotelprisa', jefe = modo === 'hoteljefe', ac = N_AC[c], b = N_BAJO[c] + 12, m = N_MEL[c][s];
+    if (jefe) { if (s === 0 || s === 6 || s === 8 || s === 14) timbal(b - 12, t, .38); if (s % 4 === 0) for (const a of [b, b + 7]) metal(a, t, d * 2.6, .06); if (s % 2) caja(t, s % 8 === 7 ? .16 : .05); if (s === 4 || s === 12) caja(t, .26); if (s === 0) for (const a of ac) coro(a + (v ? 12 : 0), t, d * 15, .085); if (m) { metal(m, t, d * largo(N_MEL[c], s, 5), .06, eco); campanita(m + 12, t, .05); } return; }
+    if (s === 0 || s === 8) pizz(b - (s ? 5 : 0), t, .22); if (s === 4 || s === 12) for (const a of ac) pizz(a, t, .055); if (s === 14 && c % 2) pizz(b + 11, t, .13); if (s === 15 && c % 2) pizz(b + 10, t, .1);
+    if (m) { if (v) campanita(m + 12, t, .1, .6); else cana(m, t, d * largo(N_MEL[c], s, 6) * .9, .06, tenso ? 2300 : 1500); } if (c % 2 && (s === 3 || s === 6 || s === 9)) campanita(ac[s / 3 - 1] + 24, t, .05, .5); if (s % 8 === 4) golpeRuido(t, .05, .045, 'highpass', 6500);
+    if (tenso) { if (s % 2 === 0) pizz(b + (s % 4 ? 12 : 0), t, .09); caja(t, s % 8 === 4 ? .15 : .025); if (s === 0) timbal(b - 12, t, .24); }
+  }
+  // La pista: polca de montaña con flauta y cencerros, en fa mayor. El camarero trae su pasodoble, con castañuelas
+  const K_BAJO = [41, 36, 41, 41, 46, 41, 36, 41], K_AC = [[60, 65, 69], [58, 64, 67], [60, 65, 69], [60, 65, 69], [58, 62, 65], [60, 65, 69], [58, 64, 67], [60, 65, 69]], K_MEL = junta(
+    '72 0 77 0 81 0 84 0 0 0 81 0 77 0 0 0', '79 0 76 0 72 0 76 0 79 0 0 0 82 0 79 0', '81 0 77 0 72 0 77 0 81 0 0 0 84 0 81 0', '77 0 0 0 84 0 77 0 84 0 0 0 0 0 0 0',
+    '86 0 82 0 77 0 82 0 86 0 0 0 82 0 86 0', '84 0 81 0 77 0 81 0 84 0 0 0 81 0 0 0', '82 0 79 0 76 0 72 0 76 0 79 0 82 0 84 0', '81 0 0 0 77 0 0 0 77 0 84 0 89 0 0 0');
+  const O_BAJO = [45, 43, 41, 40], O_AC = [[60, 64, 69], [59, 62, 67], [57, 60, 65], [56, 59, 64]], O_MEL = junta(
+    '76 0 0 77 76 0 74 0 72 0 0 0 71 0 72 0', '74 0 0 76 74 0 72 0 71 0 0 0 69 0 71 0', '72 0 0 74 72 0 71 0 69 0 0 0 77 0 0 0', '76 0 77 0 76 0 74 0 76 0 0 0 0 0 80 0',
+    '81 0 0 83 81 0 79 0 76 0 0 0 81 0 0 0', '79 0 0 81 79 0 77 0 74 0 0 0 79 0 0 0', '77 0 0 79 77 0 76 0 74 0 72 0 74 0 76 0', '76 0 0 0 80 0 83 0 80 0 77 0 76 0 0 0');
+  function cancionEsqui(n, t, d) {
+    const c = (n >> 4) % 8, s = n % 16, v = (n >> 7) % 2, prisa = modo === 'esquiprisa';
+    if (modo === 'esquijefe') { const ac = O_AC[c % 4], b = O_BAJO[c % 4] + 12, m = O_MEL[c][s]; if (s % 8 === 0) { pizz(b, t, .24); timbal(b - 12, t, .3); } if (s % 8 === 4) pizz(b - 5, t, .2); if (s % 4 === 2) for (const a of ac) metal(a, t, d * .9, .024); caja(t, s % 4 === 0 ? .15 : .04); if (s % 4 === 0 || s % 4 === 2 || s % 4 === 3) casta(t, .2); if (c % 4 === 3 && s > 7) casta(t + d / 2, .15); if (m) metal(m, t, d * largo(O_MEL[c], s, 6) * .95, .075, eco); if (m && v) campanita(m + 12, t, .05); return; }
+    const ac = K_AC[c], b = K_BAJO[c] + 12, m = K_MEL[c][s]; if (s % 8 === 0) pizz(b, t, .24); if (s % 8 === 4) pizz(b - 5, t, .2); if (s % 4 === 2) for (const a of ac) voz('square', hz(a), t, d * 1.3, .036, 1900); if (s % 4 === 2 || prisa) caja(t, s % 4 === 2 ? .1 : .035); if (s === 0 || (s === 8 && c % 2)) { barridoSeco(1180, t, .1); campanita(86, t, .03, .25); }
+    if (m) { const k = d * largo(K_MEL[c], s, 4) * .95; if (v) { metal(m - 12, t, k, .05, eco); flauta(m, t, k, .05); } else flauta(m, t, k, .11); if (prisa) campanita(m, t, .05, .3); } if (prisa && s % 2 === 0) cuerda(ac[(s / 2) % 3], t, d * 1.2, .03);
+  }
+  // Los bulos: aventura épica con cuerdas, timbales, coro y metales, en re menor
+  const R_BAJO = [38, 46, 41, 36, 38, 46, 43, 45], R_AC = [[62, 65, 69], [62, 65, 70], [60, 65, 69], [60, 64, 67], [62, 65, 69], [62, 65, 70], [62, 67, 70], [61, 64, 69]], R_MEL = junta(
+    '74 0 0 0 0 0 69 0 74 0 76 0 77 0 0 0', '77 0 0 0 74 0 0 0 70 0 0 0 74 0 77 0', '81 0 0 0 0 0 79 0 77 0 0 0 72 0 77 0', '76 0 0 0 79 0 0 0 72 0 0 0 76 0 0 0',
+    '77 0 0 0 0 0 76 0 74 0 77 0 81 0 0 0', '82 0 0 0 81 0 0 0 77 0 0 0 74 0 0 0', '79 0 0 0 82 0 0 0 81 0 79 0 77 0 79 0', '81 0 0 0 76 0 0 0 73 0 0 0 76 0 81 0');
+  function cancionBulos(n, t, d) {
+    const c = (n >> 4) % 8, s = n % 16, v = (n >> 7) % 3, jefe = modo === 'bulosjefe', ac = R_AC[c], b = R_BAJO[c], m = R_MEL[c][s];
+    if (s % 4 !== 1) cuerda(s % 4 === 0 ? b + 12 : ac[s % 3], t, d * 1.05, .05); if (s === 0 || s === 6 || s === 10 || (jefe && s % 4 === 3)) timbal(b, t, .32); caja(t, s === 4 || s === 12 ? .24 : jefe ? .05 : s % 2 ? .022 : .045); if (c % 4 === 3 && s > 11) { caja(t, .14); caja(t + d / 2, .1); }
+    if (s === 0 && (v || jefe)) for (const a of ac) coro(a + (v === 2 ? 12 : 0), t, d * 15.5, .08); if (jefe && (s === 0 || s === 3 || s === 6 || s === 11)) for (const a of ac) metal(a, t, d * 1.3, .03);
+    if (m) { if (v === 1 && !jefe) { flauta(m, t, d * largo(R_MEL[c], s, 6) * .95, .08); campanita(m + 12, t, .045); } else metal(m, t, d * largo(R_MEL[c], s, 7) * .96, .08, eco); }
+  }
+  const NUEVAS = { juego: [128, cancionBus], prisa: [146, cancionBus], hotel: [100, cancionHotel], hotelprisa: [118, cancionHotel], hoteljefe: [132, cancionHotel], esqui: [122, cancionEsqui], esquiprisa: [140, cancionEsqui], esquijefe: [126, cancionEsqui], bulos: [126, cancionBulos], bulosjefe: [146, cancionBulos] };
   function toca(n, t, d) {
-    if (modo === 'marcha' || (modo.startsWith('bolas') && bonito())) return tocaMarcha(n, t, d);
+    if (bonito() && NUEVAS[modo]) return NUEVAS[modo][1](n, t, d); if (modo === 'marcha' || (modo === 'menu' && bonito()) || (modo.startsWith('bolas') && bonito())) return tocaMarcha(n, t, d);
     if (modo.startsWith('bolas')) return tocaBolas(n, t, d);
     if (modo.startsWith('bulos')) return tocaBulos(n, t, d);
     if (modo.startsWith('esqui')) return tocaEsqui(n, t, d);
@@ -129,11 +182,12 @@ const Musica = (() => {
     if (!ctx || ctx.state !== 'running') return;
     if (!visto || visto.c !== ctx.currentTime) visto = { c: ctx.currentTime, r: performance.now() };
     if (sig < ctx.currentTime - .3) sig = ctx.currentTime + .05;
-    while (sig < ctx.currentTime + .15) { const d = 60 / ({ prisa: 132, menu: 96, hotel: 92, hotelprisa: 112, hoteljefe: 126, esqui: 126, esquiprisa: 142, esquijefe: 152, bulos: 124, bulosjefe: 146, bolas: 112, bolasprisa: 134, marcha: 92 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
+    while (sig < ctx.currentTime + .15) { const d = 60 / ((bonito() && NUEVAS[modo] ? NUEVAS[modo][0] : 0) || { prisa: 132, menu: 96, hotel: 92, hotelprisa: 112, hoteljefe: 126, esqui: 126, esquiprisa: 142, esquijefe: 152, bulos: 124, bulosjefe: 146, bolas: 112, bolasprisa: 134, marcha: 92 }[modo] || 116) / 4; toca(paso++, sig, d); sig += d; }
   }
   const ya = () => ctx.currentTime;
   const listo = f => (...a) => { if (ctx && ctx.state === 'running') f(...a); };
   const barrido = (tipo, f1, f2, dur, vol, espera = 0) => {
+    if (tipo === 'square' && bonito()) { tipo = 'triangle'; vol *= 1.5; toc(Math.max(420, f1), ya() + espera, vol * .7, Math.min(.12, dur)); }   // en 3D, los pitidos suenan a madera y campana
     const t = ya() + espera, o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo;
     o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(salida); o.start(t); o.stop(t + dur);

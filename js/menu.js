@@ -52,9 +52,13 @@
     caja(x + 4, y + h - 22, 46, 18, TINTA); caja(x + 5, y + h - 21, 44, 16, '#ffc23d'); caja(x + 5, y + h - 8, 44, 3, '#d9901f'); txt('Guía', x + 27, y + h - 17, '#2a1b4d', 8, 'center', null);
     zonas.push({ x: x - 2, y: y + h - 30, w: 58, h: 32, accion: () => abreGuia(m.id) }); zonas.push({ x, y, w, h, accion: () => ve(m.id), principal: m.id === 'bus' });
   }
+  // Botón único de estilo, para todo el juego: pixel o 3D
+  function selector(x, y) {
+    caja(x - 1, y, 106, 18, TINTA); caja(x, y - 1, 104, 20, TINTA); caja(x, y, 104, 18, '#3a2d59'); caja(x + 1, y + 1, 51, 16, '#ffc23d'); txt('Pixel', x + 27, y + 5, '#2a1b4d', 8, 'center', null); txt('3D', x + 78, y + 5, '#c9b5ff'); zonas.push({ x: x - 4, y: y - 4, w: 112, h: 26, accion: cambiaEstilo });
+  }
   // Desplazamiento: sigue al dedo, conserva la inercia y rebota en los extremos
   const S = { y: 0, v: 0, max: 0, dedo: null };
-  ESCENAS.menu = {
+  ESCENAS.menu = { bonito: () => !D3.falla,
     arrastra: true, get desplazado() { return S.y; }, get maximo() { return S.max; },
     entra() { Musica.modo('menu'); S.v = 0; S.dedo = null; },
     pulsa(x, y, id) { if (S.dedo) return; const corria = Math.abs(S.v) > 40; S.dedo = { id, y, ult: y, de: S.y, vivo: false }; S.v = 0; if (corria) return 'frena'; },
@@ -67,24 +71,27 @@
       const tope = Math.max(0, Math.min(S.max, S.y)); if (tope !== S.y) { S.v *= Math.exp(-dt * 16); S.y += (tope - S.y) * Math.min(1, dt * 11); if (Math.abs(tope - S.y) < .3) S.y = tope; }
     },
     pinta() {
+      if (bonito()) return PINTOR_MENU.menu(S, MISIONES);
       g.drawImage(cielo(W, H, .4 + Math.sin(t * .1) * .1), 0, 0);
       const ancha = W > H, k = -Math.floor(t * 6 % 400); for (let x = k; x < W; x += 400) g.drawImage(MONTES_LEJOS, x, H - 150);
       
       g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const s = i % 5 ? 1 : 2; g.fillRect(Math.floor((i * 53.7 + Math.sin(t + i) * 8 + W) % W), Math.floor((i * 91.3 + t * (14 + i % 4 * 8)) % H), s, s); }
       const w = ancha ? Math.floor((W - 34) / 2) : Math.min(196, W - 20), amigos = !ancha && H - arriba > 372, sy = Math.round(S.y), ty = arriba + 12 - sy, cx = ancha ? W * .25 : W / 2;
       if (ancha) txt('¡A la nieve!', 12, ty - 2, '#ffe06b', 16, 'left'); else if (H - arriba > 420) { txt('¡A la', cx, ty + 4, '#fff4e0', 24); txt('nieve!', cx, ty + 32, '#ffe06b', 24); } else txt('¡A la nieve!', 10, ty, '#ffe06b', W > 230 ? 16 : 8, 'left');
-      const y0 = ancha ? arriba + 34 - sy : ty + (H - arriba > 420 ? 68 : 30), filas = Math.ceil(MISIONES.length / (ancha ? 2 : 1)), h = 88, hueco = 12, fin = y0 + sy + filas * (h + hueco) + (amigos ? 72 : 6); S.max = Math.max(0, fin - H);
+      const y0 = ancha ? arriba + 34 - sy : ty + (H - arriba > 420 ? 68 : 24) + 26, filas = Math.ceil(MISIONES.length / (ancha ? 2 : 1)), h = 88, hueco = 12, fin = y0 + sy + filas * (h + hueco) + (amigos ? 72 : 6); S.max = Math.max(0, fin - H);
       const nieve = Math.max(H, fin) - 32 - sy; caja(0, nieve, W, Math.max(32, H - nieve), '#f4ecff'); caja(0, nieve, W, 3, '#ffffff');
       if (amigos) { const py = Math.max(H, fin) - 16 - sy, px = ancha ? cx : W / 2; ['alberto', 'manza', 'david', 'sergio', 'fran'].map((q, i) => [q, (i - 2) * Math.min(44, (W - 24) / 5)]).forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = q === 'manza' ? Math.abs(Math.sin(t * 6)) * 4 : 0; caja(px + dx - 12, py, 24, 3, '#c5b5ea'); g.drawImage(s, Math.floor(px + dx - 24), Math.floor(py - 56 - b)); }); }
+      if (ancha) selector(Math.floor(W / 2 + 6), ty - 6); else selector(Math.floor(W / 2 - 52), y0 - 27);
       MISIONES.forEach((m, i) => tarjeta(m, Math.floor(ancha ? 12 + (i % 2) * (w + 10) : (W - w) / 2), Math.floor(y0 + (ancha ? i >> 1 : i) * (h + hueco)), Math.floor(w), h));
       // barra de posición, solo si hay más contenido del que cabe
       if (S.max > 0) { const a = H - arriba - 24, b = Math.max(24, a * H / (H + S.max)), q = arriba + 12 + (a - b) * Math.max(0, Math.min(1, S.y / S.max)); caja(W - 5, arriba + 12, 2, a, 'rgba(255,244,224,.25)'); caja(W - 6, q, 4, b, '#ffe06b'); }
     }
   };
   // Detalle de la carga: qué lleva cada misión y qué falta
-  ESCENAS.carga = {
+  ESCENAS.carga = { bonito: () => !D3.falla,
     entra() {}, paso() {}, tecla() { ve('menu'); },
     pinta() {
+      if (bonito()) return PINTOR_MENU.carga();
       g.drawImage(cielo(W, H, .2), 0, 0); const ancha = W > H, c = carga(), corta = !ancha && H - arriba < 380, w = ancha ? Math.floor(W / 2 - 18) : Math.min(224, W - 16), x = ancha ? 12 : Math.floor((W - w) / 2), cx = x + w / 2; let y = arriba + (ancha ? 12 : corta ? 10 : 34);
       txt('El coche de David', ancha || !corta ? cx : 10, y, '#ffe06b', 8, ancha || !corta ? 'center' : 'left'); y += corta ? 20 : 14; if (!corta) { enchufado(cx - 6, y - 8); y += 48; }
       pila(x + 2, y, w - 8, 20); txt(`${c.total}%`, cx, y + 7, '#fff'); y += 28; txt(`Victorias ${c.victorias}`, x + 2, y, '#7dffcf', 8, 'left'); txt(`Extras ${c.extras}`, x + w - 2, y, '#ffe06b', 8, 'right'); y += 18;

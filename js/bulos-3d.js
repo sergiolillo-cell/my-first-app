@@ -1,7 +1,7 @@
 // Misión final en 3D. Solo pinta: lee el estado de mision-bulos.js (M). El plano z = 0 coincide con el juego (x / 10, altura desde la carretera / 10)
 // y la carretera se va hacia el fondo en perspectiva hasta el horizonte del juego.
 window.BULOS3D = (M, A) => {
-  const { T, PI, mez, az, mate, brillante, textura, col, pon, esf, cap, toro, cil, tubo, cubo, une, malla3, nieve, persona, pose, gesto, ponBoca, R, luces, coloca, sombra, frontal, enfoca, reserva, lisa, cielo3, tono, retrato, foto } = A, D = DIBUJO, { nube, barra } = D;
+  const { T, PI, mez, az, mate, brillante, textura, col, pon, esf, cap, toro, cil, tubo, cubo, une, malla3, nieve, persona, pose, gesto, ponBoca, R, luces, coloca, sombra, frontal, enfoca, reserva, lisa, cielo3, tono, retrato, foto, coche } = A, D = DIBUJO, { nube, barra } = D;
   const E = new T.Scene(), sol = luces(E, '#ffd9c0', 2.5, '#cfd0ff', '#9a7ad0', 1.3), cam = frontal(), cielo = cielo3(E); E.fog = new T.Fog('#f0a8c8', 60, 420);
   const X = x => x / 10, Y = y => (M.L.yo - y) / 10, P = (o, x, y, z = 0) => { o.position.set(X(x), Y(y), z); return o; };
 
@@ -39,22 +39,6 @@ window.BULOS3D = (M, A) => {
   const haz = reserva(E, () => { const m = new T.Mesh(cil(1, 1, 60, 18), lisa('#ff7a2a', .5)), n = new T.Mesh(cil(.55, .55, 60, 14), lisa('#ffe08a', .8)), g3 = new T.Group(); m.position.y = n.position.y = 30; g3.add(m, n); return { raiz: g3, m, n }; });
 
   // ---------- El eléctrico negro (sin marca) con David al volante y las mejoras de cada amigo ----------
-  const cristal = new T.MeshStandardMaterial({ color: '#8fc4ff', transparent: true, opacity: .32, roughness: .1 }), negro = new T.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .15 });
-  function coche() {
-    const g3 = new T.Group(), par = (f, m = mate) => { const q = new T.Mesh(une(f), m); q.castShadow = q.receiveShadow = true; g3.add(q); return q; };
-    par([col(pon(esf(1, 30), 0, 1.15, -3.4, 2.75, .85, 4.7), '#1d2034'), col(pon(cubo(5.1, .95, 7.6), 0, 1.0, -3.4), '#1d2034'), col(pon(cap(.5, 4.3), 0, 1.25, .5, 1, 1.05, .8, 0, 0, PI / 2), '#2c3150'), col(pon(cap(.24, 4.2), 0, 1.84, .28, 1, .7, 1, 0, 0, PI / 2), '#3a4068'), col(pon(esf(1, 26), 0, 2.45, -3.2, 1.75, .28, 2.3), '#1d2034'), col(pon(cap(.1, 1.6), -1.55, 2.2, -1.5, 1, 1, 1, .6, 0, .2), '#1d2034'), col(pon(cap(.1, 1.6), 1.55, 2.2, -1.5, 1, 1, 1, .6, 0, -.2), '#1d2034')], negro);
-    par([col(pon(cap(.13, 4.3), 0, 1.5, .92, 1, 1, .6, 0, 0, PI / 2), '#ff3b4e'), ...[-1, 1].map(s => col(pon(cap(.24, .5), s * 2, 1.45, .84, 1, 1, .6, 0, 0, PI / 2), '#ff5a68'))], new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-    par([col(pon(cubo(1.7, .5, .1), 0, .95, .94), '#ffffff'), col(pon(cubo(1.3, .1, .12), 0, .95, .95), '#5a6aa0'), col(pon(cubo(4.4, .3, .5), 0, .5, .72), '#14162a'), ...[-1, 1].flatMap(s => [col(pon(esf(.3, 12), s * 2.85, 1.95, -3.6, 1.2, .8, .8), '#1d2034')])]);
-    const ru = [-1, 1].flatMap(s => [.1, -6.4].map(z => { const m = new T.Mesh(une([col(pon(cil(.78, .78, .7, 20), 0, 0, 0, 1, 1, 1, 0, 0, PI / 2), '#17182a'), col(pon(cil(.4, .4, .74, 12), 0, 0, 0, 1, 1, 1, 0, 0, PI / 2), '#aebbdc'), col(cubo(.78, .12, .7), '#5a6aa0')]), mate); m.position.set(s * 2.15, .78, z); m.castShadow = true; g3.add(m); return m; }));
-    const da = persona('david'); da.raiz.scale.setScalar(.92); da.raiz.position.set(-.55, .15, -2.6); da.raiz.rotation.y = PI; g3.add(da.raiz); const lu = new T.Mesh(pon(esf(1, 24), 0, 1.95, -3, 1.85, .95, 2.9), cristal); g3.add(lu);
-    const extra = [null,
-      [-1, 1].flatMap(s => [col(pon(cap(.28, 2), s * 1.95, 2.35, -1.6, 1, 1, 1, PI / 2), '#e8413c'), col(pon(cil(.34, .34, .4, 16), s * 1.95, 2.35, -2.9, 1, 1, 1, PI / 2), '#ffd23e'), col(pon(cubo(.5, .4, .8), s * 1.95, 2.02, -1.4), '#4a5080')]),
-      [-1, 1].flatMap(s => [col(pon(cubo(.85, 1.15, 2.4), s * 3.05, 1.55, -1.6), '#fff4e0'), col(pon(cubo(.89, .24, 2.44), s * 3.05, 1.5, -1.6), '#d9603f'), ...[-.2, .2].flatMap(x => [-.25, .3].map(y => col(pon(new T.ConeGeometry(.17, .5, 10), s * 3.05 + x, 1.55 + y, -3, 1, 1, 1, -PI / 2), '#ff8a3c'))), col(pon(cil(.16, .16, .08, 12), s * 3.05, 1.85, -.38, 1, 1, 1, PI / 2), '#ff8a3c')]),
-      [col(pon(cil(.12, .16, .9, 10), .75, 2.9, -2.4), '#c98a20'), col(pon(cil(1.05, .22, 1.3, 24, 1), .75, 3.6, -2.9, 1, 1, 1, -1.05), '#ffc93d'), col(pon(toro(1.05, .1, 26), .75, 3.92, -3.46, 1, 1, 1, PI / 2 - 1.05), '#fff0b0'), col(pon(esf(.36, 12), .75, 3.25, -2.3), '#ffc93d')],
-      [col(pon(cil(.62, .62, .16, 24), 0, 1.95, .78, 1, 1, 1, PI / 2 - .3), '#2fc46a'), col(pon(toro(.62, .08, 24), 0, 1.97, .84, 1, 1, 1, -.3), '#ffffff'), col(pon(cap(.08, .3), -.14, 1.93, .92, 1, 1, 1, 0, 0, .75), '#ffffff'), col(pon(cap(.08, .55), .14, 2.02, .92, 1, 1, 1, 0, 0, -.6), '#ffffff')]
-    ].map(f => f && par(f));
-    return { raiz: g3, ru, da, nivel(n) { extra.forEach((m, i) => { if (m) m.visible = n >= i; }); } };
-  }
   const co = coche(), LUCES = Object.assign(lisa('#ffe9a0', .16), { blending: 2 }), luz3 = [-1, 1].map(s => { const sh = new T.Shape(); sh.moveTo(-.5, 0); sh.lineTo(.5, 0); sh.lineTo(3.4, 26); sh.lineTo(-3.4, 26); const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: .01, bevelEnabled: false }), LUCES); m.rotation.x = -PI / 2; m.position.set(s * 1.6, .06, -8); co.raiz.add(m); return m; }), ESC = lisa('#5fffc0', .2), escudo = new T.Mesh(esf(1, 30), ESC); escudo.scale.set(4.3, 2.9, 4.6); escudo.position.set(0, 1.5, -1.6); co.raiz.add(escudo); E.add(co.raiz);
   const fotos = {}, fotoCoche = n => { if (fotos[n]) return fotos[n]; const c = coche(); c.nivel(n); c.raiz.rotation.set(.3, .62, 0); return fotos[n] = foto(c.raiz, 0, 1.3, 20, 256); };
 

@@ -9,7 +9,7 @@ let W = 200, H = 400, arriba = 0, abajo = 0, escala = 1, t = 0;
 const ESTILO_INICIAL = /[?&]prueba/.test(location.search) ? 'pixel' : 'dibujo';
 let estilo = lee('estilo') || ESTILO_INICIAL;
 const bonito = () => estilo === 'dibujo' && !!escena && !!escena.bonito && escena.bonito();
-function cambiaEstilo() { estilo = estilo === 'dibujo' ? 'pixel' : 'dibujo'; guarda('estilo', estilo); ajustaLienzo(); pintaBotones(); }
+function cambiaEstilo() { if (D3.falla) { rotulo = { a: 'Solo modo pixel', b: 'Aquí no va el 3D', hasta: performance.now() + 2600 }; return; } estilo = estilo === 'dibujo' ? 'pixel' : 'dibujo'; guarda('estilo', estilo); ajustaLienzo(); pintaBotones(); }
 // ---------- 3D: la librería, el taller y el pintor de cada escena se cargan aparte, la primera vez que hacen falta ----------
 // Cada misión registra aquí su estado (registra) y pide su pintor. Si el móvil no puede con el 3D, falla es true y todo sigue en pixel
 const D3 = (() => {

@@ -221,6 +221,24 @@ window.TALLER3D = () => {
   function cielo3(E) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), tx = textura(c); let ant = ''; E.background = tx; return (...cs) => { const k = cs.join(); if (k === ant) return; ant = k; const q = g.createLinearGradient(0, 0, 0, 256); cs.forEach((v, i) => q.addColorStop(i / (cs.length - 1), v)); g.fillStyle = q; g.fillRect(0, 0, 8, 256); tx.needsUpdate = true; }; }
   const tono = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 
+  // ---------- El eléctrico negro de David (sin marca), con las mejoras de cada amigo ----------
+  const cristal = new T.MeshStandardMaterial({ color: '#8fc4ff', transparent: true, opacity: .32, roughness: .1 }), negro = new T.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .15 });
+  function coche() {
+    const g3 = new T.Group(), par = (f, m = mate) => { const q = new T.Mesh(une(f), m); q.castShadow = q.receiveShadow = true; g3.add(q); return q; };
+    par([col(pon(esf(1, 30), 0, 1.15, -3.4, 2.75, .85, 4.7), '#1d2034'), col(pon(cubo(5.1, .95, 7.6), 0, 1.0, -3.4), '#1d2034'), col(pon(cap(.5, 4.3), 0, 1.25, .5, 1, 1.05, .8, 0, 0, PI / 2), '#2c3150'), col(pon(cap(.24, 4.2), 0, 1.84, .28, 1, .7, 1, 0, 0, PI / 2), '#3a4068'), col(pon(esf(1, 26), 0, 2.45, -3.2, 1.75, .28, 2.3), '#1d2034'), col(pon(cap(.1, 1.6), -1.55, 2.2, -1.5, 1, 1, 1, .6, 0, .2), '#1d2034'), col(pon(cap(.1, 1.6), 1.55, 2.2, -1.5, 1, 1, 1, .6, 0, -.2), '#1d2034')], negro);
+    par([col(pon(cap(.13, 4.3), 0, 1.5, .92, 1, 1, .6, 0, 0, PI / 2), '#ff3b4e'), ...[-1, 1].map(s => col(pon(cap(.24, .5), s * 2, 1.45, .84, 1, 1, .6, 0, 0, PI / 2), '#ff5a68'))], new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    par([col(pon(cubo(1.7, .5, .1), 0, .95, .94), '#ffffff'), col(pon(cubo(1.3, .1, .12), 0, .95, .95), '#5a6aa0'), col(pon(cubo(4.4, .3, .5), 0, .5, .72), '#14162a'), ...[-1, 1].flatMap(s => [col(pon(esf(.3, 12), s * 2.85, 1.95, -3.6, 1.2, .8, .8), '#1d2034')])]);
+    const ru = [-1, 1].flatMap(s => [.1, -6.4].map(z => { const m = new T.Mesh(une([col(pon(cil(.78, .78, .7, 20), 0, 0, 0, 1, 1, 1, 0, 0, PI / 2), '#17182a'), col(pon(cil(.4, .4, .74, 12), 0, 0, 0, 1, 1, 1, 0, 0, PI / 2), '#aebbdc'), col(cubo(.78, .12, .7), '#5a6aa0')]), mate); m.position.set(s * 2.15, .78, z); m.castShadow = true; g3.add(m); return m; }));
+    const da = persona('david'); da.raiz.scale.setScalar(.92); da.raiz.position.set(-.55, .15, -2.6); da.raiz.rotation.y = PI; g3.add(da.raiz); const lu = new T.Mesh(pon(esf(1, 24), 0, 1.95, -3, 1.85, .95, 2.9), cristal); g3.add(lu);
+    const extra = [null,
+      [-1, 1].flatMap(s => [col(pon(cap(.28, 2), s * 1.95, 2.35, -1.6, 1, 1, 1, PI / 2), '#e8413c'), col(pon(cil(.34, .34, .4, 16), s * 1.95, 2.35, -2.9, 1, 1, 1, PI / 2), '#ffd23e'), col(pon(cubo(.5, .4, .8), s * 1.95, 2.02, -1.4), '#4a5080')]),
+      [-1, 1].flatMap(s => [col(pon(cubo(.85, 1.15, 2.4), s * 3.05, 1.55, -1.6), '#fff4e0'), col(pon(cubo(.89, .24, 2.44), s * 3.05, 1.5, -1.6), '#d9603f'), ...[-.2, .2].flatMap(x => [-.25, .3].map(y => col(pon(new T.ConeGeometry(.17, .5, 10), s * 3.05 + x, 1.55 + y, -3, 1, 1, 1, -PI / 2), '#ff8a3c'))), col(pon(cil(.16, .16, .08, 12), s * 3.05, 1.85, -.38, 1, 1, 1, PI / 2), '#ff8a3c')]),
+      [col(pon(cil(.12, .16, .9, 10), .75, 2.9, -2.4), '#c98a20'), col(pon(cil(1.05, .22, 1.3, 24, 1), .75, 3.6, -2.9, 1, 1, 1, -1.05), '#ffc93d'), col(pon(toro(1.05, .1, 26), .75, 3.92, -3.46, 1, 1, 1, PI / 2 - 1.05), '#fff0b0'), col(pon(esf(.36, 12), .75, 3.25, -2.3), '#ffc93d')],
+      [col(pon(cil(.62, .62, .16, 24), 0, 1.95, .78, 1, 1, 1, PI / 2 - .3), '#2fc46a'), col(pon(toro(.62, .08, 24), 0, 1.97, .84, 1, 1, 1, -.3), '#ffffff'), col(pon(cap(.08, .3), -.14, 1.93, .92, 1, 1, 1, 0, 0, .75), '#ffffff'), col(pon(cap(.08, .55), .14, 2.02, .92, 1, 1, 1, 0, 0, -.6), '#ffffff')]
+    ].map(f => f && par(f));
+    return { raiz: g3, ru, da, nivel(n) { extra.forEach((m, i) => { if (m) m.visible = n >= i; }); } };
+  }
+
   // ---------- Retratos: se hacen una vez, con el mismo lienzo, y luego son imágenes ----------
   const retratos = {}, E2 = new T.Scene(), c2 = new T.PerspectiveCamera(24, 1, .1, 60); luces(E2).position.set(-6, 9, 12); const LADO = 224;
   const pone = (u, o) => u.dos ? u.dos.forEach((a, i) => { a.id = (u.id || 0) + i * 2; pose(a, { ...o, fase: (o.fase || 0) + i * 1.3, habla: o.habla && (Math.floor(o.t * 1.4) % 2 === i) }); }) : u.cosa ? u.anima && u.anima(o.t, o.u, o.gi) : pose(u, o);
@@ -230,5 +248,5 @@ window.TALLER3D = () => {
     const [y, d, x = 0] = ENCUADRE[k] || [2.25, 7]; if (k === 'botas') u.raiz.rotation.y = .5; return retratos[k] = foto(u.raiz, x, y, d);
   }
 
-  return { ponBoca, mochila, gesto, zeta, T, OSC, PI, suave, mez, rgb, az, QUIEN, textura, mate, brillante, col, pon, esf, cap, toro, cil, tubo, cubo, une, sobre, cruz, vaso, pan, PIEZAS, hechas, piezas, persona, pose, pone, BOLA, NIEVE, nieve, solo, COSA, ESTRUCTURA, EQ, malla3, rotulo3, crea, R, lienzo, luces, coloca, sombra, frontal, enfoca, reserva, plano, lisa, cielo3, tono, retrato, retratos, foto, get dueno() { return dueno; }, get nivel() { return nivel; }, get lista() { return lista && !roto; }, baja() { if (nivel < 2) nivel++; else lista = false; } };
+  return { coche, ponBoca, mochila, gesto, zeta, T, OSC, PI, suave, mez, rgb, az, QUIEN, textura, mate, brillante, col, pon, esf, cap, toro, cil, tubo, cubo, une, sobre, cruz, vaso, pan, PIEZAS, hechas, piezas, persona, pose, pone, BOLA, NIEVE, nieve, solo, COSA, ESTRUCTURA, EQ, malla3, rotulo3, crea, R, lienzo, luces, coloca, sombra, frontal, enfoca, reserva, plano, lisa, cielo3, tono, retrato, retratos, foto, get dueno() { return dueno; }, get nivel() { return nivel; }, get lista() { return lista && !roto; }, baja() { if (nivel < 2) nivel++; else lista = false; } };
 };
