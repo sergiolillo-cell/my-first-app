@@ -98,9 +98,9 @@ with sync_playwright() as p:
     print('bulos sin tocar:', pg.evaluate("()=>{BULOSJ.vuelta(0);let s=0;while(BULOSJ.estado!=='derrota'&&s<200){avanza(.1);s+=.1;if(BULOSJ.estado==='hito'){avanza(.5);BULOSJ.monta()}}return [BULOSJ.estado,Math.round(s),BULOSJ.e.sector]}"))
     # Guerra de bolas: partidas simuladas entre dos jugadores automáticos. Tiene que empezar fácil, apretar después y no depender de una sola carta
     pg.evaluate("ve('bolas');avanza(3)"); foto('70b-bolas'); pct = lambda r, l, q=None, n=40: round(100 * pg.evaluate("([r,l,q,n])=>Array.from({length:n},()=>BOLAS.simula(r,l,1.2,q)).filter(x=>x.gana).length/n", [r, l, q, n]))
-    curva = [pct(r, .65) for r in (0, 2, 5)]; print('bolas, % de victorias en rondas 1, 3 y 6:', curva); assert curva[0] >= 85 and 35 <= curva[2] <= 92
+    curva = [pct(r, .65, n=150) for r in (0, 2, 5)]; print('bolas, % de victorias en rondas 1, 3 y 6:', curva); assert curva[0] >= 85 and 35 <= curva[2] <= 92
     # Mazos al azar: ninguna carta puede ganar siempre ni sobrar
-    con = pg.evaluate("""()=>{const T=BOLAS.TODAS,g={},n={};for(let i=0;i<260;i++){const m=[...T].sort(()=>Math.random()-.5).slice(0,8),x=BOLAS.simula(5,.9,1.2,null,m);for(const k of m){n[k]=(n[k]||0)+1;g[k]=(g[k]||0)+x.gana}}return Object.fromEntries(T.map(k=>[k,Math.round(100*g[k]/n[k])]))}"""); print('bolas, % de victorias con cada carta:', con); assert min(con.values()) >= 38 and max(con.values()) <= 90
+    con = pg.evaluate("""()=>{const T=BOLAS.TODAS,g={},n={};for(let i=0;i<600;i++){const m=[...T].sort(()=>Math.random()-.5).slice(0,8),x=BOLAS.simula(5,.9,1.2,null,m);for(const k of m){n[k]=(n[k]||0)+1;g[k]=(g[k]||0)+x.gana}}return Object.fromEntries(T.map(k=>[k,Math.round(100*g[k]/n[k])]))}"""); print('bolas, % de victorias con cada carta:', con); assert min(con.values()) >= 38 and max(con.values()) <= 90
     q = pg.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;avanza(200);const a=[BOLAS.estado,BOLAS.e.prorroga];avanza(40);return [...a,BOLAS.estado]}"); print('bolas sin tocar, sin rival:', q); assert q == ['juego', True, 'derrota']
     q = pg.evaluate("()=>{BOLAS.ronda(0);let s=0;while(BOLAS.estado==='juego'&&s<260){avanza(.5);s+=.5}return [BOLAS.estado,s]}"); print('bolas sin tocar:', q); assert q[0] == 'derrota'
     # Misión del hotel
@@ -191,6 +191,10 @@ with sync_playwright() as p:
     def toca3(expr): q = pg3.evaluate(f"(()=>{{const z={expr};return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]}})()"); pg3.touchscreen.tap(*q); pg3.wait_for_timeout(120)
     toca3("zonas[BOLAS.TODAS.indexOf('manza')]"); toca3("zonas[BOLAS.TODAS.length]"); m1 = pg3.evaluate('[BOLAS.estado,BOLAS.mazo.length]'); toca3("zonas[BOLAS.TODAS.indexOf('tiopaco')]"); toca3("zonas[BOLAS.TODAS.indexOf('alud')]"); m2 = pg3.evaluate("[BOLAS.mazo.length,BOLAS.mazo.includes('tiopaco'),lee('bolas.mazo').split(',').length]"); toca3("zonas.find(z=>z.principal)"); m3 = pg3.evaluate("[BOLAS.estado,BOLAS.e.bandos[0].cola.includes('tiopaco'),BOLAS.e.bandos[0].cola.includes('manza')]")
     print('bolas, elegir mazo:', m0, m1, m2, m3); assert m0 == ['mazo', 8] and m1 == ['mazo', 7] and m2 == [8, True, 8] and m3 == ['juego', True, False]
+    # Iglú: guarda a dos, no a tres, los cura, y los suelta cuando llega un rival o cuando cae
+    r = pg.evaluate("""()=>{const B=BOLAS;B.ronda(0);const e=B.e;e.rival=false;const s=(l,k,x,y)=>{const u=B.saca(l,k,x,y);u.nace=0;return u};const I=s(0,'iglu',46,220),a=s(0,'sergio',40,226),b=s(0,'manza',52,226),c=s(0,'david',46,230);a.vida=300;avanza(2);
+      const q=[I.dentro.length,a.vida>300,B.e.tropas.includes(c)];s(1,'pelayo',46,186);avanza(.2);q.push(I.dentro.length,B.e.tropas.includes(a)&&B.e.tropas.includes(b),a.animo>0);
+      const J=s(0,'iglu',154,225),d=s(0,'fran',154,232);avanza(.2);q.push(J.dentro.length);J.vida=0;avanza(.1);q.push(B.e.tropas.includes(d));return q}"""); print('iglú:', r); assert r == [2, True, True, 0, True, True, 1, True]
     # Estilo dibujo: se cambia con su botón, se guarda, pinta todas las cartas, estados y guías, y no toca las misiones, que siguen en pixel
     r = pg.evaluate("""()=>{estilo='pixel';ve('bolas');pinta();const a=[bonito(),pantalla.width===W];zonas.at(-1).accion();pinta();a.push(bonito(),pantalla.width>=W*2,lee('estilo'));
       BOLAS.ronda(2);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);for(let i=0;i<90;i++){avanza(.1);pinta()}
@@ -207,5 +211,5 @@ with sync_playwright() as p:
     pg4.evaluate("()=>{estilo='dibujo';ve('bolas');pinta()}"); pg4.wait_for_function('BOLAS.pintor.tres', timeout=60000)
     r = pg4.evaluate("""()=>{const T=BOLAS.pintor.tres;for(let i=0;i<26;i++)T.prepara();const a=[Object.keys(T.retratos).length];BOLAS.ronda(1);BOLAS.e.rival=false;for(const l of [0,1])for(const k in BOLAS.CARTAS)BOLAS.saca(l,k,20+Math.random()*160,l?100:200);
       for(let i=0;i<14;i++){avanza(.35);pinta()}a.push(T.info.render.triangles>1e5);BOLAS.e.bandos[1].vida=0;BOLAS.acaba(true);for(let i=0;i<4;i++){avanza(.6);pinta()}ve('guia','bolas',()=>ve('menu'));GUIA.pon(9);avanza(1.5);pinta();
-      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [21, True, False]; nav3.close()
+      for(let i=0;i<3;i++)T.baja();a.push(T.lista);BOLAS.ronda(1);pinta();ve('menu');pinta();return a}"""); print('3D:', r); assert r == [22, True, False]; nav3.close()
     print('errores:', errores); assert not errores; nav.close()

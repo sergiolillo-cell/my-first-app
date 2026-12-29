@@ -13,9 +13,9 @@
     fran: { nombre: 'Fran', c: 4, vida: 700, dano: 150, cada: 1.3, vel: 25, alc: 10, nace: .6, alFuerte: true, arrolla: 60 },
     david: { nombre: 'David', c: 4, vida: 390, dano: 62, cada: .95, vel: 14, alc: 52, nace: .6, sonrie: { cada: 5.5, radio: 56, dura: 1.6 } },
     muneco: { nombre: 'Muñeco', c: 3, muro: true, vida: 800, dura: 28, nace: .5 },
-    alud: { nombre: 'Alud', c: 4, hechizo: true, dano: 260, radio: 32, alFuerte: .3 },
-    camarero: { nombre: 'Mozo', c: 3, hechizo: true, radio: 29, dura: 8, frena: .35 },
-    botas: { nombre: 'Botas', c: 3, hechizo: true, radio: 31, dura: 6, veneno: 90, alFuerte: .3 },
+    alud: { nombre: 'Alud', c: 4, hechizo: true, dano: 310, radio: 34, alFuerte: .3 },
+    camarero: { nombre: 'Mozo', c: 2, hechizo: true, radio: 35, dura: 10, frena: .25 },
+    botas: { nombre: 'Botas', c: 3, hechizo: true, radio: 32, dura: 6, veneno: 100, alFuerte: .3 },
     monja: { nombre: 'Monja', c: 4, vida: 380, dano: 72, cada: 1.25, vel: 13, alc: 49, nace: .6, atraviesa: 88 },
     tarugo: { nombre: 'Tarugo', c: 3, vida: 560, dano: 56, cada: .85, vel: 17, alc: 9, nace: .4, embiste: { vista: 48, corre: 2.4, dano: 2.2, cada: 4 } },
     charlas: { nombre: 'Charlas', c: 4, vida: 600, dano: 17, cada: .5, vel: 14, alc: 18, nace: .6, charla: { radio: 35, frena: .5 } },
@@ -24,7 +24,8 @@
     remonte: { nombre: 'Remonte', c: 5, muro: true, casa: true, vida: 520, dura: 30, nace: .9, baja: { k: 'esquiador', n: 2, cada: 8, primera: 1.4, alCaer: 2 } },
     canon: { nombre: 'Cañón', c: 4, muro: true, casa: true, vida: 640, dura: 30, nace: .9, dispara: { cada: 1.1, dano: 48, alcance: 70, frio: 1.8, frena: .55 } },
     choco: { nombre: 'Choco', c: 5, muro: true, casa: true, vida: 540, dura: 43, nace: .9, da: { cada: 6 } },
-    forfait: { nombre: 'Forfait', c: 3, muro: true, casa: true, vida: 850, dura: 32, nace: .4, cola: { radio: 44, espera: 4.2, caben: 4, cada: 1.5 } },
+    forfait: { nombre: 'Forfait', c: 3, muro: true, casa: true, vida: 980, dura: 36, nace: .4, cola: { radio: 46, espera: 5.4, caben: 4, cada: 1.5 } },
+    iglu: { nombre: 'Iglú', c: 3, muro: true, casa: true, vida: 900, dura: 28, nace: .5, guarda: { entra: 22, caben: 2, vista: 46, cura: .1, animo: 7 } },
     esquiador: { nombre: 'Esquiador', c: 0, vida: 100, dano: 26, cada: .75, vel: 32, alc: 10, nace: .25 },
     // los pijos
     borja: { nombre: 'Borja', c: 2, vida: 215, dano: 32, cada: .6, vel: 27, alc: 10, nace: .3 },
@@ -37,13 +38,14 @@
     manza: 'Corre mucho y aguanta poco.', alberto: 'Llega tarde y pega fortísimo.', sergio: 'Aguanta y duerme a quien se acerca.', fran: 'Directo al fuerte, arrollando.', david: 'De lejos. Su sonrisa los atonta.',
     monja: 'Sus crucifijos atraviesan a toda la fila.', tarugo: 'Bajito y fuerte. Ve a uno y embiste.', charlas: 'Hablan tanto que frenan y dan dolor de cabeza.', tiopaco: 'Un carajillo anima al grupo. El otro lo cura.',
     muneco: 'Un muro: todos se paran a pegarle.', alud: 'Golpe enorme donde caiga.', camarero: 'Reparte pan y frena a todos.', botas: 'De esquí y recién quitadas. Su olor envenena.',
-    remonte: 'Van bajando miniesquiadores. Si cae, saltan dos más.', canon: 'Torre que dispara de lejos y deja helado.', choco: 'Va dando tazas. Protégela o la pierdes.', forfait: 'Los rivales se paran a hacer cola.'
+    remonte: 'Van bajando miniesquiadores. Si cae, saltan dos más.', canon: 'Torre que dispara de lejos y deja helado.', choco: 'Va dando tazas. Protégela o la pierdes.', forfait: 'Los rivales se paran a hacer cola.',
+    iglu: 'Esconde y cura a dos. Salen de golpe si viene alguien.'
   }, TODAS = Object.keys(CUENTA), POR_MAZO = 8;
   const MAZOS = [['manza', 'alberto', 'sergio', 'fran', 'david', 'monja', 'tarugo', 'botas'], ['borja', 'cayetana', 'pelayo', 'tristan', 'muneco', 'alud', 'remonte']];
   // Cómo de listo es el rival en cada ronda: lo que tarda en pensar, con qué frecuencia acierta y cuánto chocolate aprovecha (nunca más que tú)
-  const LISTO = r => ({ piensa: Math.max(.9, 3 - r * .45), acierta: Math.min(.95, .3 + r * .16), choco: Math.min(.97, .72 + r * .05) });
+  const LISTO = r => ({ piensa: Math.max(.9, 3 - r * .45), acierta: Math.min(.95, .3 + r * .16), choco: Math.min(.95, .72 + r * .047) });
   const PIJOS = ['O sea, esa mesa es mía', 'Mi padre es socio', '¡Qué fuerte, tía!', 'Súper cutre todo', '¡Mi jersey no!', 'Llamo a mi abogado', '¿Eso es de marca?', 'Qué pereza de gente'];
-  const NUESTROS = { manza: '¡Venga, venga, venga!', alberto: 'Salgo ya. Casi.', sergio: 'Zzz… ¿a quién?', fran: '¡Que soy Fran!', david: 'Miradme y sufrid.', muneco: '¡De aquí no pasan!', alud: '¡Alud va!', camarero: '¿Alguien quiere pan?', botas: '¡Que me descalzo!', monja: '¡Ave María!', tarugo: '¡Ven aquí, valiente!', charlas: 'Pues como te decía…', tiopaco: '¡Ponme otros dos!', remonte: '¡Subid las piernas!', canon: '¡Hoy nieva sí o sí!', choco: '¿Quién quiere churros?', forfait: '¡A la cola, majos!' };
+  const NUESTROS = { manza: '¡Venga, venga, venga!', alberto: 'Salgo ya. Casi.', sergio: 'Zzz… ¿a quién?', fran: '¡Que soy Fran!', david: 'Miradme y sufrid.', muneco: '¡De aquí no pasan!', alud: '¡Alud va!', camarero: '¿Alguien quiere pan?', botas: '¡Que me descalzo!', monja: '¡Ave María!', tarugo: '¡Ven aquí, valiente!', charlas: 'Pues como te decía…', tiopaco: '¡Ponme otros dos!', remonte: '¡Subid las piernas!', canon: '¡Hoy nieva sí o sí!', choco: '¿Quién quiere churros?', forfait: '¡A la cola, majos!', iglu: '¡Chsss, que no nos vean!' };
   const AL_GANAR = ['Borja: «Total, esa terraza ya no se lleva».', 'Alberto: «¿Ya hemos ganado? Si acabo de llegar».', 'Cayetana: «Papá, ven a por mí».', 'Sergio: «Me pido la siesta en la mesa».', 'Camarero: «¿Os pongo pan?». Fran: «¡NO!»'];
   const AL_PERDER = ['Pelayo: «Traednos la carta de aguas».', 'Manza: «¡Si Alberto llega a su hora…!»', 'Cayetana: «Sube la foto, que salgo mona».', 'David: «Al menos perdimos guapos».'];
 
@@ -84,7 +86,7 @@
   }
   function saca(l, k, x, y) {
     const c = CARTAS[k]; if (c.hechizo) { e.efectos.push({ k, l, x, y, t: 0 }); return null; }
-    const u = { id: ++e.id, k, l, x, y, c, vida: c.vida, nace: c.nace, cd: .3, dormido: 0, golpe: 0, anda: 0, esp: 2.2, dados: null, hizo: 0, animo: 0, vasos: c.carajillos ? 2 : 0, frio: 0, encola: 0 }; if (c.baja) u.reloj = c.baja.primera; if (c.dispara) u.reloj = .5; if (c.da) u.reloj = c.da.cada; if (c.cola) { u.reloj = 0; u.vistos = new Set(); } if (c.embiste) u.esp = 0; if (c.arrolla) u.dados = new Set(); e.tropas.push(u); return u;
+    const u = { id: ++e.id, k, l, x, y, c, vida: c.vida, nace: c.nace, cd: .3, dormido: 0, golpe: 0, anda: 0, esp: 2.2, dados: null, hizo: 0, animo: 0, vasos: c.carajillos ? 2 : 0, frio: 0, encola: 0 }; if (c.baja) u.reloj = c.baja.primera; if (c.dispara) u.reloj = .5; if (c.da) u.reloj = c.da.cada; if (c.cola) { u.reloj = 0; u.vistos = new Set(); } if (c.guarda) u.dentro = []; if (c.embiste) u.esp = 0; if (c.arrolla) u.dados = new Set(); e.tropas.push(u); return u;
   }
 
   // ---------- Combate ----------
@@ -105,12 +107,19 @@
   }
   // Estructuras: el remonte suelta esquiadores, el cañón dispara y enfría, la máquina da chocolate y la caseta pone a la gente en cola
   function pasoCasa(u, dt) {
-    const c = u.c; u.reloj -= dt; u.pega = Math.max(0, (u.pega || 0) - dt); u.hizo = Math.max(0, u.hizo - dt);
+    const c = u.c; u.reloj = (u.reloj || 0) - dt; u.pega = Math.max(0, (u.pega || 0) - dt); u.hizo = Math.max(0, u.hizo - dt);
+    if (c.guarda) return pasoIglu(u, dt);
     if (c.baja && u.reloj <= 0) { u.reloj = c.baja.cada; u.hizo = .5; sueltaEsquis(u, c.baja.n); }
     if (c.da && u.reloj <= 0) { u.reloj = c.da.cada; u.hizo = .7; const b = e.bandos[u.l]; b.choco = Math.min(CHOCO.tope, b.choco + 1); if (!u.l) { letrero('+1 taza', u.x, u.y - 16); Musica.salud(); } }
     if (c.dispara) { const o = e.tropas.filter(o => o.l !== u.l && o.nace <= 0 && o.vida > 0 && dist(o, u) < c.dispara.alcance).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (o) { u.cara = o; if (u.reloj <= 0) { u.reloj = c.dispara.cada; u.pega = .2; e.bolas.push({ x: u.x, y: u.y - 8, a: o, n: c.dispara.dano, l: u.l, frio: c.dispara.frio }); Musica.tirito(); } } }
     if (c.cola && u.reloj <= 0) { const v = e.tropas.filter(o => o.l !== u.l && o.nace <= 0 && o.vida > 0 && !o.c.muro && !u.vistos.has(o.id) && dist(o, u) < c.cola.radio).slice(0, c.cola.caben); if (v.length) { u.reloj = c.cola.cada; u.hizo = .6; for (const o of v) { u.vistos.add(o.id); o.dormido = Math.max(o.dormido, c.cola.espera); o.encola = c.cola.espera; o.carrera = 0; } letrero('¡A la cola!', u.x, u.y - 16); Musica.campana(); } }
   }
+  // Iglú: los nuestros que pasan al lado se meten y se curan; si se acerca un rival, o si el iglú cae, salen de golpe y animados
+  function pasoIglu(u, dt) {
+    const c = u.c.guarda, viene = e.tropas.some(o => o.l !== u.l && o.nace <= 0 && o.vida > 0 && !o.c.muro && dist(o, u) < c.vista); for (const o of u.dentro) o.vida = Math.min(o.c.vida, o.vida + o.c.vida * c.cura * dt);
+    if (viene) return salen(u, true); if (u.dentro.length >= c.caben) return; const o = e.tropas.find(o => o.l === u.l && o.nace <= 0 && o.vida > 0 && !o.c.muro && o.dormido <= 0 && o.iglu !== u.id && dist(o, u) < c.entra); if (o) { o.iglu = u.id; o.escondido = true; o.carrera = 0; u.dentro.push(o); e.tropas = e.tropas.filter(q => q !== o); nieva(5, u.x, u.y); Musica.tic(); }
+  }
+  function salen(u, grita) { if (!u.dentro.length) return; u.dentro.forEach((o, i) => { o.escondido = false; o.x = u.x + (u.dentro.length > 1 ? i * 16 - 8 : 0); o.y = u.y + (u.l ? 12 : -12); o.animo = Math.max(o.animo, u.c.guarda.animo); o.puente = undefined; if (o.vida > 0) e.tropas.push(o); }); u.dentro = []; u.hizo = .6; nieva(12, u.x, u.y); if (grita) letrero('¡Sorpresa!', u.x, u.y - 16); Musica.salud(); }
   const sueltaEsquis = (u, n) => { for (let i = 0; i < n; i++) saca(u.l, u.c.baja.k, u.x + (i - (n - 1) / 2) * 13, u.y + (u.l ? 9 : -9)); };
   function pasoTropas(dt) {
     const freno = e.efectos.filter(f => f.k === 'camarero' && f.t > .4), loros = e.tropas.filter(o => o.c.charla && o.nace <= 0 && o.vida > 0 && o.dormido <= 0);
@@ -135,16 +144,16 @@
     }
     // que no se amontonen
     for (let i = 0; i < e.tropas.length; i++) for (let j = i + 1; j < e.tropas.length; j++) { const a = e.tropas[i], b = e.tropas[j]; if (a.nace > 0 || b.nace > 0) continue; const m = 9, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .1; if (d < m) { const f = (m - d) * .5 * Math.min(1, dt * 10), ux = d < .2 ? 1 : dx / d, uy = dy / d; if (!a.c.muro) { a.x -= ux * f; a.y -= uy * f; } if (!b.c.muro) { b.x += ux * f; b.y += uy * f; } } }
-    for (const u of e.tropas) { u.x = Math.max(8, Math.min(192, u.x)); u.y = Math.max(22, Math.min(278, u.y)); } for (const u of [...e.tropas]) if (u.vida <= 0 && u.c.baja) sueltaEsquis(u, u.c.baja.alCaer); e.tropas = e.tropas.filter(u => u.vida > 0);
+    for (const u of e.tropas) { u.x = Math.max(8, Math.min(192, u.x)); u.y = Math.max(22, Math.min(278, u.y)); } for (const u of [...e.tropas]) if (u.vida <= 0) { if (u.c.baja) sueltaEsquis(u, u.c.baja.alCaer); if (u.c.guarda) salen(u); } e.tropas = e.tropas.filter(u => u.vida > 0);
   }
-  const radioDe = c => c.radio || (c.charla || c.carajillos || c.ronca || c.cola || {}).radio || (c.dispara ? c.dispara.alcance : c.alc > 30 ? c.alc : 12);   // lo que se enseña al colocar la carta
+  const radioDe = c => c.radio || (c.charla || c.carajillos || c.ronca || c.cola || {}).radio || (c.guarda ? c.guarda.vista : c.dispara ? c.dispara.alcance : c.alc > 30 ? c.alc : 12);   // lo que se enseña al colocar la carta
   const o_prendado = u => u.prendado > 0;
   function pasoResto(dt) {
     for (const b of e.bolas) if (b.cruz) { // crucifijo: sigue recto y da una vez a cada uno que pilla
       const q = Math.hypot(b.vx, b.vy) * dt; b.x += b.vx * dt; b.y += b.vy * dt; if ((b.queda -= q) <= 0) b.fin = 1; for (const o of e.tropas) if (o.l !== b.l && o.nace <= 0 && o.vida > 0 && !b.dados.has(o.id) && dist(o, b) < 10) { b.dados.add(o.id); duele(o, b.n, b.l); Musica.bolazo(0); }
       const f = frente(1 - b.l, b.x); if (!b.dados.has('f') && dist(f, b) < 13) { b.dados.add('f'); b.fin = 1; duele(f, b.n, b.l); if (estado !== 'juego') return; }
     }
-    for (const b of e.bolas) { if (b.cruz) continue; const o = b.a; if (o.fuerte === undefined && o.vida <= 0) { b.fin = 1; continue; } const d = Math.hypot(o.x - b.x, o.y - b.y), v = 140 * dt; if (d <= v + 3) { b.fin = 1; duele(o, b.n, b.l); if (b.frio && o.fuerte === undefined) o.frio = b.frio; nieva(4, o.x, o.y); Musica.bolazo(0); if (estado !== 'juego') return; } else { b.x += (o.x - b.x) / d * v; b.y += (o.y - b.y) / d * v; } } e.bolas = e.bolas.filter(b => !b.fin);
+    for (const b of e.bolas) { if (b.cruz) continue; const o = b.a; if (o.fuerte === undefined && (o.vida <= 0 || o.escondido)) { b.fin = 1; continue; } const d = Math.hypot(o.x - b.x, o.y - b.y), v = 140 * dt; if (d <= v + 3) { b.fin = 1; duele(o, b.n, b.l); if (b.frio && o.fuerte === undefined) o.frio = b.frio; nieva(4, o.x, o.y); Musica.bolazo(0); if (estado !== 'juego') return; } else { b.x += (o.x - b.x) / d * v; b.y += (o.y - b.y) / d * v; } } e.bolas = e.bolas.filter(b => !b.fin);
     // cada fuerte se defiende a bolazos
     e.bandos.forEach((b, l) => { b.golpe = Math.max(0, b.golpe - dt); b.alerta = Math.max(0, (b.alerta || 0) - dt); if ((b.tiro -= dt) > 0) return; const f = centro(l), o = e.tropas.filter(o => o.l !== l && o.nace <= 0 && dist(o, f) < FUERTE.alcance).sort((a, c) => dist(a, f) - dist(c, f))[0]; if (o) { b.tiro = FUERTE.cada; b.alerta = 1.1; e.bolas.push({ x: f.x, y: f.y, a: o, n: FUERTE.dano, l }); Musica.tirito(); } });
     for (const f of e.efectos) {
@@ -172,7 +181,7 @@
         if (cerca.c.alFuerte && puede('muneco')) return pon('muneco', 100, a(62)); const orden = cerca.vida > 600 ? ['alberto', 'borja', 'tarugo', 'charlas', 'manza', 'david', 'monja', 'cayetana', 'tiopaco', 'pelayo', 'sergio'] : cerca.c.alc > 30 ? ['tarugo', 'manza', 'borja', 'fran', 'tristan', 'tiopaco', 'alberto', 'sergio', 'pelayo', 'charlas', 'monja'] : ['tarugo', 'david', 'cayetana', 'charlas', 'monja', 'sergio', 'pelayo', 'tiopaco', 'manza', 'borja', 'alberto'];
         const k = orden.find(puede); if (k) { const y = l ? Math.min(RIO - 18, Math.max(40, cerca.y - 24)) : Math.max(RIO + 18, Math.min(260, cerca.y + 24)); return pon(k, cerca.x, y); } }
     }
-    const tiene = k => e.tropas.some(o => o.k === k && o.l === l); if (!cerca && puede('choco') && !tiene('choco') && e.tiempo > 45) return pon('choco', 100, a(52)); if (!cerca && puede('remonte') && !tiene('remonte') && b.choco >= 6) return pon('remonte', alAzar(PUENTES), a(80)); if (!cerca && b.choco >= 9 && puede('canon') && !tiene('canon')) return pon('canon', 100, a(84));
+    const tiene = k => e.tropas.some(o => o.k === k && o.l === l); if (!cerca && puede('choco') && !tiene('choco') && e.tiempo > 45) return pon('choco', 100, a(52)); if (!cerca && puede('remonte') && !tiene('remonte') && b.choco >= 6) return pon('remonte', alAzar(PUENTES), a(80)); if (!cerca && puede('iglu') && !tiene('iglu') && suyas.length && b.choco >= 6) return pon('iglu', suyas[0].x < 100 ? PUENTES[0] : PUENTES[1], a(76)); if (!cerca && b.choco >= 9 && puede('canon') && !tiene('canon')) return pon('canon', 100, a(84));
     // ataque: acompaña al que va delante o empieza un empujón cuando sobra chocolate
     const mias = e.tropas.filter(o => o.l === l && !o.c.muro), gordo = mias.find(o => o.c.vida > 800); if (gordo) { const k = ['tiopaco', 'monja', 'david', 'cayetana', 'charlas', 'alberto', 'tarugo', 'manza', 'borja'].find(puede); if (k && b.choco >= CARTAS[k].c + 1) return pon(k, gordo.x, a(Math.max(30, Math.min(130, Math.abs(gordo.y - casa) - 22)))); }
     if (b.choco < (mias.length ? 6 : 7.5)) return; const carga = PUENTES.map(x => suyas.filter(o => Math.abs(o.x - x) < 50).length), x = PUENTES[carga[0] === carga[1] ? Math.floor(Math.random() * 2) : carga[0] < carga[1] ? 0 : 1];
@@ -258,6 +267,7 @@
     choco: l => lienzo(36, 44, r => { const [a, b] = EQ(l); r(4, 41, 28, 2, '#c9d6f2'); r(7, 12, 22, 29, '#6b3f22'); r(9, 12, 5, 29, '#8a5430'); r(7, 10, 22, 4, '#e8edf8'); r(9, 7, 18, 4, a); r(9, 9, 18, 2, b); r(15, 3, 6, 4, '#ffc23d'); r(10, 17, 16, 9, '#fff1dc'); r(12, 19, 12, 5, '#7a4322'); r(12, 19, 12, 1, '#c98a52'); r(16, 27, 4, 3, '#ffc23d'); r(11, 32, 12, 9, '#ffffff'); r(23, 34, 3, 5, '#ffffff'); r(24, 35, 1, 3, '#6b3f22'); r(12, 32, 10, 2, '#7a4322'); r(12, 36, 10, 2, a); r(9, 0, 2, 4, '#ffffff'); r(25, 1, 2, 4, '#ffffff'); }),
     forfait: l => lienzo(42, 40, r => { const [a, b] = EQ(l); r(3, 37, 36, 2, '#c9d6f2'); r(7, 13, 24, 25, '#d9a066'); for (let i = 0; i < 3; i++) r(7, 19 + i * 6, 24, 1, '#a8683a'); r(11, 17, 16, 10, '#2a1b4d'); r(12, 18, 14, 9, '#ffe9a8'); r(17, 19, 5, 5, '#e6b18c'); r(17, 18, 5, 2, '#6b3f22'); r(16, 24, 7, 3, b); r(9, 27, 20, 2, '#7d4a26'); for (let i = 0; i < 7; i++) r(5 + i * 4, 10, 4, 5, i % 2 ? '#ffffff' : a); r(4, 8, 30, 3, '#ffffff'); r(13, 1, 13, 7, b); r(14, 2, 11, 5, '#ffffff'); r(16, 3, 7, 1, b); r(16, 5, 5, 1, b); r(33, 27, 2, 11, '#ffc23d'); r(39, 27, 2, 11, '#ffc23d'); r(35, 30, 4, 2, '#e2364f'); })
   };
+  ESTR.iglu = l => lienzo(42, 32, r => { const [a, b] = EQ(l); r(1, 29, 40, 2, '#c9d6f2'); r(4, 16, 32, 13, '#ffffff'); r(6, 11, 28, 6, '#ffffff'); r(9, 7, 22, 5, '#ffffff'); r(13, 4, 14, 4, '#ffffff'); r(31, 14, 5, 15, '#dfe8fd'); for (const [x, y, w] of [[13, 7, 14], [8, 12, 25], [5, 18, 31], [4, 24, 32]]) r(x, y, w, 1, '#a9bce6'); for (const [x, y] of [[18, 8], [25, 8], [12, 13], [29, 13], [8, 19], [31, 19], [6, 25], [33, 25]]) r(x, y, 1, 5, '#a9bce6'); r(12, 16, 16, 13, '#c9d6f2'); r(14, 18, 12, 11, '#2a1b4d'); r(16, 16, 8, 2, '#2a1b4d'); r(16, 22, 2, 2, '#ffffff'); r(21, 22, 2, 2, '#ffffff'); r(20, 0, 1, 5, '#7d4a26'); r(21, 0, 8, 4, a); r(21, 3, 8, 1, b); });
   const ESQUI = [0, 1].map(l => [0, 1].map(i => recorta(lienzo(20, 24, r => { const [a, b] = EQ(l); r(1, 21 + i, 8, 2, '#ffc23d'); r(11, 22 - i, 8, 2, '#ffc23d'); r(5, 16, 4, 5 + i, '#3a4a78'); r(11, 16, 4, 6 - i, '#3a4a78'); r(4, 10, 12, 7, a); r(4, 15, 12, 2, b); r(2, 11, 3, 4, a); r(15, 11, 3, 4, a); r(5, 2, 10, 9, '#e6b18c'); r(4, 0, 12, 5, b); r(5, 0, 8, 1, '#ffffff'); r(4, 4, 12, 3, '#2a1b4d'); r(5, 4, 4, 1, '#7dffcf'); r(8, 9, 4, 1, '#a8504a'); }))));
   const estr = {}, blancas = {}; for (const k in ESTR) estr[k] = [0, 1].map(l => recorta(ESTR[k](l))); estr.muneco = MUNECO; estr.esquiador = ESQUI.map(v => v[0]);
   const COSAS = (k, l) => estr[k][l], BLANCAS = (k, l) => (blancas[k + l] = blancas[k + l] || blanca(estr[k][l]));
@@ -287,6 +297,7 @@
     const an = u.c.charla ? 6 : 0; caja(x - 7 - an, y - 3, 14 + an * 2, 4, c); caja(x - 9 - an, y - 2, 18 + an * 2, 2, c); if (u.animo > 0) for (let i = 0; i < 3; i++) { const q = (t * 2 + i * .33) % 1; caja(x - 12 + i * 11, y - 4 - q * 26, 2, 5, q < .5 ? '#ffc23d' : '#ff8a3c'); } if (u.carrera) for (let i = 0; i < 3; i++) caja(x - 8 + i * 7, y + (u.l ? -30 : 2) + (t * 90 + i * 5) % 8, 2, 7, '#ffffff');
     const im = chico(u.c.muro ? (u.golpe > 0.05 ? BLANCAS(u.k, u.l) : COSAS(u.k, u.l)) : u.k === 'esquiador' ? (u.golpe > .05 ? BLANCAS(u.k, u.l) : ESQUI[u.l][u.dormido > 0 ? 0 : Math.floor(u.anda * 2) % 2]) : u.golpe > .05 ? MINI[u.k].blanco : MINI[u.k][u.dormido > 0 ? 1 : u.pega > 0 ? 3 : u.anda ? Math.floor(u.anda * 2) % 2 * 2 : 1]); pon(im, x, y); const alto = im.height;
     const w = u.c.vida > 700 ? 20 : 14, k = Math.max(0, u.vida / u.c.vida); if (k < 1 || u.c.muro) { caja(x - w / 2 - 1, y - alto - 5, w + 2, 5, TINTA); caja(x - w / 2, y - alto - 4, w * k, 3, u.l ? '#ff5fa8' : '#3fa9f0'); }
+    if (u.dentro) for (let i = 0; i < u.c.guarda.caben; i++) { caja(x - 6 + i * 7, y - alto - 11, 5, 5, TINTA); caja(x - 5 + i * 7, y - alto - 10, 3, 3, i < u.dentro.length ? '#ffc23d' : '#8a7fb0'); }
     if (u.encola > 0) { caja(x + 5, y - alto - 6, 9, 7, TINTA); caja(x + 6, y - alto - 5, 7, 5, '#7de3f2'); caja(x + 7, y - alto - 4, 3, 1, TINTA); } else if (u.dormido > 0) txt(u.prendado > 0 ? '♥' : 'z', x + 9 + Math.sin(t * 5) * 2, y - alto - 2, u.prendado > 0 ? '#ff5fa8' : '#fff'); if (u.frio > 0) for (let i = 0; i < 3; i++) caja(x - 9 + i * 7, y - 3 - (t * 14 + i * 5) % 14, 2, 2, i % 2 ? '#ffffff' : '#7de3f2'); if (u.lento && t % .5 < .3) caja(x - 13, y - 14, 5, 4, '#e0a453');
     if (u.aburrido && u.dormido <= 0) txt('…', x + 10, y - alto - 4, '#fff'); if (u.malo > 0) { u.malo -= 1 / 60; caja(x - 7 + Math.sin(t * 9) * 4, y - alto - 3 - t * 20 % 6, 3, 3, '#9ccf4a'); caja(x + 5, y - 10 - t * 26 % 9, 3, 3, '#d6f08a'); }
     if (u.c.charla && u.dormido <= 0) { if (u.habla) { g.globalAlpha = .5; aro(x, y - 6, u.c.charla.radio, '#2fb5a5'); g.globalAlpha = 1; } const q = Math.floor(t * 3) % 2, bx = x + (q ? 14 : -14), by = y - alto - 13; caja(bx - 14, by, 28, 11, TINTA); caja(bx - 13, by + 1, 26, 9, '#fff8ea'); txt('bla', bx, by + 2, '#1f7a75', 8, 'center', null); }
@@ -391,6 +402,7 @@
       { k: ['canon'], t: 'Cañón de nieve', x: () => 'Dispara de lejos y deja helado al que pilla.', dur: 7, prepara: () => escenario(['canon', 'manza', 'sergio', 'david'], 10, [['pelayo', 46, 140], ['borja', 154, 100]]), cada: (T, D) => lanza(T, D, .2, 0, 78, 204) },
       { k: ['choco'], t: 'Máquina de chocolate', x: () => 'Da una taza cada poco. Ponla lejos del rival.', dur: 9, prepara: () => escenario(['choco', 'manza', 'sergio', 'david'], 6), cada: (T, D) => lanza(T, D, .2, 0, 100, 240) },
       { k: ['forfait'], t: 'Caseta del forfait', x: () => 'Los rivales se paran a hacer cola.', dur: 6.5, prepara: () => escenario(['forfait', 'manza', 'sergio', 'david'], 10, [['pelayo', 46, 158], ['borja', 38, 146], ['borja', 56, 144]]), cada: (T, D) => lanza(T, D, .2, 0, 46, 196) },
+      { k: ['iglu'], t: 'El iglú', x: () => 'Esconde y cura a dos. Salen de golpe si viene alguien.', dur: 9, prepara: () => { escenario(['iglu', 'manza', 'sergio', 'david'], 10, [['pelayo', 46, 96]]); for (const [k, x, y] of [['manza', 40, 236], ['tarugo', 54, 232]]) { const u = saca(0, k, x, y); u.nace = 0; u.vida *= .5; } }, cada: (T, D) => lanza(T, D, .1, 0, 46, 196) },
       { k: ['alud', 'camarero'], t: 'Alud y camarero', x: () => 'Van donde quieras. El camarero frena a todos.', dur: 8, prepara: () => escenario(['camarero', 'alud', 'manza', 'sergio'], 10, [['pelayo', 46, 126], ['borja', 40, 116], ['cayetana', 54, 112]]), cada: (T, D) => { lanza(T, D, .4, 0, 46, 160); lanza(T, D, 3, 1, 46, 172); } },
       { k: ['alcance'], t: 'Cuidado con el círculo', x: () => 'Dentro de él, el fuerte dispara. Entrad varios juntos.', dur: 6.5, sitio: 'abajo', prepara: () => { escenario(MAZOS[0].slice(0, 4), 3); for (const [k, x, y] of [['sergio', 46, 138], ['manza', 40, 162], ['david', 52, 176]]) saca(0, k, x, y).nace = 0; } },
       { k: ['fuerte', 'prisa'], t: 'Derriba su fuerte', x: () => 'Tienes tres minutos. En el último, chocolate doble.', dur: 6.5, sitio: 'abajo', prepara: () => { escenario(MAZOS[0].slice(0, 4), 3); e.tiempo = FINAL + 1.5; e.bandos[1].vida = 420; for (const [k, x, y] of [['sergio', 80, 62], ['manza', 118, 58], ['david', 100, 88]]) saca(0, k, x, y).nace = 0; }, cada: () => { if (e.bandos[1].vida < 60) e.bandos[1].vida = 60; } },

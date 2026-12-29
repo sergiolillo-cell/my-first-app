@@ -1,3 +1,5 @@
+// Lo que se usa de three.js en la guerra de bolas. Para volver a generar js/three-juego.js, en una carpeta aparte:
+//   npm i three@0.188.0 esbuild && npx esbuild three-juego.js --bundle --minify --legal-comments=inline --outfile=js/three-juego.js
 import { Scene, WebGLRenderer, PMREMGenerator, HemisphereLight, DirectionalLight, OrthographicCamera, PerspectiveCamera, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, PCFShadowMap, NeutralToneMapping, Color, Vector2, Vector3, Matrix4, Quaternion, Euler, BufferAttribute, SphereGeometry, CapsuleGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, CylinderGeometry, LatheGeometry, SplineCurve, BoxGeometry, ConeGeometry, PlaneGeometry, CircleGeometry, RingGeometry, DodecahedronGeometry, DoubleSide } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
