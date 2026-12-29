@@ -45,6 +45,9 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Ritmo pausado (decisión de Sergio): personajes y fuertes pequeños, poco alcance de los fuertes y paso lento. Los fuertes aguantan más (`FUERTE.vida`) para que las partidas no se acorten. En pixel, los muñecos del campo se reducen con `ESCALA`.
 - El equilibrio se mide con `BOLAS.simula()` y mazos al azar: al tocar o añadir una carta, repetir la simulación.
 - Tres medallas (`MEDALLAS`): ganar, acabar con el fuerte al 60 % y derribar el del rival.
+- **Duelo** entre dos móviles (`js/duelo.js`): se crea una partida y se manda un enlace (`?duelo=12345`) o el código. Los dos eligen ocho entre las mismas cartas (decisión de Sergio). Va por Supabase Realtime, canal público, sin librería. En `SERVIDOR` van la dirección y la clave **pública** (`sb_publishable_`); nunca una secreta, porque el repositorio es público.
+- En un duelo manda un solo móvil (`e.duo.manda`): lleva la batalla y envía una foto (`saca_foto`) cinco veces por segundo. El otro la ve girada (`recibe`, `calca`) y repite las reglas entre foto y foto (`espejo()`), sin decidir vidas, bajas ni ganador. Si el que manda falta 20 s, el otro toma el mando (sube `epoca`) y el ordenador juega por el ausente hasta que vuelva.
+- Un dato nuevo en una tropa que cambie cómo se mueve o se ve tiene que ir en `plana()` y en `calca()`. Si cambian reglas, cartas o mensajes, subir `VERSION` en `duelo.js`. El duelo no da récord ni medallas.
 - Va en 3D o en pixel, como el resto del juego.
 
 ## Misión final: ¡Abajo los bulos! (disparos por oleadas y jefe final)
@@ -94,6 +97,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - `js/musica.js`: canción y efectos. En iPhone el audio puede quedarse mudo al volver de segundo plano: por eso se cierra al salir y se crea otro con el primer toque.
 - `js/nucleo.js`: pantalla, texto, botones, controles, pausa y bucle comunes. Cada escena se registra en `ESCENAS`.
 - `js/mision-bus.js`, `js/mision-hotel.js`, `js/mision-esqui.js`, `js/mision-bolas.js` y `js/mision-bulos.js`: las misiones. La dificultad está al principio de cada una.
+- `js/duelo.js`: conexión, sala y pantallas del duelo entre dos móviles.
 - `js/guia.js`: reproductor de las guías.
 - `js/taller-3d.js`, `js/*-3d.js`, `js/estilo-dibujo.js`, `js/menu-dibujo.js`: el estilo 3D (ver «Dos estilos»).
 - `js/menu.js`: portada y selección de misiones; arranca el juego.

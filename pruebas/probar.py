@@ -180,6 +180,24 @@ with sync_playwright() as p:
     for y0, y1, llega in [(560, 200, 'ESCENAS.menu.desplazado>30'), (300, 316, 'true'), (250, 640, 'ESCENAS.menu.desplazado<1')]:
         arrastra(y0, y1); ok = pg3.evaluate(f'[escena===ESCENAS.menu,{llega}]'); print('menú, arrastrar', y0, y1, ok); assert all(ok)
     z = pg3.evaluate('(()=>{const z=zonas.filter(z=>z.h===88)[1];return [(z.x+z.w/2)*escala,(z.y+z.h/2)*escala]})()'); pg3.touchscreen.tap(*z); pg3.wait_for_timeout(300); ok = pg3.evaluate('escena===ESCENAS.hotel'); print('menú, tocar abre la misión:', ok); assert ok
+    # Duelo entre dos móviles: dos páginas unidas por un canal local que imita al servicio, sin salir a internet
+    FALSO = """(id)=>{localStorage.setItem('bus.duelo.id',id);localStorage.setItem('bus.duelo.quien',id==='a1'?'manza':'alberto');window.SERVIDOR_PRUEBA={url:'ws://prueba',clave:'x'};
+      window.WebSocket=class{constructor(){this.c=new BroadcastChannel('nieve');this.c.onmessage=m=>{const d=JSON.parse(m.data);if(this.t===d.topic&&this.onmessage)this.onmessage(m)};setTimeout(()=>this.onopen&&this.onopen(),5)}
+        send(x){const d=JSON.parse(x);if(d.event==='broadcast')return void this.c.postMessage(x);if(d.event==='phx_join')this.t=d.topic;setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({event:'phx_reply',topic:d.topic,payload:{status:'ok'}})}),5)}close(){this.c.close()}}}"""
+    ctx = nav.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); da, db = ctx.new_page(), ctx.new_page()
+    for h, q in ((da, 'a1'), (db, 'b2')): h.on('pageerror', lambda x: errores.append(str(x))); h.add_init_script(f"({FALSO})('{q}')"); h.goto(url + '?prueba&duelo=12345'); h.wait_for_function('window.LISTO')
+    for h in (da, db): h.wait_for_function('DUELO.sala&&DUELO.sala.amigo')
+    for h in (db, da): h.evaluate("()=>{pinta();zonas.find(z=>z.principal).accion()}")
+    da.wait_for_function('BOLAS.partida.viva'); da.evaluate('avanza(.1)'); db.wait_for_function('BOLAS.partida.viva')
+    GIRO = "()=>{const e=BOLAS.e;return e.tropas.map(u=>[u.id,u.k,u.l,Math.round(u.x),Math.round(u.y)])}"
+    da.evaluate("()=>{BOLAS.e.bandos.forEach(b=>b.choco=10);avanza(.3)}"); db.wait_for_function('BOLAS.e.bandos[0].choco>9'); ks = db.evaluate("()=>{const m=BOLAS.e.bandos[0].cola,i=m.findIndex(k=>!BOLAS.CARTAS[k].hechizo),k=m[i];return [k,BOLAS.pone(i,60,220),BOLAS.e.duo.pend.length]}")
+    da.wait_for_function('BOLAS.e.duo.cartas.length'); da.evaluate('avanza(.3)'); db.wait_for_function('!BOLAS.e.duo.pend.length'); x, y = da.evaluate(GIRO), db.evaluate(GIRO); print('duelo, carta del otro:', ks, x, y); assert ks[1:] == [True, 1] and len(x) == len(y) == 1 and x[0][:3] == [y[0][0], ks[0], 1] and y[0][2] == 0 and abs(200 - x[0][3] - y[0][3]) < 12 and abs(300 - x[0][4] - y[0][4]) < 12
+    db.evaluate("BOLAS.acaba(true)"); assert db.evaluate("BOLAS.estado") == 'juego'      # solo decide el que manda
+    da.evaluate("BOLAS.acaba(true)"); db.wait_for_function("BOLAS.estado==='derrota'"); m = [h.evaluate('DUELO.sala.m') for h in (da, db)]; print('duelo, marcador:', m); assert m == [[1, 0], [0, 1]]
+    mal = db.evaluate("()=>{const P=BOLAS.partida;return [null,{},{p:1,ep:1,s:1,a:0,i:1,id:1,b:[],u:[],f:[]}].map(x=>!P.valida(x)).concat(!P.entiende(['x']))}"); assert mal == [True] * 4
+    for h in (da, db): h.evaluate("()=>{avanza(3);pinta();zonas.find(z=>z.principal).accion()}")
+    da.wait_for_function('BOLAS.partida.viva&&BOLAS.e.duo.n===2'); da.evaluate('avanza(.1)'); db.wait_for_function('BOLAS.partida.viva&&BOLAS.e.duo.n===2')
+    db.evaluate('DUELO.sal()'); da.wait_for_function('DUELO.ausente()'); da.evaluate('avanza(.2)'); assert da.evaluate('BOLAS.e.rival') is True; ctx.close()
     # Guerra de bolas con el dedo: arrastrar una carta la pone, soltarla en la mano la devuelve y en campo rival cae en la mitad propia
     pg3.evaluate("()=>{BOLAS.ronda(0);BOLAS.e.rival=false;BOLAS.e.bandos[0].choco=10}"); pg3.wait_for_timeout(200)
     def carta(i, x, y):

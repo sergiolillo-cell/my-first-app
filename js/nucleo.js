@@ -144,7 +144,7 @@ function pintaBotones() {
   $('pausa').innerHTML = svg(pausado ? 'M4 2h2v1h2v1h2v1h1v4h-1v1h-2v1h-2v1h-2z' : 'M3 2h3v10h-3zM8 2h3v10h-3z');
   $('pausa').setAttribute('aria-label', pausado ? 'Seguir' : 'Pausa');
 }
-function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; if (si) Musica.esqui(0, 0); pintaBotones(); }
+function pausa(si) { if (!escena || si && !(escena.jugando && escena.jugando())) return; pausado = si; if (si) Musica.esqui(0, 0); pintaBotones(); DUELO.avisa(); }
 // Al tocar el altavoz se dice en pantalla cómo está el sonido y suena una prueba. Si el móvil lo bloquea, se ve el motivo.
 let rotulo = null;
 function avisaSonido() {
@@ -206,7 +206,7 @@ function paso(dt) { if (!pausado && !(bonito() && escena.tres && !D3.pintor(esce
 function pinta() {
   ajustaLienzo(); zonas = []; escena.pinta();
   if (presion && !bonito()) { const z = zonaEn(presion.x, presion.y); if (z) { g.globalAlpha = .22; caja(z.x, z.y, z.w, z.h, '#fff'); g.globalAlpha = 1; } }
-  if (pausado) cartel('Pausa', '', [], [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
+  if (pausado) cartel('Pausa', '', [], escena.enPausa && escena.enPausa() || [['Seguir', () => pausa(false)], ['Guía', () => abreGuia(Object.keys(ESCENAS).find(k => ESCENAS[k] === escena), true)], ['Misiones', () => ve('menu')]]);
   pintaRotulo();
   $('pausa').hidden = !(escena.jugando && escena.jugando());
 }
@@ -218,7 +218,7 @@ function bucle(ahora) {
   pinta(); requestAnimationFrame(bucle);
 }
 function arrancaJuego() {
-  const va = () => { mide(); ve('menu'); if (/[?&]prueba/.test(location.search)) pinta(); else requestAnimationFrame(a => { antes = a; bucle(a); }); window.LISTO = true; };
+  const va = () => { mide(); if (!DUELO.abre()) ve('menu'); if (/[?&]prueba/.test(location.search)) pinta(); else requestAnimationFrame(a => { antes = a; bucle(a); }); window.LISTO = true; };
   Musica.silencia(silencio);
   Promise.all([document.fonts.load('8px Pixel', '¡Áñ'), document.fonts.load('8px Redonda', '¡Áñ')]).then(va, va);
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} }
