@@ -21,7 +21,7 @@
     { q: 'sergio', titulo: 'Cañón de ronquidos', texto: '«Zzz… ¿eh? ¿Qué?» Con la barra llena, toca y barre el cielo.' },
     { q: 'fran', titulo: 'Escudo intolerante', texto: '«Ni gluten ni bulos». Para un golpe y se recarga solo.' }
   ];
-  const JEFE = { vida: 440, expuesto: 5, premio: 3000 };
+  const JEFE = { vida: 390, expuesto: 5, premio: 3000, talla: .6, cartel: 44 };                 // talla: tamaño del Señor Bulo; cartel: lo que cuelga por debajo de él lo que grita
   // Lo que grita el jefe es su escudo: hay que desmontarlo a tiros
   const BULOS = [
     { grito: '¡NOS FUMIGAN!', dato: 'Es vapor de agua helado', ataque: 'estelas' },
@@ -55,7 +55,7 @@
     if (!seguir && !sector) dice(DAVID[0]);
   }
   // Los avisos salen arriba: la zona del coche se deja libre para ver y para el dedo
-  const letrero = (texto, c, x = W / 2, y = L.techo + (e.jefe ? 26 : 24)) => { for (const o of e.textos) if (Math.abs(o.y - o.t * 18 - y) < 11) o.y -= 11; e.textos.push({ texto, c, x, y, t: 0 }); };
+  const letrero = (texto, c, x = W / 2, y = L.techo + (e.jefe ? 128 : 24)) => { for (const o of e.textos) if (Math.abs(o.y - o.t * 18 - y) < 11) o.y -= 11; e.textos.push({ texto, c, x, y, t: 0 }); };
   const dice = (texto, quien = 'david') => { e.bocadillo = { quien, texto, ancho: 130, t: 1.1 + texto.length * .045 }; };
   const chispas = (n, x, y, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 20 + Math.random() * 90; e.trozos.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: .25 + Math.random() * .35, c: Array.isArray(c) ? alAzar(c) : c }); } };
   const fuerza = () => 1 + vuelta * .18;
@@ -96,7 +96,7 @@
   function paso(dt) {
     tEstado += dt; e.temblor = Math.max(0, e.temblor - dt); for (const x of e.textos) x.t += dt; e.textos = e.textos.filter(x => x.t < 1.1);
     for (const p of e.trozos) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; p.vida -= dt; } e.trozos = e.trozos.filter(p => p.vida > 0); if (e.bocadillo && (e.bocadillo.t -= dt) <= 0) e.bocadillo = null;
-    if (estado !== 'juego') { if (estado === 'victoria' && e.jefe) { e.jefe.t += dt; if (tEstado < 1.8 && Math.random() < .25) { chispas(10, W / 2 + Math.random() * 110 - 55, L.techo + 30 + Math.random() * 80, ['#ffc23d', '#ff5f6e', '#fff', '#5b8fe0']); Musica.revienta(2); } } return; }
+    if (estado !== 'juego') { if (estado === 'victoria' && e.jefe) { e.jefe.t += dt; if (tEstado < 1.8 && Math.random() < .25) { chispas(10, W / 2 + Math.random() * 110 - 55, L.techo + 20 + Math.random() * 55, ['#ffc23d', '#ff5f6e', '#fff', '#5b8fe0']); Musica.revienta(2); } } return; }
     // coche
     if (e.dedo) e.dedo.t += dt; const dir = teclas.has('ArrowRight') - teclas.has('ArrowLeft'); let vx = 0; if (dir) { vx = dir * 190; e.movido = true; } else if (e.dedo) vx = Math.max(-330, Math.min(330, (Math.max(L.izq, Math.min(L.der, e.dedo.ex + (e.dedo.x - e.dedo.x0) * 1.5)) - e.x) * 14));
     e.vx += (vx - e.vx) * Math.min(1, dt * 18); e.x = Math.max(L.izq, Math.min(L.der, e.x + e.vx * dt)); e.inmune = Math.max(0, e.inmune - dt); e.dosis = Math.max(0, e.dosis - dt); e.cartel = Math.max(0, e.cartel - dt);
@@ -121,7 +121,7 @@
       if (o) { const d = Math.hypot(o.x - m.x, o.y - m.y) || 1; m.vx += ((o.x - m.x) / d * v - m.vx) * Math.min(1, dt * 9); m.vy += ((o.y - m.y) / d * v - m.vy) * Math.min(1, dt * 9); } else m.vy = -v; m.x += m.vx * dt; m.y += m.vy * dt; if (Math.random() < .4) e.trozos.push({ x: m.x, y: m.y + 4, vx: 0, vy: 20, vida: .25, c: '#ffb36b' });
       for (const x of e.enemigos) if (!m.fin && !x.muerto && Math.hypot(x.x - m.x, x.y - m.y) < 13) { m.fin = 1; hiere(x, MISIL.dano); chispas(6, m.x, m.y, ['#ffc23d', '#ff8a3c']); } if (!m.fin && j) tocaJefe(m, MISIL.dano);
     } e.misiles = e.misiles.filter(m => !m.fin && m.t < 7 && m.y > L.techo - 14);
-    for (const o of e.ondas) { o.y -= ONDA.vel * dt; for (const x of e.enemigos) if (!x.muerto && !o.dados.has(x) && x.entra <= 0 && Math.abs(x.y - o.y) < 14) { o.dados.add(x); hiere(x, ONDA.dano); } for (const m of e.malas) if (m.y > o.y - 8) m.fin = 1; for (const n of e.nubes) if (n.y > o.y - 8) n.fin = 1; if (j && !o.dados.has(j) && o.y < j.y + 50) { o.dados.add(j); tocaJefe({ x: j.x, y: j.y + (j.escudo > 0 ? 66 : 0) }, 22); } } e.ondas = e.ondas.filter(o => o.y > L.techo - 20);
+    for (const o of e.ondas) { o.y -= ONDA.vel * dt; for (const x of e.enemigos) if (!x.muerto && !o.dados.has(x) && x.entra <= 0 && Math.abs(x.y - o.y) < 14) { o.dados.add(x); hiere(x, ONDA.dano); } for (const m of e.malas) if (m.y > o.y - 8) m.fin = 1; for (const n of e.nubes) if (n.y > o.y - 8) n.fin = 1; if (j && !o.dados.has(j) && o.y < j.y + 34) { o.dados.add(j); tocaJefe({ x: j.x, y: j.y + (j.escudo > 0 ? JEFE.cartel : 0) }, 22); } } e.ondas = e.ondas.filter(o => o.y > L.techo - 20);
     e.enemigos = e.enemigos.filter(x => !x.muerto);
   }
   function pasoFormacion(dt) {
@@ -152,26 +152,26 @@
 
   // ---------- Jefe final: el Señor Bulo ----------
   function sacaJefe() { limpia(); e.enemigos = []; const v = Math.round(JEFE.vida * fuerza()); e.jefe = { vida: v, max: v, fase: 'entra', t: 0, n: 0, escudo: 0, x: W / 2, y: L.techo - 80, golpe: 0, cae: 1, alza: 0, orden: orden() }; e.sector = SECTORES.length; e.nivel = 4; e.escudo = 1; e.carga = 100; Musica.modo('bulosjefe'); Musica.berrido(); e.temblor = .5; }
-  const altura = () => L.techo + (W > H ? 48 : 66);
+  const altura = () => L.techo + (W > H ? 40 : 45);
   function grita(j) { const b = j.orden[j.n % j.orden.length]; j.fase = 'grita'; j.t = 0; j.bulo = b; j.escudo = j.tope = Math.round(AGUANTE(j.n) * fuerza()); j.cae = 1; j.n++; e.temblor = .3; Musica.berrido(); }
   function tocaJefe(b, n) {
     const j = e.jefe; if (!j || j.fase === 'entra') return; const w = Math.min(92, W / 2 - 14);
-    if (j.escudo > 0) { if (Math.abs(b.y - (j.y + 66)) > 17 || Math.abs(b.x - j.x) > w) return; b.fin = 1; j.escudo -= n; j.raja = .08; if (e.nivel >= 3) sube(n * .5); if (Math.random() < .3) chispas(1, b.x, b.y, '#fff8ea'); if (j.escudo > 0) return;
-      j.escudo = 0; j.fase = 'expuesto'; j.t = 0; limpia(); puntos += 500; e.temblor = .3; Musica.desmonta(); chispas(34, j.x, j.y + 62, ['#fff8ea', '#e2364f', '#ffc23d']); dice(alAzar(EXCUSAS), 'jefe'); e.cosas.push({ k: j.n % 2 ? 'pila' : 'dosis', x: j.x, y: j.y + 60 }); return; }
-    if (Math.abs(b.x - j.x) > 52 || Math.abs(b.y - j.y) > 48) return; b.fin = 1; j.vida -= n; j.golpe = .07; puntos += 5 * n; if (Math.random() < .12) Musica.revienta(1); if (j.vida <= 0) { j.vida = 0; acaba('victoria'); }
+    if (j.escudo > 0) { if (Math.abs(b.y - (j.y + JEFE.cartel)) > 17 || Math.abs(b.x - j.x) > w) return; b.fin = 1; j.escudo -= n; j.raja = .08; if (e.nivel >= 3) sube(n * .5); if (Math.random() < .3) chispas(1, b.x, b.y, '#fff8ea'); if (j.escudo > 0) return;
+      j.escudo = 0; j.fase = 'expuesto'; j.t = 0; limpia(); puntos += 500; e.temblor = .3; Musica.desmonta(); chispas(34, j.x, j.y + JEFE.cartel - 4, ['#fff8ea', '#e2364f', '#ffc23d']); dice(alAzar(EXCUSAS), 'jefe'); e.cosas.push({ k: j.n % 2 ? 'pila' : 'dosis', x: j.x, y: j.y + 40 }); return; }
+    if (Math.abs(b.x - j.x) > 44 || Math.abs(b.y - j.y) > 32) return; b.fin = 1; j.vida -= n; j.golpe = .07; puntos += 5 * n; if (Math.random() < .12) Musica.revienta(1); if (j.vida <= 0) { j.vida = 0; acaba('victoria'); }
   }
   function pasoJefe(dt) {
     const j = e.jefe; j.t += dt; j.golpe = Math.max(0, j.golpe - dt); j.raja = Math.max(0, (j.raja || 0) - dt); j.alza = Math.max(0, j.alza - dt); const amp = Math.max(8, Math.min(60, W / 2 - 92));
     if (j.fase === 'entra') { j.y += (altura() - j.y) * Math.min(1, dt * 1.8); if (j.t > 2.6) grita(j); return; }
     j.y = altura() + Math.sin(t * 2) * 3; j.x = W / 2 + Math.sin(t * .8) * amp; if (j.fase === 'expuesto') { if (j.t > JEFE.expuesto) grita(j); return; }
     if ((j.cae -= dt) > 0) return; const furia = 1 - .35 * (1 - j.vida / j.max) - vuelta * .06, a = j.bulo.ataque; j.alza = .5;
-    if (a === 'estelas') { j.cae = 2.3 * furia; const s = Math.random() < .5 ? 1 : -1; e.rayos.push({ k: 'avion', x: s > 0 ? -20 : W + 20, y: j.y + 92, v: s * 150, t: 0, cae: 12, hueco: 34 + Math.random() * (W - 68) }); Musica.misil(); }
-    else if (a === 'chips') { j.cae = .55 * furia; const s = Math.random() < .5 ? -1 : 1; e.malas.push({ k: 'chip', x: j.x + s * 60, y: j.y - 20, vx: s * 30, vy: 10 }); Musica.picado(); }
+    if (a === 'estelas') { j.cae = 2.3 * furia; const s = Math.random() < .5 ? 1 : -1; e.rayos.push({ k: 'avion', x: s > 0 ? -20 : W + 20, y: j.y + 72, v: s * 150, t: 0, cae: 12, hueco: 34 + Math.random() * (W - 68) }); Musica.misil(); }
+    else if (a === 'chips') { j.cae = .55 * furia; const s = Math.random() < .5 ? -1 : 1; e.malas.push({ k: 'chip', x: j.x + s * 38, y: j.y - 12, vx: s * 30, vy: 10 }); Musica.picado(); }
     else if (a === 'calor') { j.cae = 1.5 * furia; const w = 40; e.rayos.push({ k: 'calor', x: e.x, w, t: 0 }); if (W > 150) e.rayos.push({ k: 'calor', x: (e.x + W * (.35 + Math.random() * .3)) % W, w, t: 0 }); }
     else if (a === 'gps') { // dos repetidores a los lados que disparan por turnos
-      j.cae = .85 * furia; if (!e.rayos.some(r => r.k === 'repe')) for (const s of [0, 1]) e.rayos.push({ k: 'repe', s, x: s ? W - 15 : 15, y: j.y + 100, t: 0 }); const s = j.turno = 1 - (j.turno || 0), x = s ? W - 15 : 15, y = j.y + 92, q = Math.atan2(L.yo - 16 - y, e.x - x), v = 112 + vuelta * 10; e.malas.push({ k: 'anillo', x, y, vx: Math.cos(q) * v, vy: Math.sin(q) * v }); Musica.picado(); }
-    else if (a === 'grial') { j.cae = 1.05 * furia; const s = Math.random() < .5 ? -1 : 1; e.malas.push({ k: 'copa', x: j.x + s * 40, y: j.y + 80, vx: s * (55 + Math.random() * 45), vy: 84 + vuelta * 8 }); Musica.rebota(); }
-    else if (a === 'astral') { j.cae = 1.9 * furia; const hueco = 30 + Math.random() * (W - 60), n = Math.floor(W / 30); for (let i = 0; i <= n; i++) { const x = 8 + i * (W - 16) / n; if (Math.abs(x - hueco) > 31) e.malas.push({ k: 'astro', x, x0: x, y: j.y + 84 + Math.sin(i * 1.7) * 13, vx: 0, vy: 72 + vuelta * 8, une: 0 }); } Musica.sonrisa(); }
+      j.cae = .85 * furia; if (!e.rayos.some(r => r.k === 'repe')) for (const s of [0, 1]) e.rayos.push({ k: 'repe', s, x: s ? W - 15 : 15, y: j.y + 78, t: 0 }); const s = j.turno = 1 - (j.turno || 0), x = s ? W - 15 : 15, y = j.y + 70, q = Math.atan2(L.yo - 16 - y, e.x - x), v = 112 + vuelta * 10; e.malas.push({ k: 'anillo', x, y, vx: Math.cos(q) * v, vy: Math.sin(q) * v }); Musica.picado(); }
+    else if (a === 'grial') { j.cae = 1.05 * furia; const s = Math.random() < .5 ? -1 : 1; e.malas.push({ k: 'copa', x: j.x + s * 30, y: j.y + 58, vx: s * (55 + Math.random() * 45), vy: 84 + vuelta * 8 }); Musica.rebota(); }
+    else if (a === 'astral') { j.cae = 1.9 * furia; const hueco = 30 + Math.random() * (W - 60), n = Math.floor(W / 30); for (let i = 0; i <= n; i++) { const x = 8 + i * (W - 16) / n; if (Math.abs(x - hueco) > 31) e.malas.push({ k: 'astro', x, x0: x, y: j.y + 66 + Math.sin(i * 1.7) * 13, vx: 0, vy: 72 + vuelta * 8, une: 0 }); } Musica.sonrisa(); }
     else { j.cae = 1.3 * furia; e.rayos.push({ k: 'puno', x: Math.max(24, Math.min(W - 24, e.x + e.vx * .15)), w: 34, t: 0 }); }
   }
   function acaba(s) {
@@ -218,7 +218,7 @@
       if (boca === 'grita') { r(66, 46, 25, 11, TINTA); r(68, 46, 21, 3, '#fff'); r(70, 53, 17, 3, '#d9534f'); } else if (boca === 'tocado') { r(68, 49, 21, 5, TINTA); for (let i = 0; i < 5; i++) r(69 + i * 4, 49, 3, 5, '#fff'); r(63, 33, 10, 4, piel); r(84, 33, 10, 4, piel); for (const x of [63, 86]) { r(x, 33, 2, 1, TINTA); r(x + 2, 34, 3, 1, TINTA); r(x + 5, 35, 3, 1, TINTA); r(x, 37, 2, 1, TINTA); r(x + 2, 36, 3, 1, TINTA); } } else { r(68, 49, 21, 2, TINTA); r(67, 51, 2, 2, TINTA); r(88, 51, 2, 2, TINTA); }
     }));
   }
-  const SENOR = { quieto: bulo('serio', 0), grita: bulo('grita', 0), alza: bulo('grita', 1), tocado: bulo('tocado', 0) }; SENOR.blanco = blanco(SENOR.tocado);
+  const SENOR = { quieto: bulo('serio', 0), grita: bulo('grita', 0), alza: bulo('grita', 1), tocado: bulo('tocado', 0) }; SENOR.blanco = blanco(SENOR.tocado); for (const k in SENOR) SENOR[k] = reducida(SENOR[k], JEFE.talla);
   const PUNO = recorta(lienzo(38, 60, r => { r(8, 0, 22, 30, '#f6f7fb'); r(8, 0, 4, 30, '#c9cfe0'); r(6, 26, 26, 5, '#c9cfe0'); ov(r, 19, 44, 18, 14, '#b97a58'); ov(r, 19, 43, 17, 13, '#e0a37c'); for (let i = 0; i < 3; i++) r(10 + i * 8, 46, 2, 10, '#b97a58'); r(6, 38, 18, 4, '#f4c39f'); }));
   const COPA = recorta(lienzo(18, 18, r => { r(3, 0, 12, 2, '#fff3b0'); r(3, 2, 12, 6, '#ffc23d'); r(4, 8, 10, 2, '#ffc23d'); r(6, 10, 6, 1, '#d9901f'); r(8, 11, 2, 4, '#d9901f'); r(4, 15, 10, 2, '#ffc23d'); r(0, 2, 3, 1, '#d9901f'); r(0, 2, 1, 5, '#d9901f'); r(0, 6, 4, 1, '#d9901f'); r(15, 2, 3, 1, '#d9901f'); r(17, 2, 1, 5, '#d9901f'); r(14, 6, 4, 1, '#d9901f'); r(5, 3, 2, 4, '#fff3b0'); r(8, 4, 3, 3, '#e2364f'); }));
   const PILA_IMG = recorta(lienzo(14, 18, r => { r(4, 0, 6, 3, '#dfe7f5'); r(1, 3, 12, 15, '#1f9a62'); r(2, 4, 3, 12, '#7dffcf'); r(7, 6, 3, 3, '#ffe06b'); r(5, 9, 5, 2, '#ffe06b'); r(6, 11, 2, 4, '#ffe06b'); })), DOSIS_IMG = recorta(lienzo(12, 24, r => { r(5, 0, 2, 6, '#dfe7f5'); r(2, 6, 8, 12, '#eef4ff'); r(3, 9, 6, 8, '#4fd0e6'); r(3, 9, 2, 8, '#c9f4ff'); r(1, 18, 10, 2, '#5b6480'); r(5, 20, 2, 3, '#5b6480'); r(2, 22, 8, 2, '#5b6480'); }));
@@ -245,9 +245,9 @@
   function dibujaJefe() {
     const j = e.jefe; if (estado === 'victoria') { if (tEstado > 2) return; const k = 1 - Math.max(0, tEstado - .6) / 1.4, w = SENOR.tocado.width * k, h = SENOR.tocado.height * k; g.save(); g.translate(Math.floor(j.x), Math.floor(j.y + (1 - k) * -40)); g.rotate(Math.max(0, tEstado - .6) * 5); g.drawImage(tEstado % .3 < .06 ? SENOR.blanco : SENOR.tocado, -w / 2, -h / 2, w, h); g.restore(); return; }
     const img = j.golpe > 0 && t % .3 < .05 ? SENOR.blanco : j.fase === 'expuesto' ? SENOR.tocado : j.alza > 0 ? SENOR.alza : j.fase === 'grita' && t % .4 < .2 ? SENOR.grita : j.fase === 'grita' ? SENOR.quieto : SENOR.alza; pon(img, j.x, j.y);
-    if (j.fase === 'expuesto') for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; caja(j.x + Math.cos(a) * 34 - 2, j.y - 54 + Math.sin(a) * 7, 4, 4, '#ffe06b'); }
+    if (j.fase === 'expuesto') for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; caja(j.x + Math.cos(a) * 24 - 2, j.y - 33 + Math.sin(a) * 5, 4, 4, '#ffe06b'); }
     if (j.escudo > 0) { // el bulo, en bocadillo blindado que se va agrietando
-      const w = Math.min(92, W / 2 - 14), y = j.y + 66, l = renglones(j.bulo.grito, w * 2 - 8), h = l.length > 1 ? 32 : 26, s = j.raja > 0 ? Math.round(Math.random() * 2 - 1) : 0, roto = 1 - j.escudo / j.tope, x = Math.floor(j.x) + s; for (let i = 0; i < 9; i++) caja(x - 4 + i * .5, y - h / 2 - 9 + i, 9 - i * .3, 1, i > 1 ? '#fff8ea' : TINTA);
+      const w = Math.min(92, W / 2 - 14), y = j.y + JEFE.cartel, l = renglones(j.bulo.grito, w * 2 - 8), h = l.length > 1 ? 32 : 26, s = j.raja > 0 ? Math.round(Math.random() * 2 - 1) : 0, roto = 1 - j.escudo / j.tope, x = Math.floor(j.x) + s; for (let i = 0; i < 9; i++) caja(x - 4 + i * .5, y - h / 2 - 9 + i, 9 - i * .3, 1, i > 1 ? '#fff8ea' : TINTA);
       caja(x - w - 1, y - h / 2, w * 2 + 2, h, TINTA); caja(x - w, y - h / 2 - 1, w * 2, h + 2, TINTA); caja(x - w + 1, y - h / 2 + 1, w * 2 - 2, h - 2, j.raja > .04 ? '#ffd9a8' : '#fff8ea'); l.forEach((q, i) => txt(q, x, y - h / 2 + (l.length > 1 ? 5 : 6) + i * 10, '#c01f3a', 8, 'center', null)); caja(x - w + 6, y + h / 2 - 6, (w * 2 - 12), 3, '#d9ccee'); caja(x - w + 6, y + h / 2 - 6, (w * 2 - 12) * (1 - roto), 3, '#e2364f');
       const n = Math.floor(roto * 7); for (let i = 0; i < n; i++) { const gx = x - w + 14 + (i * 53) % (w * 2 - 28), a = i % 2 ? -h / 2 : h / 2 - 12; for (let q = 0; q < 6; q++) caja(gx + (q % 2 ? 3 : 0) + q, y + a + q * 2, 2, 3, TINTA); }
     }
@@ -270,7 +270,7 @@
     txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 4) txt(`Racha ${e.racha}`, 10, y + 27, '#7dffcf', 8, 'left'); else if (e.nivel >= 3) txt(e.jefe ? demo ? 'Demo: jefe' : 'Jefe final' : `Sector ${Math.min(5, e.sector + 1)}/5`, 10, y + 27, '#ffe06b', 8, 'left');
     const j = e.jefe; if (j && estado === 'juego') { const a = W - 40; caja(19, arriba + 51, a + 2, 8, TINTA); caja(20, arriba + 52, a, 6, '#4a3a78'); caja(20, arriba + 52, a * j.vida / j.max, 6, j.golpe > 0 ? '#fff' : '#ff5fa8'); }
   }
-  D3.registra('bulos', { get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get demo() { return demo; }, MISIL, COLOR });
+  D3.registra('bulos', { get e() { return e; }, get L() { return L; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get demo() { return demo; }, MISIL, COLOR, JEFE });
   function pinta() { g.save(); if (!bonito()) pintaPixel(); else if (!D3.pinta('bulos')) return g.restore(); pintaTextos(); }
   function pintaPixel() {
     if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); fondo(); const j = e.jefe;
@@ -282,7 +282,7 @@
     for (const o of e.ondas) for (let i = 0; i < 4; i++) { const w = Math.min(W * .9, 46 + (L.yo - o.y) * 1.6), yy = o.y + i * 9; g.globalAlpha = 1 - i * .2; for (let k = 0; k < 24; k++) { const u = k / 23 * 2 - 1; caja(W / 2 + (o.x - W / 2) * Math.max(0, 1 - (L.yo - o.y) / 160) + u * w / 2, yy + u * u * 16, 8, 3, i % 2 ? '#fff' : '#c9b5ff'); } txt('Z', o.x + Math.sin(i * 2 + t * 6) * w * .3, yy, '#fff', 16); g.globalAlpha = 1; }
     if (estado === 'juego' && W < H) zonaDedo(); for (const m of e.malas) dibujaMala(m); dibujaCoche(); for (const p of e.trozos) caja(p.x, p.y, 2, 2, p.c); marcador();
     const b = e.bocadillo; if (b && estado !== 'hito') { if (b.quien === 'david') { if (!j) { // rótulo de una línea pegado al marcador, translúcido
-      const w = b.texto.length * 8 + 26, x = Math.floor((W - w) / 2), y = arriba + 49; g.globalAlpha = .82; caja(x, y, w, 15, TINTA); g.globalAlpha = 1; g.drawImage(PERSONAJES.david.cara, 0, 0, 30, 32, x + 3, y, 15, 15); txt(b.texto, x + 21, y + 4, '#fff4e0', 8, 'left', null); } } else if (j) globo({ ...b, ancho: 150 }, W / 2, estado === 'victoria' ? L.techo + 60 : j.y + 96); }
+      const w = b.texto.length * 8 + 26, x = Math.floor((W - w) / 2), y = arriba + 49; g.globalAlpha = .82; caja(x, y, w, 15, TINTA); g.globalAlpha = 1; g.drawImage(PERSONAJES.david.cara, 0, 0, 30, 32, x + 3, y, 15, 15); txt(b.texto, x + 21, y + 4, '#fff4e0', 8, 'left', null); } } else if (j) globo({ ...b, ancho: 150 }, W / 2, estado === 'victoria' ? L.techo + 60 : j.y + 74); }
   }
   // Avisos y carteles, comunes a los dos estilos
   function pintaTextos() {

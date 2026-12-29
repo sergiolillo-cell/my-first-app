@@ -47,6 +47,9 @@ function ajustaLienzo() {
 
 function ve(nombre, ...datos) { Musica.esqui(0, 0); pausado = false; zonas = []; escena = ESCENAS[nombre]; escena.entra(...datos); ajustaLienzo(); pintaBotones(); }
 
+// Copia reducida de un dibujo pixel, sin medias tintas en el borde
+function reducida(im, k) { const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; x.putImageData(d, 0, 0); return c; }
+
 // ---------- Dibujo común ----------
 function txt(s, x, y, c = '#fff4e0', tam = 8, al = 'center', sombra = TINTA) {
   if (bonito()) return DIBUJO.txt(s, x, y, c, tam, al, sombra);

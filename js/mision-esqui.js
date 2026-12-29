@@ -14,9 +14,11 @@
   const MEDALLAS = { trucos: 3, puntos: 500 };
   const CAIDA = .95, PUERTA = 100, GRAN_SALTO = 200;
   // Con gluten: g = cuánto sube el medidor. Sin gluten: g negativo, lo baja.
+  // r: lo cerca que hay que pasar para comérselo. Va con TALLA; con la verde se perdona un poco más
+  const TALLA = { comida: .7, resto: .85 };                                    // tamaño en la pista: la comida y lo demás (platos, muñecos, pinos, rampas, camarero y moto)
   const COMIDA = {
-    pan: { nombre: 'Barra de pan', g: 20, r: 11 }, croissant: { nombre: 'Cruasán', g: 16, r: 10 }, pizza: { nombre: 'Pizza', g: 24, r: 11 }, cerveza: { nombre: 'Cerveza', g: 18, r: 9 }, rosquilla: { nombre: 'Rosquilla rodante', g: 16, r: 9 }, picos: { nombre: 'Picos del camarero', g: 9, r: 8 },
-    manzana: { nombre: 'Manzana', g: -7, r: 12 }, tortilla: { nombre: 'Tortilla de patata', g: -11, r: 13 }, maiz: { nombre: 'Mazorca', g: -7, r: 12 }
+    pan: { nombre: 'Barra de pan', g: 20, r: 9 }, croissant: { nombre: 'Cruasán', g: 16, r: 8 }, pizza: { nombre: 'Pizza', g: 24, r: 8 }, cerveza: { nombre: 'Cerveza', g: 18, r: 7 }, rosquilla: { nombre: 'Rosquilla rodante', g: 16, r: 7 }, picos: { nombre: 'Picos del camarero', g: 9, r: 6 },
+    manzana: { nombre: 'Manzana', g: -7, r: 11 }, tortilla: { nombre: 'Tortilla de patata', g: -11, r: 12 }, maiz: { nombre: 'Mazorca', g: -7, r: 11 }
   };
   const MURO = 18, SALTO_CAMARERO = 300, INVITA = 12;                                                           // gluten de chocar con la barra gigante; puntos por saltar al camarero y gluten si te pilla
   const CON = Object.keys(COMIDA).filter(k => COMIDA[k].g > 0 && k !== 'picos' && k !== 'rosquilla'), SIN = Object.keys(COMIDA).filter(k => COMIDA[k].g < 0);
@@ -128,11 +130,11 @@
       if (o.hecho || o.d - e.d > 9 || o.d - e.d < -9) { if (o.k === 'puerta' && !o.hecho && o.d < e.d - 9) o.hecho = 1; continue; }
       const dx = Math.abs(o.x - e.x);
       if (o.k === 'puerta') { if (o.d > e.d) continue; o.hecho = 1; if (dx < o.hueco / 2 + 2) { o.bien = true; e.racha++; e.puertas++; const p = PUERTA * Math.min(5, e.racha); puntos += p; carga(TURBO.puerta); letrero(`+${p}`, '#1f6fd0', o.x); Musica.puertaBien(Math.min(8, e.racha)); if (e.alud) e.alud.lejos = Math.min(lejosAlud(), e.alud.lejos + ALUD.puerta); } else { e.racha = 0; letrero('¡Fuera!', '#e2364f'); Musica.falla(); } }
-      else if (o.k === 'rampa') { if (dx < 20 && e.z < 4 && !e.caido) { o.hecho = 1; e.z = 1; e.vz = SALTO * 1.35; e.rampa = true; e.truco = e.seguidos = 0; letrero('¡Desliza arriba!', '#c0288f', o.x, fy - 40); Musica.premio(); nieve(12); } }
+      else if (o.k === 'rampa') { if (dx < 18 && e.z < 4 && !e.caido) { o.hecho = 1; e.z = 1; e.vz = SALTO * 1.35; e.rampa = true; e.truco = e.seguidos = 0; letrero('¡Desliza arriba!', '#c0288f', o.x, fy - 40); Musica.premio(); nieve(12); } }
       else if (o.k === 'muro' && e.turbo > 0) { if (o.d <= e.d + 4) { arrasa(null, e.x, '#e0a453'); o.hecho = o.roto = 1; o.rx = e.x; } }
       else if (e.turbo > 0 && !(COMIDA[o.k] && COMIDA[o.k].g < 0)) { if (dx < 17) arrasa(o, o.x, o.k === 'pino' ? '#3f8a5a' : o.k === 'muneco' ? '#ffffff' : '#e0a453'); }
       else if (o.k === 'muro') { if (Math.abs(o.d - e.d) < 5 && e.z < LIBRA && e.inmune <= 0) { o.hecho = o.roto = 1; o.rx = e.x; traga(MURO, e.x); e.v *= .5; } else if (o.d < e.d - 6) { o.hecho = 1; carga(TURBO.muro); puntos += 100; letrero('+100', '#1f6fd0'); } }
-      else if (o.k === 'pino' || o.k === 'muneco') { if (dx < 9 && e.z < 26 && e.inmune <= 0) { o.hecho = 1; cae(o.k); } }
+      else if (o.k === 'pino' || o.k === 'muneco') { if (dx < 8 && e.z < 24 && e.inmune <= 0) { o.hecho = 1; cae(o.k); } }
       else if (dx < COMIDA[o.k].r + 1 && e.z < (COMIDA[o.k].g < 0 ? 40 : LIBRA)) { o.hecho = o.comido = 1; come(o.k, o.x); if (o.doble && COMIDA[o.k].g < 0) { carga(DUDA.carga); puntos += DUDA.puntos; letrero(`¡Buen ojo! +${DUDA.puntos}`, '#1f6fd0', o.x, fy - 46); } }
     }
     // el camarero despistado esquía por delante y va soltando picos
@@ -267,13 +269,13 @@
     }));
   }
   const cache = {}, fran = (giro, gesto, aire) => cache[giro + gesto + aire] || (cache[giro + gesto + aire] = esquiador(giro, gesto, aire));
-  const CAMARERO = recorta(lienzo(44, 60, (r, g) => {
+  let CAMARERO = recorta(lienzo(44, 60, (r, g) => {
     for (const k of [12, 24]) { r(k, 46, 4, 13, '#8a5230'); } r(12, 40, 7, 8, '#241a2e'); r(23, 40, 7, 8, '#241a2e'); r(10, 23, 22, 18, '#fff'); r(10, 23, 6, 18, '#241a2e'); r(26, 23, 6, 18, '#241a2e'); r(18, 23, 6, 3, '#e2364f'); r(10, 36, 22, 6, '#fff8ea');
     r(12, 5, 18, 18, '#d99a74'); r(12, 2, 18, 5, '#3a2a2a'); r(10, 6, 3, 6, '#3a2a2a'); r(15, 11, 3, 3, TINTA); r(23, 11, 3, 3, TINTA); r(14, 16, 14, 3, '#3a2a2a'); r(18, 19, 6, 2, '#fff'); r(32, 20, 4, 10, '#fff'); r(28, 17, 16, 2, '#cfd6e6'); r(30, 13, 5, 4, '#e0a453'); r(36, 12, 6, 5, '#e0a453');
   }));
 
   // La moto de nieve, de frente, con el camarero al manillar y el carrito detrás
-  const MOTO = contorno(lienzo(70, 92, (r, g) => {
+  let MOTO = contorno(lienzo(70, 92, (r, g) => {
     for (let i = 0; i < 10; i++) { r(5 + i * 6, 2, 6, 9, i % 2 ? '#fff' : '#e2364f'); r(6 + i * 6, 11, 4, 2, i % 2 ? '#fff' : '#e2364f'); } r(6, 13, 2, 26, '#c8851a'); r(62, 13, 2, 26, '#c8851a'); r(5, 30, 60, 4, '#d9a25a'); r(5, 34, 60, 20, '#8a5230'); r(8, 37, 54, 2, '#b06d3c'); r(8, 46, 54, 2, '#b06d3c');
     const pon = (k, x, y) => { g.save(); g.translate(x, y); D[k](r); g.restore(); }; pon('croissant', 7, 16); pon('pan', 34, 17); pon('rosquilla', 44, 12);
     g.save(); g.translate(13, 14); g.drawImage(CAMARERO, 0, 0, 44, 46, 0, 0, 44, 46); g.restore();
@@ -281,6 +283,7 @@
     for (const x of [6, 54]) { r(x + 3, 74, 4, 8, '#5b6480'); r(x, 80, 10, 9, '#ffc23d'); r(x + 1, 88, 8, 2, '#e2364f'); }
   }));
 
+  CAMARERO = reducida(CAMARERO, TALLA.resto); MOTO = reducida(MOTO, TALLA.resto);
   function ponEn(img, x, y) { g.drawImage(img, Math.floor(x - img.width / 2), Math.floor(y - img.height)); }
   function halo(x, y, w, malo) { const k = Math.round(Math.sin(t * 7) * 1.5), c = malo === 0 ? '#c3b2ff' : malo ? '#ff8d96' : '#86e0ac'; caja(x - w / 2 - k, y - 4, w + k * 2, 6, c); caja(x - w / 2 + 3 - k, y - 6, w - 6 + k * 2, 10, c); }
   function ladera(cam) {
@@ -290,17 +293,17 @@
     // sol y luz de la mañana según se avanza
     g.globalAlpha = .1; caja(0, 0, W, H, mezcla('#7a6cff', '#ffb24a', Math.min(1, e.d / e.largo))); g.globalAlpha = 1;
   }
-  const PINO_IMG = ARBOL;
+  const PINO_IMG = ARBOL, PINO_PISTA = reducida(ARBOL, TALLA.resto), PISTA = {}; for (const k in COSA) PISTA[k] = reducida(COSA[k], COMIDA[k] ? TALLA.comida : TALLA.resto);
   function bosque(cam) { for (let k = Math.floor(cam / 38) - 1; k * 38 - cam < H + 60; k++) { const y = k * 38 - cam, u = (k * 7919) % 13; for (let x = izq - 24; x > -20; x -= 26) ponEn(PINO_IMG, x - u, y + (x % 7)); for (let x = der + 24; x < W + 20; x += 26) ponEn(PINO_IMG, x + u, y + 17 + (x % 5)); } }
   
   function objeto(o, cam) {
     const y = fy + o.d - e.d;
     if (o.k === 'puerta') { const c = o.bien ? '#1f9a62' : Math.floor(o.d) % 2 ? '#e2364f' : '#2b62b8'; for (const s of [-1, 1]) { const x = o.x + s * o.hueco / 2; caja(x - 2, y - 27, 4, 30, TINTA); caja(x - 1, y - 26, 2, 28, '#fff'); const w = 13, bx = s < 0 ? x - w : x + 1, m = Math.round(Math.sin(t * 8 + o.d)); caja(bx - 1, y - 27 + m, w + 2, 12, TINTA); caja(bx, y - 26 + m, w, 10, c); caja(bx, y - 22 + m, w, 2, '#fff'); } return; }
     if (o.volado) return; if (o.k === 'muro') return barraGigante(o, y);
-    if (o.k === 'rampa') return ponEn(COSA.rampa, o.x, y + 8); if (o.k === 'pino') { caja(o.x - 12, y - 1, 24, 4, '#c3d0f2'); return ponEn(PINO_IMG, o.x, y + 3); } if (o.k === 'muneco') return ponEn(COSA.muneco, o.x, y + 3);
-    if (o.k === 'duda') { halo(o.x, y, 32, 0); return ponEn(COSA.duda, o.x, y + 2 - Math.round(Math.abs(Math.sin(t * 6 + o.d)) * 2)); }
-    if (o.comido) return; const c = COSA[o.k], malo = COMIDA[o.k].g > 0; halo(o.x, y, c.width + 2, malo);
-    if (o.k === 'rosquilla') { g.save(); g.translate(Math.floor(o.x), Math.floor(y - 11)); g.rotate(Math.round(o.x / 9) * Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); } else ponEn(c, o.x, y + 1 - (malo ? 0 : Math.round(Math.abs(Math.sin(t * 5 + o.d)) * 4)));
+    if (o.k === 'rampa') return ponEn(PISTA.rampa, o.x, y + 7); if (o.k === 'pino') { caja(o.x - 10, y - 1, 20, 4, '#c3d0f2'); return ponEn(PINO_PISTA, o.x, y + 3); } if (o.k === 'muneco') return ponEn(PISTA.muneco, o.x, y + 3);
+    if (o.k === 'duda') { halo(o.x, y, 27, 0); return ponEn(PISTA.duda, o.x, y + 2 - Math.round(Math.abs(Math.sin(t * 6 + o.d)) * 2)); }
+    if (o.comido) return; const c = PISTA[o.k], malo = COMIDA[o.k].g > 0; halo(o.x, y, c.width + 2, malo);
+    if (o.k === 'rosquilla') { g.save(); g.translate(Math.floor(o.x), Math.floor(y - 8)); g.rotate(Math.round(o.x / 7) * Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); } else ponEn(c, o.x, y + 1 - (malo ? 0 : Math.round(Math.abs(Math.sin(t * 5 + o.d)) * 4)));
     if (!malo) { const x = o.x + c.width / 2 - 2, yy = y - c.height - 3; caja(x - 1, yy - 1, 10, 9, TINTA); caja(x, yy, 8, 7, '#1f9a62'); caja(x + 1, yy + 3, 2, 2, '#fff'); caja(x + 3, yy + 4, 1, 2, '#fff'); caja(x + 4, yy + 2, 1, 3, '#fff'); caja(x + 5, yy + 1, 2, 2, '#fff'); }
   }
   // Flechas en la nieve que marcan dónde saltar; van en el suelo, debajo de todo
@@ -310,8 +313,8 @@
   // Una sola barra de pan que cruza la pista, con flechas en la nieve que marcan dónde saltar
   function barraGigante(o, y) {
     const a = izq - 10, b = der + 10, trozo = (x0, x1) => {
-      if (x1 - x0 < 8) return; caja(x0 + 3, y + 1, x1 - x0 - 2, 4, 'rgba(60,80,150,.3)'); caja(x0 + 2, y - 16, x1 - x0 - 4, 18, TINTA); caja(x0, y - 13, x1 - x0, 12, TINTA); caja(x0 + 3, y - 15, x1 - x0 - 6, 16, '#d9913f'); caja(x0 + 1, y - 12, x1 - x0 - 2, 10, '#d9913f'); caja(x0 + 4, y - 14, x1 - x0 - 8, 3, '#f3c27a'); caja(x0 + 3, y - 2, x1 - x0 - 6, 2, '#a5632a');
-      for (let x = x0 + 12; x < x1 - 12; x += 19) for (let i = 0; i < 5; i++) { caja(x + 5 - i, y - 12 + i * 2, 5, 2, '#ffe8ba'); caja(x + 4 - i, y - 11 + i * 2, 1, 2, '#a5632a'); }
+      if (x1 - x0 < 8) return; caja(x0 + 3, y + 1, x1 - x0 - 2, 4, 'rgba(60,80,150,.3)'); caja(x0 + 2, y - 12, x1 - x0 - 4, 14, TINTA); caja(x0, y - 10, x1 - x0, 9, TINTA); caja(x0 + 3, y - 11, x1 - x0 - 6, 12, '#d9913f'); caja(x0 + 1, y - 9, x1 - x0 - 2, 7, '#d9913f'); caja(x0 + 4, y - 10, x1 - x0 - 8, 2, '#f3c27a'); caja(x0 + 3, y - 2, x1 - x0 - 6, 2, '#a5632a');
+      for (let x = x0 + 12; x < x1 - 12; x += 19) for (let i = 0; i < 4; i++) { caja(x + 5 - i, y - 9 + i * 2, 4, 2, '#ffe8ba'); caja(x + 4 - i, y - 8 + i * 2, 1, 2, '#a5632a'); }
     };
     if (o.roto) { trozo(a, o.rx - 15); trozo(o.rx + 15, b); for (let i = 0; i < 6; i++) caja(o.rx - 12 + i * 4, y - 3 - i * 5 % 7, 3, 2, i % 2 ? '#ffe8ba' : '#d9913f'); return; }
     trozo(a, b); if (!o.hecho && o.d - e.d < 190) txt('¡Salta!', (izq + der) / 2, y - 29, '#ffe06b');
@@ -337,8 +340,8 @@
     for (let i = 0; i < 14; i++) { const u = (t * 1.7 + i * .37) % 1; caja((i * 67.3) % W, y + u * 26, 3, 3, u < .5 ? '#fdf3da' : '#d9c08a'); }
   }
   function dibujaJefe() {
-    const j = e.jefe, y = fy + j.dist, salta2 = j.fase === 'embiste' || j.fase === 'avisa'; if (j.fuera) { if (j.t > 1.6) return; const k = j.t; g.save(); g.translate(Math.floor(j.x + k * 40), Math.floor(y - 40 - Math.sin(Math.min(1, k / 1.6) * Math.PI) * 90)); g.rotate(Math.PI / 4 * Math.floor(k * 14)); const s = Math.max(.25, 1 - k * .45); g.scale(s, s); g.drawImage(MOTO, -36, -46); g.restore(); return; }
-    caja(j.x - 32, y - 3, 64, 6, 'rgba(60,80,150,.28)'); const b = Math.round(Math.sin(t * 38)), alto = j.fase === 'vuela' ? Math.abs(Math.sin(j.t * 6)) * 16 : 0; if (j.fase === 'vuela' && t % .16 < .06) return;
+    const j = e.jefe, y = fy + j.dist, salta2 = j.fase === 'embiste' || j.fase === 'avisa'; if (j.fuera) { if (j.t > 1.6) return; const k = j.t; g.save(); g.translate(Math.floor(j.x + k * 40), Math.floor(y - 40 - Math.sin(Math.min(1, k / 1.6) * Math.PI) * 90)); g.rotate(Math.PI / 4 * Math.floor(k * 14)); const s = Math.max(.25, 1 - k * .45); g.scale(s, s); g.drawImage(MOTO, -MOTO.width / 2, -MOTO.height / 2); g.restore(); return; }
+    caja(j.x - 27, y - 3, 54, 6, 'rgba(60,80,150,.28)'); const b = Math.round(Math.sin(t * 38)), alto = j.fase === 'vuela' ? Math.abs(Math.sin(j.t * 6)) * 16 : 0; if (j.fase === 'vuela' && t % .16 < .06) return;
     ponEn(MOTO, j.x + (j.fase === 'avisa' ? b * 2 : 0), y + 4 + b - alto); if (salta2 && j.dist > 0) txt('¡Salta!', j.x, y + 12, '#ffe06b');
   }
   function marcador() {
@@ -350,7 +353,7 @@
     const m = Math.max(0, Math.round((e.largo - e.d) / 10)); txt(e.jefe && !e.jefe.fuera ? '¡Jefe!' : `${m} m`, 10, y + 27, '#ffe06b', 8, 'left');
     const j = e.jefe; if (j && !j.fuera) { const n = j.max, a = Math.min(14, Math.floor((W - 40) / n)), x0 = Math.floor((W - n * a) / 2); caja(x0 - 2, arriba + 51, n * a + 3, 9, TINTA); for (let i = 0; i < n; i++) caja(x0 + i * a, arriba + 53, a - 1, 5, i < j.vida ? (j.vida <= JEFE.turbo && t % .3 < .15 ? '#ffc23d' : '#ff5fa8') : '#4a3a78'); } txt(puntos, W - 10, y + 27, '#fff4e0', 8, 'right'); if (e.racha > 1) txt(`x${Math.min(5, e.racha)}`, 74, y + 27, '#7dffcf', 8, 'left');
   }
-  D3.registra('esqui', { get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get fy() { return fy; }, get izq() { return izq; }, get der() { return der; }, COMIDA, TRUCO, TURBO, JEFE, CAIDA, APRETON });
+  D3.registra('esqui', { get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get puntos() { return puntos; }, get fy() { return fy; }, get izq() { return izq; }, get der() { return der; }, COMIDA, TALLA, TRUCO, TURBO, JEFE, CAIDA, APRETON });
   function pintaGlobos() {
     const b = e.bocadillo, c = e.camarero; if (!b) return;
     if (b.quien === 'fran') { if (W > H) globo(b, e.x + (e.x > W / 2 ? -104 : 104), fy - 8); else globo(b, e.x, fy - 47); }
@@ -365,7 +368,7 @@
     // meta, con los amigos esperando
     const my = fy + e.largo - e.d; if (my < H + 90) { for (let i = 0; i * 8 < der - izq + 12; i++) for (let j = 0; j < 2; j++) caja(izq - 6 + i * 8, my + j * 6, 8, 6, (i + j) % 2 ? TINTA : '#fff'); [['alberto', -58], ['manza', 0], ['sergio', 58]].forEach(([q, dx]) => { const s = PERSONAJES[q][q === 'manza' ? 'panicosalto' : 'felizquieto'], b = Math.abs(Math.sin(t * 7 + dx)) * 4; g.drawImage(s, Math.floor((izq + der) / 2 + dx - 24), Math.floor(my + 150 - b)); }); }
     const cola = e.objetos.filter(o => o.d - e.d < H - fy + 50 && o.d - e.d > -fy - 40), hace = o => () => objeto(o, cam), lista = cola.map(o => [o.d - (o.k === 'rampa' ? 14 : 0), hace(o)]); lista.push([e.d + .5, dibujaFran]);
-    const c = e.camarero; if (c && c.d) lista.push([c.d, () => { caja(c.x - 12, fy + c.d - e.d - 1, 24, 4, 'rgba(60,80,150,.28)'); const yy = fy + c.d - e.d; if (c.caido) { g.save(); g.translate(Math.floor(c.x), Math.floor(yy - 14 - Math.max(0, Math.sin(Math.min(1, c.caido * 1.6) * Math.PI)) * 26)); g.rotate(Math.PI / 2 * (1 + Math.floor(Math.min(c.caido, .6) * 9) % 4)); g.drawImage(CAMARERO, -24, -32); g.restore(); return; } ponEn(CAMARERO, c.x, yy + 4 - (c.viene ? Math.abs(Math.sin(t * 12)) * 3 : 0)); if (c.viene && c.dist > 0) txt('¡Salta!', c.x, yy - 70, '#ffe06b'); }]);
+    const c = e.camarero; if (c && c.d) lista.push([c.d, () => { caja(c.x - 12, fy + c.d - e.d - 1, 24, 4, 'rgba(60,80,150,.28)'); const yy = fy + c.d - e.d; if (c.caido) { g.save(); g.translate(Math.floor(c.x), Math.floor(yy - 14 - Math.max(0, Math.sin(Math.min(1, c.caido * 1.6) * Math.PI)) * 26)); g.rotate(Math.PI / 2 * (1 + Math.floor(Math.min(c.caido, .6) * 9) % 4)); g.drawImage(CAMARERO, -CAMARERO.width / 2, -CAMARERO.height / 2); g.restore(); return; } ponEn(CAMARERO, c.x, yy + 4 - (c.viene ? Math.abs(Math.sin(t * 12)) * 3 : 0)); if (c.viene && c.dist > 0) txt('¡Salta!', c.x, yy - 70, '#ffe06b'); }]);
     if (e.jefe && e.jefe.d) lista.push([e.jefe.d + (e.jefe.fuera ? 999 : 0), dibujaJefe]);
     if (estado === 'derrota' && tEstado > .3) { const s = tEstado > 1.7 && tEstado < 2.9 ? Math.round(Math.sin(t * 60) * 2) : 0, sube = tEstado > 2.9 ? 330 * (tEstado - 2.9) ** 2 : 0; lista.push([e.d + 84, () => { caja((izq + der) / 2 - 20, fy + 84, 40, 4, 'rgba(60,80,150,.3)'); ponEn(COSA.cabina, (izq + der) / 2 + s, fy + 88 - sube); }]); }
     // primero lo que ya ha pasado, luego bosque, marcador y bocadillo, y por delante Fran y lo que viene

@@ -32,6 +32,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Platos tapados (`DUDA`): se destapan al acercarse y hay que elegir. Piruetas (`TRUCO`): deslizar arriba volando desde una rampa; si se aterriza a medias, se cae. Alud de harina (`ALUD`): persigue unos segundos, cada frenazo lo acerca y cada bandera lo aleja.
 - Jefe final (`JEFE`): el camarero en moto de nieve con carrito de bollería. Reparte comida, avisa y embiste: saltarlo quita 1 y pillarlo con el turbo, 3. La meta espera a que caiga. Si se pierde contra él, se puede volver directo.
 - Tres medallas (`MEDALLAS`): llegar, no pasar nunca de `APRETON` y 3 piruetas.
+- Tamaños en la pista: `TALLA` (`comida` y `resto`) vale para los dos estilos; la comida va pequeña (decisión de Sergio). Si cambia, ajustar también `r` en `COMIDA`.
 - Con una barra delante, posar el dedo ya salta. Fran se dibuja a menor escala en esta misión (`carita`, `esquiador`).
 - `CHISTES`: chistes malos sobre su nuevo nombre y de caca. A Fran le molesta que le llamen Paco.
 
@@ -60,7 +61,7 @@ Dos amigos van de viaje de esquí en autobús. Alberto es impuntual y se distrae
 - Al acabar cada sector un amigo monta su mejora (`MEJORAS`), ligada a su forma de ser: Manza, con prisa, dobla la cadencia; Alberto, tardón, pone misiles que llegan tarde pero llegan; Sergio, un cañón de ronquidos (tocar con la barra llena); Fran, un escudo intolerante.
 - La zona de abajo es para el coche y el dedo: nada de bocadillos ni avisos ahí. David habla en un rótulo de una línea bajo el marcador (20 letras como mucho) y calla con el jefe.
 - La vida es la batería del coche. Caen pilas y dosis de refuerzo (disparo triple).
-- Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Tiene siete bulos, cada uno con su ataque, y el orden se baraja en cada combate (`orden()`). Es un personaje inventado: no darle nombre ni cara de nadie real.
+- Jefe final (`JEFE`, `BULOS`): el Señor Bulo, calvo y fuerte, camisa blanca y chaleco azul. Lo que grita es su escudo: se rompe a tiros, sale el dato que lo desmiente (tiene que ser cierto) y queda expuesto. Tiene siete bulos, cada uno con su ataque, y el orden se baraja en cada combate (`orden()`). Va pequeño y arriba del todo, para dejar sitio (`JEFE.talla` y `JEFE.cartel`, decisión de Sergio). Es un personaje inventado: no darle nombre ni cara de nadie real.
 - Si se pierde, se puede seguir desde el mismo sector, sin opción a las medallas de batería y racha.
 
 ## Dos estilos: 3D y pixel
