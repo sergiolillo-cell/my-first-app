@@ -54,7 +54,7 @@
   let mazo = (lee('bolas.mazo') || '').split(',').filter((k, i, a) => TODAS.includes(k) && a.indexOf(k) === i); if (mazo.length !== POR_MAZO) mazo = [...MAZOS[0]];
   // El estilo dibujo lo pinta PINTOR_BOLAS, que lee de aquí el estado en directo
   const estadoBolas = { get e() { return e; }, get estado() { return estado; }, get tEstado() { return tEstado; }, get ronda() { return ronda; }, get puntos() { return puntos; }, get record() { return record; }, get ayuda() { return ayuda; }, get L() { return L; }, get mazo() { return mazo; }, get mira() { return mira; }, get avisoMazo() { return avisoMazo; },
-    CARTAS, CUENTA, TODAS, POR_MAZO, MAZOS, FUERTE, RIO, PUENTES, CHOCO, MEDALLAS, alza: 20, px: x => px(x), py: y => py(y), aX: x => aX(x), aY: y => aY(y), botonesMazo: () => botonesMazo(), rotulos: () => rotulos(), sitio: (...a) => sitio(...a), enCampo: (...a) => enCampo(...a), radioDe: c => radioDe(c), cambia: k => cambia(k), jugar: () => jugar(), alGanar: () => alGanar(), alPerder: () => alPerder() };
+    CARTAS, CUENTA, TODAS, POR_MAZO, MAZOS, FUERTE, RIO, PUENTES, CHOCO, MEDALLAS, alza: 20, px: x => px(x), py: y => py(y), aX: x => aX(x), aY: y => aY(y), botonesMazo: () => botonesMazo(), rotulos: () => rotulos(), sitio: (...a) => sitio(...a), enCampo: (...a) => enCampo(...a), radioDe: c => radioDe(c), previa: () => previa(), get PLANOS() { return PLANOS; }, cambia: k => cambia(k), jugar: () => jugar(), alGanar: () => alGanar(), alPerder: () => alPerder() };
   D3.registra('bolas', estadoBolas); const pintor = PINTOR_BOLAS(estadoBolas);
   const calma = () => estilo === 'dibujo' ? 'marcha' : 'menu';                               // lo que suena fuera de la batalla
   function mide() {
@@ -77,9 +77,15 @@
   const di = (q, texto) => { e.frase = { q, texto, t: 1.3 + texto.length * .055 }; };
   const letrero = (texto, x, y, c = '#2a1b4d') => e.textos.push({ texto, x, y, c, t: 0 });
   const nieva = (n, x, y, c = '#ffffff') => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 8 + Math.random() * 40; e.trozos.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: .25 + Math.random() * .4, c }); } };
+  // Al pintar: lo que queda detrás de cada torre va antes que ella
+  const PLANOS = [[-99, FUERTE.y - 2], [FUERTE.y - 2, 298 - FUERTE.y], [298 - FUERTE.y, 999]];
   const mano = l => e.bandos[l].cola.slice(0, 4), mio = (l, y) => l ? y < RIO - 12 : y > RIO + 12;
   // Ajusta el sitio a donde se puede poner cada carta: las tropas, solo en la mitad propia
-  function sitio(l, k, x, y) { const c = CARTAS[k]; x = Math.max(10, Math.min(190, x)); if (c.hechizo) return [x, Math.max(18, Math.min(282, y))]; if (Math.abs(x - 100) < 18) y = l ? Math.max(FUERTE.y + 18, y) : Math.min(282 - FUERTE.y, y); return l ? [x, Math.max(34, Math.min(RIO - 16, y))] : [x, Math.max(RIO + 16, Math.min(266, y))]; }
+  // Los personajes también pueden salir por detrás de la torre; las estructuras no, porque ahí no habría quien las alcanzara
+  function sitio(l, k, x, y) {
+    const c = CARTAS[k]; x = Math.max(10, Math.min(190, x)); if (c.hechizo) return [x, Math.max(18, Math.min(282, y))];
+    if (!c.muro) { const v = l ? y : 300 - y, d = v - FUERTE.y; let q = Math.max(18, Math.min(RIO - 16, v)); if (Math.abs(x - 100) < 18 && Math.abs(d) < 18) q = FUERTE.y + (d < 0 ? -20 : 18); return [x, l ? q : 300 - q]; }
+    if (Math.abs(x - 100) < 18) y = l ? Math.max(FUERTE.y + 18, y) : Math.min(282 - FUERTE.y, y); return l ? [x, Math.max(34, Math.min(RIO - 16, y))] : [x, Math.max(RIO + 16, Math.min(266, y))]; }
   function juega(l, i, x, y) {
     const b = e.bandos[l], k = b.cola[i], c = CARTAS[k]; if (!c || i > 3 || b.choco < c.c || estado !== 'juego') return false;
     b.choco -= c.c; b.cola.push(b.cola[i]); b.cola[i] = b.cola[4]; b.cola.splice(4, 1); b.usadas[k] = (b.usadas[k] || 0) + 1; [x, y] = sitio(l, k, x, y); saca(l, k, x, y);
@@ -108,6 +114,8 @@
     const lado = u.y > RIO ? 1 : -1, otro = o.y > RIO ? 1 : -1, enPuente = Math.abs(u.y - RIO) < 14; if (lado === otro && !enPuente) return o;
     const pu = u.puente ?? (u.puente = Math.abs(u.x - PUENTES[0]) < Math.abs(u.x - PUENTES[1]) ? 0 : 1), x = PUENTES[pu]; if (enPuente) return { x, y: RIO + otro * 20 }; return Math.abs(u.x - x) < 9 ? { x, y: RIO - lado * 14 } : { x, y: RIO + lado * 16 };
   }
+  // Las torres no se atraviesan: quien se topa con una la rodea por el lado que le pilla más cerca
+  function rodea(u, dt) { for (const l of [0, 1]) { if (e.bandos[l].vida <= 0) continue; const f = centro(l), dx = u.x - f.x, dy = u.y - f.y, d = Math.hypot(dx, dy); if (d >= 15) continue; const s = Math.abs(dx) > .5 ? Math.sign(dx) : u.l ? -1 : 1, q = Math.min(1, dt * 10); u.x += ((d > .1 ? dx / d : s) * (15 - d) + s * 5) * q; u.y += (d > .1 ? dy / d : 0) * (15 - d) * q; } }
   // Estructuras: el remonte suelta esquiadores, el cañón dispara y enfría, la máquina da chocolate y la caseta pone a la gente en cola
   function pasoCasa(u, dt) {
     const c = u.c; u.reloj = (u.reloj || 0) - dt; u.pega = Math.max(0, (u.pega || 0) - dt); u.hizo = Math.max(0, u.hizo - dt);
@@ -148,8 +156,10 @@
     }
     // que no se amontonen
     for (let i = 0; i < e.tropas.length; i++) for (let j = i + 1; j < e.tropas.length; j++) { const a = e.tropas[i], b = e.tropas[j]; if (a.nace > 0 || b.nace > 0) continue; const m = 9, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .1; if (d < m) { const f = (m - d) * .5 * Math.min(1, dt * 10), ux = d < .2 ? 1 : dx / d, uy = dy / d; if (!a.c.muro) { a.x -= ux * f; a.y -= uy * f; } if (!b.c.muro) { b.x += ux * f; b.y += uy * f; } } }
-    for (const u of e.tropas) { u.x = Math.max(8, Math.min(192, u.x)); u.y = Math.max(22, Math.min(278, u.y)); } for (const u of [...e.tropas]) if (u.vida <= 0) { if (u.c.baja) sueltaEsquis(u, u.c.baja.alCaer); if (u.c.guarda) salen(u); } e.tropas = e.tropas.filter(u => u.vida > 0);
+    for (const u of e.tropas) { u.x = Math.max(8, Math.min(192, u.x)); u.y = Math.max(16, Math.min(284, u.y)); if (!u.c.muro && u.nace <= 0) rodea(u, dt); } for (const u of [...e.tropas]) if (u.vida <= 0) { if (u.c.baja) sueltaEsquis(u, u.c.baja.alCaer); if (u.c.guarda) salen(u); } e.tropas = e.tropas.filter(u => u.vida > 0);
   }
+  // Con una carta elegida (tocada, sin arrastrar) se enseña su zona en el centro de nuestra mitad. Una vez en el campo, las zonas no se ven
+  const previa = () => { if (estado !== 'juego' || !e || e.elegida < 0 || (e.dedo && (e.dedo.mov > 7 || !e.dedo.deMano))) return null; const k = e.bandos[0].cola[e.elegida], c = CARTAS[k]; return { k, c, x: 100, y: 200, da: e.bandos[0].choco >= c.c, radio: radioDe(c) }; };
   const radioDe = c => c.radio || (c.charla || c.carajillos || c.ronca || c.cola || {}).radio || (c.guarda ? c.guarda.vista : c.dispara ? c.dispara.alcance : c.alc > 30 ? c.alc : 12);   // lo que se enseña al colocar la carta
   const o_prendado = u => u.prendado > 0;
   function pasoResto(dt) {
@@ -294,13 +304,13 @@
     if (tapiz) return tapiz; const c = L.c; return tapiz = lienzo(c.w, c.h, r => {
       const X = x => Math.floor(x / 200 * c.w), Y = y => Math.floor(y / 300 * c.h); r(0, 0, c.w, c.h, '#e8efff'); r(0, 0, c.w, Y(RIO), '#fbe9f1'); for (let y = 0, f = 0; y < c.h; y += 14, f++) for (let x = (f % 2) * 14; x < c.w; x += 28) r(x, y, 14, 14, y < Y(RIO) ? '#f7e0eb' : '#dfe8fd');
       for (const q of PUENTES) { r(X(q) - 13, Y(46), 26, Y(208), 'rgba(160,170,215,.22)'); } r(X(46) + 13, Y(254) - 12, X(108) - 26, 12, 'rgba(160,170,215,.22)'); r(X(46) + 13, Y(46), X(108) - 26, 12, 'rgba(160,170,215,.22)');
-      const pino = (x, y) => { x = X(x); y = Y(y); r(x - 9, y - 1, 18, 3, 'rgba(120,130,190,.35)'); r(x - 1, y - 4, 3, 5, '#7d4a26'); for (let i = 0; i < 3; i++) { r(x - 8 + i * 2, y - 9 - i * 6, 17 - i * 4, 6, '#1f6b5a'); r(x - 8 + i * 2, y - 9 - i * 6, 17 - i * 4, 2, '#ffffff'); r(x - 6 + i * 2, y - 5 - i * 6, 13 - i * 4, 2, '#17503f'); } }; for (const [x, y] of [[8, 92], [193, 112], [100, 116], [92, 128], [108, 188], [97, 200], [7, 196], [192, 214], [14, 28], [186, 30], [10, 284], [188, 288]]) pino(x, y);
+      const pino = (x, y) => { x = X(x); y = Y(y); r(x - 7, y - 1, 14, 3, 'rgba(120,130,190,.35)'); r(x - 1, y - 3, 3, 4, '#7d4a26'); for (let i = 0; i < 3; i++) { r(x - 6 + i * 2, y - 7 - i * 5, 13 - i * 4, 5, '#1f6b5a'); r(x - 6 + i * 2, y - 7 - i * 5, 13 - i * 4, 2, '#ffffff'); r(x - 5 + i * 2, y - 4 - i * 5, 11 - i * 4, 2, '#17503f'); } }; for (const [x, y] of [[8, 92], [193, 112], [100, 116], [92, 128], [108, 188], [97, 200], [7, 196], [192, 214], [14, 28], [186, 30], [10, 284], [188, 288]]) pino(x, y);
       const monton = (x, y) => { r(X(x) - 7, Y(y), 14, 4, '#ffffff'); r(X(x) - 5, Y(y) - 3, 10, 4, '#ffffff'); r(X(x) - 7, Y(y) + 4, 14, 1, '#b9c8ee'); }; for (const [x, y] of [[22, 70], [178, 78], [76, 92], [124, 84], [20, 236], [180, 244], [78, 214], [126, 226]]) monton(x, y);
-      const y0 = Y(RIO - 9), y1 = Y(RIO + 9), h = y1 - y0; r(0, y0 - 3, c.w, h + 6, '#ffffff'); r(0, y0, c.w, h, '#58b7dd'); r(0, y0, c.w, 3, '#3f97c4'); for (let i = 0; i < c.w / 17; i++) { r(i * 17 + 4, y0 + 6 + (i * 5) % Math.max(4, h - 10), 9, 1, '#b8ecff'); } for (const q of PUENTES) { const x = X(q) - 15; r(x - 1, y0 - 5, 32, h + 10, TINTA); r(x, y0 - 4, 30, h + 8, '#b07040'); for (let y = y0 - 4; y < y1 + 3; y += 5) r(x, y, 30, 1, '#7d4a26'); r(x, y0 - 4, 3, h + 8, '#d9a066'); r(x + 27, y0 - 4, 3, h + 8, '#d9a066'); }
+      const y0 = Y(RIO - 9), y1 = Y(RIO + 9), h = y1 - y0; r(0, y0 - 3, c.w, h + 6, '#ffffff'); r(0, y0, c.w, h, '#58b7dd'); r(0, y0, c.w, 3, '#3f97c4'); for (let i = 0; i < c.w / 17; i++) { r(i * 17 + 4, y0 + 6 + (i * 5) % Math.max(4, h - 10), 9, 1, '#b8ecff'); } for (const q of PUENTES) { const x = X(q) - 12; r(x - 1, y0 - 4, 26, h + 8, TINTA); r(x, y0 - 3, 24, h + 6, '#b07040'); for (let y = y0 - 3; y < y1 + 2; y += 5) r(x, y, 24, 1, '#7d4a26'); r(x, y0 - 3, 3, h + 6, '#d9a066'); r(x + 21, y0 - 3, 3, h + 6, '#d9a066'); }
     });
   }
   // En el campo van más pequeños que en las cartas: se reducen una vez, sin medias tintas en el borde
-  const ESCALA = .76, chicos = new Map(), chico = im => { let c = chicos.get(im); if (!c) { c = document.createElement('canvas'); c.width = Math.round(im.width * ESCALA); c.height = Math.round(im.height * ESCALA); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; x.putImageData(d, 0, 0); chicos.set(im, c); } return c; };
+  const ESCALA = .66, chicos = new Map(), chico = im => { let c = chicos.get(im); if (!c) { c = document.createElement('canvas'); c.width = Math.round(im.width * ESCALA); c.height = Math.round(im.height * ESCALA); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; x.putImageData(d, 0, 0); chicos.set(im, c); } return c; };
   const pon = (img, x, y) => g.drawImage(img, Math.floor(x - img.width / 2), Math.floor(y - img.height)), aro = (x, y, r, c) => { const rx = r / 200 * L.c.w, ry = r / 300 * L.c.h; const n = Math.max(20, Math.round(rx)); for (let i = 0; i < n; i++) { const a = i / n * 6.283; caja(x + Math.cos(a) * rx - 1, y + Math.sin(a) * ry, 2, 1, c); } };
   function dibujaTropa(u) {
     const x = px(u.x), y = py(u.y) + 6, c = u.l ? '#ff5fa8' : '#2f86c9';
@@ -311,7 +321,7 @@
     if (u.dentro) for (let i = 0; i < u.c.guarda.caben; i++) { caja(x - 6 + i * 7, y - alto - 11, 5, 5, TINTA); caja(x - 5 + i * 7, y - alto - 10, 3, 3, i < u.dentro.length ? '#ffc23d' : '#8a7fb0'); }
     if (u.encola > 0) { caja(x + 5, y - alto - 6, 9, 7, TINTA); caja(x + 6, y - alto - 5, 7, 5, '#7de3f2'); caja(x + 7, y - alto - 4, 3, 1, TINTA); } else if (u.dormido > 0) txt(u.prendado > 0 ? '♥' : 'z', x + 9 + Math.sin(t * 5) * 2, y - alto - 2, u.prendado > 0 ? '#ff5fa8' : '#fff'); if (u.frio > 0) for (let i = 0; i < 3; i++) caja(x - 9 + i * 7, y - 3 - (t * 14 + i * 5) % 14, 2, 2, i % 2 ? '#ffffff' : '#7de3f2'); if (u.lento && t % .5 < .3) caja(x - 13, y - 14, 5, 4, '#e0a453');
     if (u.aburrido && u.dormido <= 0) txt('…', x + 10, y - alto - 4, '#fff'); if (u.malo > 0) { u.malo -= 1 / 60; caja(x - 7 + Math.sin(t * 9) * 4, y - alto - 3 - t * 20 % 6, 3, 3, '#9ccf4a'); caja(x + 5, y - 10 - t * 26 % 9, 3, 3, '#d6f08a'); }
-    if (u.c.charla && u.dormido <= 0) { if (u.habla) { g.globalAlpha = .5; aro(x, y - 6, u.c.charla.radio, '#2fb5a5'); g.globalAlpha = 1; } const q = Math.floor(t * 3) % 2, bx = x + (q ? 14 : -14), by = y - alto - 13; caja(bx - 14, by, 28, 11, TINTA); caja(bx - 13, by + 1, 26, 9, '#fff8ea'); txt('bla', bx, by + 2, '#1f7a75', 8, 'center', null); }
+    if (u.c.charla && u.dormido <= 0) { const q = Math.floor(t * 3) % 2, bx = x + (q ? 14 : -14), by = y - alto - 13; caja(bx - 14, by, 28, 11, TINTA); caja(bx - 13, by + 1, 26, 9, '#fff8ea'); txt('bla', bx, by + 2, '#1f7a75', 8, 'center', null); }
   }
   // Alcance del fuerte: zona teñida con borde a rayas. Se enciende y gira cuando está disparando
   function alcance(l) {
@@ -371,10 +381,11 @@
     if (bonito()) return pintor.pinta();
     if (estado === 'mazo') return pintaMazo(); if (!tapiz) campo(); g.save(); if (e.temblor > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); caja(0, 0, W, H, '#1b1035'); g.save(); g.beginPath(); g.rect(L.c.x, L.c.y, L.c.w, L.c.h); g.clip(); g.drawImage(tapiz, L.c.x, L.c.y);
     const d = e.dedo, k = d && (d.mov > 7 || !d.deMano) ? e.bandos[0].cola[d.i] : e.elegida >= 0 ? e.bandos[0].cola[e.elegida] : null, c = k && CARTAS[k]; if (c && !c.hechizo) { g.globalAlpha = .26 + Math.sin(t * 6) * .05; caja(L.c.x, L.c.y, L.c.w, py(RIO) - L.c.y, '#c01f3a'); g.globalAlpha = 1; }
-    alcance(1); alcance(0); const suelo = f => f.k === 'camarero' || (f.k === 'botas' && f.ya); for (const f of e.efectos) if (suelo(f)) dibujaEfecto(f); dibujaFuerte(1); for (const u of [...e.tropas].sort((a, b) => a.y - b.y)) dibujaTropa(u); dibujaFuerte(0); for (const u of e.tropas) if (u.y > 262 && u.l) dibujaTropa(u);
+    alcance(1); alcance(0); const suelo = f => f.k === 'camarero' || (f.k === 'botas' && f.ya); for (const f of e.efectos) if (suelo(f)) dibujaEfecto(f); for (const [a, b] of PLANOS) { for (const u of [...e.tropas].sort((a, b) => a.y - b.y)) if (u.y >= a && u.y < b) dibujaTropa(u); if (a < 0) dibujaFuerte(1); else if (b < 300) dibujaFuerte(0); }
     for (const f of e.efectos) if (!suelo(f)) dibujaEfecto(f); for (const b of e.bolas) { if (b.cruz) { g.save(); g.translate(Math.floor(px(b.x)), Math.floor(py(b.y) - 6)); g.rotate(t * 11); caja(-3, -8, 6, 16, TINTA); caja(-7, -5, 14, 6, TINTA); caja(-2, -7, 4, 14, '#d9a066'); caja(-6, -4, 12, 4, '#d9a066'); caja(-2, -7, 1, 14, '#ffe0a8'); g.restore(); continue; } caja(px(b.x) - 4, py(b.y) - 9, 8, 8, TINTA); caja(px(b.x) - 3, py(b.y) - 8, 6, 6, '#fff'); caja(px(b.x), py(b.y) - 5, 3, 3, b.l ? '#ffb8d8' : '#b8dcff'); } for (const p of e.trozos) { caja(px(p.x) - 1, py(p.y) - 6, 4, 4, '#9fb2de'); caja(px(p.x), py(p.y) - 6, 3, 3, p.c); }
     for (const x of e.textos) txt(x.texto, Math.max(x.texto.length * 4 + 3, Math.min(L.c.w - x.texto.length * 4 - 3, px(x.x))), py(x.y) - 14 - x.t * 14, '#fff');
     if (d && c) { const yy = d.deMano ? d.y - alza : d.y; if (enCampo(d.x, yy)) { const [sx, sy] = sitio(0, k, aX(d.x), aY(yy)), X = px(sx), Y = py(sy), da = e.bandos[0].choco >= c.c; aro(X, Y, radioDe(c), da ? '#1f9a62' : '#c01f3a'); g.globalAlpha = .75; const im = figura(k); pon(im, X, Y + (c.hechizo ? im.height / 2 : 6)); g.globalAlpha = 1; } }
+    const v = previa(); if (v) { const X = px(v.x), Y = py(v.y), c2 = v.da ? '#1f9a62' : '#c01f3a'; aro(X, Y, radioDe(v.c), c2); }
     g.restore(); panelMano(); marcador(); if (d && c && d.deMano && !enCampo(d.x, d.y - alza)) { g.globalAlpha = .85; icono(k, d.x - 15, d.y - alza - 20, 30, 34); g.globalAlpha = 1; } g.restore();
     const cy = L.c.y + L.c.h / 2, cx = L.c.x + L.c.w / 2, grande = s => L.c.w > s.length * 16 + 6 ? 16 : 8;
     if (estado === 'juego') {
